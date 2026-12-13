@@ -1,0 +1,141 @@
+# Project Requirements
+
+**Project:** YouTube Automation Agent
+**Status:** Phase 1 — Foundation
+**Last updated:** 2026-12-13
+
+## 1. Project Overview
+
+Build an AI-assisted YouTube content production and channel operations
+platform. n8n will orchestrate workflows, AI services will support
+research and content development, and separate media services will
+handle resource-intensive rendering.
+
+The system must preserve human editorial control.
+
+## 2. Project Goals
+
+1. Discover and evaluate content opportunities.
+2. Produce original, well-researched scripts.
+3. Generate or obtain suitable video assets.
+4. Assemble publish-ready videos.
+5. Validate content quality before publication.
+6. Publish approved videos to YouTube.
+7. Measure performance and improve future content decisions.
+
+## 3. Functional Requirements
+
+| ID | Requirement | Acceptance Criteria |
+|---|---|---|
+| FR-01 | Niche configuration | Store channel niche, audience, language and content preferences. |
+| FR-02 | Keyword research | Collect keywords and supporting research data. |
+| FR-03 | Trend discovery | Retrieve topic signals from configurable sources. |
+| FR-04 | Competitor research | Analyze relevant public channel and video information. |
+| FR-05 | Topic scoring | Rank candidate topics using documented criteria. |
+| FR-06 | Script generation | Generate structured scripts from approved research. |
+| FR-07 | Fact checking | Track sources and flag unsupported or uncertain claims. |
+| FR-08 | Storyboard creation | Map script sections to scenes and visual requirements. |
+| FR-09 | Asset generation | Produce or retrieve licensed visual and audio assets. |
+| FR-10 | Voice generation | Generate narration and retain provider/asset references. |
+| FR-11 | Video rendering | Produce a validated video file with audio and subtitles. |
+| FR-12 | Quality assurance | Check required technical and editorial criteria. |
+| FR-13 | Human approval | Require explicit approval at defined checkpoints. |
+| FR-14 | YouTube publishing | Upload approved videos and verify the resulting status. |
+| FR-15 | SEO metadata | Prepare titles, descriptions, tags and thumbnail assets. |
+| FR-16 | Analytics | Collect available channel and video performance metrics. |
+| FR-17 | Growth recommendations | Use analytics to recommend future content experiments. |
+| FR-18 | Execution tracking | Record workflow status, errors, retries and relevant costs. |
+
+## 4. Non-Functional Requirements
+
+- **Reliability:** Failed operations must be observable and safely retryable.
+- **Security:** Secrets, OAuth tokens and credentials must be protected.
+- **Maintainability:** Workflows must be modular and documented.
+- **Scalability:** Heavy rendering must run outside the n8n main process.
+- **Observability:** Record execution status, errors and processing duration.
+- **Data integrity:** Keep research, assets, approvals and publishing records traceable.
+- **Cost control:** Track paid API usage and avoid uncontrolled generation loops.
+- **Editorial quality:** Preserve originality, factual accuracy and human review.
+
+## 5. Human Approval Requirements
+
+Approval checkpoints are required for:
+- Topic selection.
+- Script and research.
+- Final rendered video.
+- Final publishing action.
+
+The system must not publish a video merely because generation completed.
+
+## 6. Content and Policy Requirements
+
+- Keep references for factual claims.
+- Use assets only when their usage rights permit the intended publication.
+- Avoid repetitive, mass-produced or misleading content.
+- Disclose synthetic or altered media when required by platform policy.
+- Respect YouTube API terms, copyright rules and applicable platform policies.
+
+## 7. Constraints and Open Decisions
+
+The following decisions are not finalized:
+- Initial channel niche and target audience.
+- Primary content language.
+- Shorts, long-form or mixed video format.
+- Content publishing frequency.
+- Primary LLM provider and model.
+- Image, video and voice providers.
+- Rendering and media storage provider.
+- Budget and expected cost per video.
+
+These decisions must be documented before the relevant implementation phase.
+
+## 8. Additional Operational Requirements
+
+### 8.1 Production Job Tracking
+
+- Every video production job must have a unique identifier.
+- Job status must be traceable across all production stages.
+- Failed, completed and pending jobs must be distinguishable.
+- Job history must retain timestamps and relevant error details.
+
+### 8.2 Duplicate Prevention
+
+- Retrying a workflow must not create duplicate publishing operations.
+- Publishing requests must use a stable job identifier.
+- Completed uploads must be verified before retrying an upload.
+- External operations must use idempotency controls where supported.
+
+### 8.3 Approval Audit Trail
+
+Every approval decision must record:
+- Reviewer identity.
+- Approval or rejection decision.
+- Decision timestamp.
+- Associated content version.
+- Reviewer feedback where applicable.
+
+### 8.4 Media Quality Validation
+
+Before final approval, the system must verify:
+- Video file integrity.
+- Required video resolution and format.
+- Audio availability and synchronization.
+- Subtitle availability when required.
+- Expected video duration.
+- Successful rendering completion.
+
+## 9. Additional Non-Functional Requirements
+
+- **Auditability:** Important workflow decisions and publishing actions must be traceable.
+- **Recoverability:** Database and critical configuration backups must support restoration.
+- **Idempotency:** Retrying operations must avoid unintended duplicate side effects.
+- **Data Retention:** Research, media metadata, execution history and analytics must have documented retention policies.
+- **Versioning:** Scripts and approved media assets must retain identifiable versions.
+
+## 10. Requirements Status
+
+These requirements describe the intended system.
+Their acceptance criteria will be validated during the relevant
+implementation and testing phases.
+
+Current stage: Phase 1 - Project Foundation.

@@ -1,0 +1,35 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Generated media and temporary files
+media_worker/tmp/
+media_worker/output/
+artifacts/
+outputs/
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# Runtime data
+local-files/
+.n8n/

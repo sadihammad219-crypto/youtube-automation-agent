@@ -1,0 +1,166 @@
+# Security Policy and Controls
+
+## 1. Purpose
+
+This document defines security requirements for the YouTube
+Automation Agent project.
+
+It covers local infrastructure, credentials, database access,
+AI integrations, media assets and YouTube publishing.
+
+The current deployment is for local development. It must not
+be considered production-hardened.
+
+## 2. Current Security Configuration
+
+| Control | Current Configuration | Status |
+|---|---|---|
+| n8n local access | 127.0.0.1:5678 | Configured |
+| PostgreSQL host port | Not published | Configured |
+| n8n encryption key | Environment variable | Configured |
+| Settings file permissions | Enforced | Configured |
+| Node environment access | Blocked | Configured |
+| .env file permission | 600 | Verified |
+| HTTPS | Not configured | Local development only |
+
+## 3. Secrets Management
+
+The following values are sensitive:
+- PostgreSQL password.
+- n8n encryption key.
+- AI provider API keys.
+- YouTube OAuth credentials.
+- External service access tokens.
+
+Security rules:
+
+1. Never commit `.env` to Git.
+2. Keep placeholders only in `.env.example`.
+3. Restrict local secret-file permissions.
+4. Never paste actual credentials into chat or documentation.
+5. Store integration credentials using n8n credentials or an
+   approved secret manager.
+6. Rotate exposed credentials immediately.
+
+## 4. n8n Encryption Key
+
+The `N8N_ENCRYPTION_KEY` protects credentials stored by n8n.
+
+- Keep the key stable.
+- Back it up in a secure location.
+- Never commit it to the repository.
+- Never regenerate it during routine maintenance.
+- Preserve the key when migrating or restoring the n8n instance.
+
+Losing the encryption key can make previously stored credentials
+unavailable.
+
+## 5. Network Security
+
+Current local configuration:
+- n8n is bound to 127.0.0.1 on port 5678.
+- PostgreSQL is accessible internally through the Docker network.
+- PostgreSQL port 5432 is not published to the host.
+
+For public deployment:
+- Configure HTTPS.
+- Enable secure cookies.
+- Review reverse-proxy configuration.
+- Restrict administrative access.
+- Apply appropriate firewall rules.
+- Do not expose PostgreSQL publicly.
+
+`N8N_SECURE_COOKIE=false` is permitted only for the current
+local HTTP development environment.
+
+## 6. Database Security
+
+- Use a dedicated PostgreSQL application role.
+- Use strong database passwords.
+- Do not expose database credentials in application logs.
+- Keep n8n internal data separate from application data.
+- Back up database data regularly.
+- Test restoration before relying on backups.
+
+Application database permissions should follow least-privilege
+principles.
+
+## 7. AI and External API Security
+
+- Use provider-specific credentials stored securely.
+- Never hardcode API keys in workflow nodes.
+- Apply API quotas and spending limits.
+- Validate model-generated structured output.
+- Set appropriate API timeouts and retry policies.
+- Avoid logging tokens, authorization headers or sensitive payloads.
+- Treat retrieved web content and external documents as untrusted input.
+
+## 8. Workflow Security
+
+- Review workflow permissions before sharing.
+- Validate input data before calling external services.
+- Restrict sensitive operations to authorized workflows.
+- Avoid unnecessary environment-variable access.
+- Prevent duplicate uploads and repeated payment-generating operations.
+- Maintain execution logs without exposing secrets.
+- Review community nodes before installation.
+
+## 9. Media and Copyright Protection
+
+For every media asset, retain available information about:
+- Original source or generation provider.
+- Licensing and commercial usage rights.
+- Asset creation or retrieval date.
+- Usage restrictions.
+- Required attribution.
+- Synthetic-media status, where applicable.
+
+Publicly accessible content must not automatically be treated
+as free-to-use content.
+
+## 10. YouTube Publishing Protection
+
+The publishing workflow must require explicit human approval.
+
+Before publication, verify:
+- Video content and metadata.
+- Thumbnail and description.
+- Asset usage rights.
+- Visibility and scheduling settings.
+- Required synthetic-content disclosures.
+- Destination YouTube channel.
+
+Record approval status and publishing results.
+
+## 11. Backup and Recovery
+
+Protect the following:
+- PostgreSQL persistent data.
+- n8n encryption key.
+- Environment configuration.
+- Exported workflow files.
+- Application data.
+- Media asset references and metadata.
+
+Never use `docker compose down -v` for routine shutdown.
+It removes named volumes and can destroy persistent data.
+
+## 12. Known Limitations
+
+The current instance is a local development environment.
+
+The following security tasks remain before production deployment:
+- HTTPS and reverse-proxy configuration.
+- External secret-management strategy.
+- Backup and restoration testing.
+- Production access-control review.
+- External task-runner security configuration.
+- API and OAuth permission review.
+- Monitoring and security incident procedures.
+
+## 13. Security Status
+
+Current stage: Phase 1 - Project Foundation.
+
+Local secret handling and network restrictions are configured.
+Production security hardening has not yet been completed.

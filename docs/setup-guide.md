@@ -1,0 +1,335 @@
+# Setup and Development Guide
+
+**Project:** YouTube Automation Agent
+**Current Stage:** Phase 1 - Project Foundation
+**Last Updated:** 2026-12-13
+
+## 1. Overview
+
+This guide explains how to configure, start, verify and maintain
+the local YouTube Automation Agent development environment.
+
+The initial infrastructure consists of n8n and PostgreSQL
+running through Docker Compose.
+
+## 2. Prerequisites
+
+Required software:
+
+- Windows with WSL2 Ubuntu, or native Linux.
+- Docker Desktop with WSL2 engine when using Windows.
+- Docker integration enabled for Ubuntu.
+- Docker CLI.
+- Docker Compose.
+- A modern web browser.
+- Git for version control.
+
+## 3. Project Directory
+
+Recommended WSL project location:
+
+/home/hammad/projects/youtube-automation-agent
+
+Open Ubuntu and navigate to the project directory:
+
+    cd ~/projects/youtube-automation-agent
+
+Verify the location:
+
+    pwd
+
+Use the Linux filesystem for active development instead of
+Windows-mounted directories.
+
+## 4. Docker Environment Verification
+
+Verify Docker availability:
+
+    docker --version
+    docker compose version
+    docker info
+
+Docker Engine must be accessible before starting the project.
+
+If Docker is unavailable in WSL:
+
+1. Open Docker Desktop.
+2. Verify that the WSL 2 based engine is enabled.
+3. Verify Ubuntu integration.
+4. Restart Docker Desktop if necessary.
+5. Reopen Ubuntu and test Docker again.
+
+## 5. Environment Configuration
+
+The project uses two environment files:
+
+- `.env.example`: safe template containing placeholders.
+- `.env`: private runtime configuration containing secrets.
+
+For a fresh installation, create the private environment file:
+
+    cp .env.example .env
+
+Generate separate random values using:
+
+    openssl rand -hex 32
+
+Use one generated value for the PostgreSQL password and another
+for the n8n encryption key.
+
+Restrict file permissions:
+
+    chmod 600 .env
+
+Important:
+- Never commit `.env`.
+- Never replace an existing encryption key casually.
+- Preserve existing database credentials when restarting.
+- Back up the encryption key securely.
+
+For an existing installation, preserve the current `.env`.
+
+## 6. Docker Compose Configuration
+
+The project defines two services:
+
+### PostgreSQL
+
+- Image: postgres:17-alpine
+- Database: youtube_automation
+- Internal port: 5432
+- Persistent volume: postgres_data
+- Health check: pg_isready
+
+### n8n
+
+- Image: n8nio/n8n:3.5.6
+- Editor port: 5678
+- Local address: 127.0.0.1:5678
+- Persistent volume: n8n_data
+- Database: PostgreSQL
+
+The PostgreSQL service must become healthy before n8n starts.
+
+PostgreSQL is not directly published to the host.
+
+## 7. Validate and Start Services
+
+Navigate to the project directory:
+
+    cd ~/projects/youtube-automation-agent
+
+Validate the Compose configuration:
+
+    docker compose config --quiet
+
+Pull the required images:
+
+    docker compose pull
+
+Start the containers:
+
+    docker compose up -d
+
+Inspect their status:
+
+    docker compose ps
+
+Expected services:
+
+- postgres
+- n8n
+
+PostgreSQL should report healthy.
+
+## 8. Access n8n
+
+Open the following address in your browser:
+
+http://localhost:5678
+
+On the first launch:
+
+1. Create the n8n owner account.
+2. Complete the initial setup.
+3. Skip optional AI model onboarding if no provider has been selected.
+4. Open the workflow editor.
+
+The local instance currently uses HTTP and is not intended
+for public internet exposure.
+
+## 9. Verify Database Connectivity
+
+Check PostgreSQL readiness:
+
+    docker compose exec -T postgres sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+Inspect n8n container status:
+
+    docker compose ps
+
+Inspect the database tables:
+
+    docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt public.*"'
+
+The database should contain n8n application tables.
+
+## 10. Verify n8n HTTP Availability
+
+Run:
+
+    curl -sS -o /dev/null -w 'HTTP Status: %{http_code}\n' http://localhost:5678/
+
+An HTTP 200 response indicates that the editor endpoint is
+responding successfully.
+
+For startup diagnostics:
+
+    docker compose logs --tail=50 n8n
+
+## 11. Workflow Development
+
+The project stores workflow exports in the following directories:
+
+- workflows/research/
+- workflows/agents/
+- workflows/script/
+- workflows/media/
+- workflows/publishing/
+- workflows/analytics/
+- workflows/shared/
+
+Workflow development rules:
+
+1. Use stable workflow identifiers.
+2. Keep workflows modular and reusable.
+3. Validate inputs and outputs.
+4. Add error handling and retry policies.
+5. Test successful and failure paths.
+6. Export important tested workflows.
+7. Review exported files before committing.
+8. Never include API secrets in workflow exports.
+
+## 12. Stop and Restart Services
+
+Stop containers while preserving their persistent data:
+
+    docker compose down
+
+Start them again:
+
+    docker compose up -d
+
+Restart services without removing volumes:
+
+    docker compose restart
+
+Do not routinely use:
+
+    docker compose down -v
+
+That command removes named volumes and can permanently delete
+the stored n8n and PostgreSQL data.
+
+## 13. Troubleshooting
+
+### Docker command not found
+
+Check Docker Desktop and WSL integration.
+
+Then reopen Ubuntu and verify:
+
+    docker info
+
+### PostgreSQL is unhealthy
+
+Inspect logs:
+
+    docker compose logs --tail=100 postgres
+
+Verify environment configuration and database readiness.
+
+### n8n is unavailable
+
+Inspect logs:
+
+    docker compose logs --tail=100 n8n
+
+Check service status:
+
+    docker compose ps
+
+### Compose validation fails
+
+Run:
+
+    docker compose config
+
+Check YAML indentation, environment variable names and `.env`.
+
+### Python task runner warning
+
+The current n8n logs report that Python is unavailable in
+the internal task-runner environment.
+
+Python Code node execution must not be assumed to work.
+
+An external task runner or independent Python service must
+be configured and tested before Python-dependent processing.
+
+## 14. Persistent Data and Backup
+
+Docker named volumes preserve application data across
+ordinary container restarts and recreation.
+
+Important data includes:
+
+- PostgreSQL database files.
+- n8n workflow and configuration data.
+- Encrypted credential data.
+
+The following must be backed up securely:
+
+- PostgreSQL data.
+- n8n encryption key.
+- Environment configuration.
+- Workflow exports.
+- Application data.
+- Media metadata and references.
+
+Backup restoration must be tested before production use.
+
+## 15. Deployment Considerations
+
+The current configuration is for local development.
+
+Before public deployment:
+
+- Configure HTTPS and secure cookies.
+- Review reverse-proxy settings.
+- Protect administrative access.
+- Configure production secret management.
+- Implement database backup and recovery.
+- Configure task runners appropriately.
+- Establish monitoring and alerting.
+- Review YouTube API permissions and quotas.
+- Test human approval and duplicate-prevention controls.
+
+## 16. Current Environment Status
+
+Verified components:
+
+- WSL2 Ubuntu development environment.
+- Docker Engine connectivity.
+- Docker Compose configuration.
+- n8n 3.5.6.
+- PostgreSQL 17.
+- Persistent Docker volumes.
+- n8n owner account.
+- Workflow execution.
+- PostgreSQL workflow persistence.
+
+The application-level research, AI, media production,
+publishing and analytics services are not yet implemented.
+
+Current stage: Phase 1 - Project Foundation.
