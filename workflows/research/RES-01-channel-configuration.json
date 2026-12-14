@@ -1,0 +1,344 @@
+{
+  "updatedAt": "2026-12-14T19:16:51.668Z",
+  "createdAt": "2026-12-13T15:29:38.977Z",
+  "id": "t8mD3ysf9k7TkYsX",
+  "name": "RES-01 | Channel Configuration",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "YouTube Channel Configuration",
+        "formDescription": "Configure your YouTube channel profile for automated research and content planning.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Profile Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "YouTube Channel ID"
+            },
+            {
+              "fieldLabel": "Niche",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Sub Niches",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Target Audience",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Content Language",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Region",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Content Formats",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "long_form"
+                  },
+                  {
+                    "option": "shorts"
+                  },
+                  {
+                    "option": "live"
+                  }
+                ]
+              },
+              "limitSelection": "range",
+              "minSelections": 1,
+              "maxSelections": 3,
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Brand Voice",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Goals",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Excluded Topics",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Posting Frequency (videos per week)",
+              "fieldType": "number",
+              "placeholder": "Enter 1-50",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -1120,
+        -112
+      ],
+      "id": "efbbc264-2792-4c40-8878-e02af0a71b4e",
+      "name": "On form submission",
+      "webhookId": "0bd6d028-0a79-4c2a-a2c5-f494e37e2e4e"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.channel_profiles (\n    profile_name,\n    youtube_channel_id,\n    niche,\n    sub_niches,\n    target_audience,\n    content_language,\n    target_region,\n    content_formats,\n    brand_voice,\n    content_goals,\n    excluded_topics,\n    publishing_frequency_per_week\n)\nVALUES (\n    $1::text,\n    NULLIF($2::text, ''),\n    $3::text,\n    ARRAY(SELECT jsonb_array_elements_text($4::jsonb)),\n    $5::text,\n    $6::text,\n    NULLIF($7::text, '')::char(2),\n    ARRAY(SELECT jsonb_array_elements_text($8::jsonb)),\n    NULLIF($9::text, ''),\n    ARRAY(SELECT jsonb_array_elements_text($10::jsonb)),\n    ARRAY(SELECT jsonb_array_elements_text($11::jsonb)),\n    $12::smallint\n)\nRETURNING\n    id,\n    profile_name,\n    youtube_channel_id,\n    niche,\n    sub_niches,\n    target_audience,\n    content_language,\n    target_region,\n    content_formats,\n    brand_voice,\n    content_goals,\n    excluded_topics,\n    publishing_frequency_per_week,\n    status,\n    created_at,\n    updated_at;",
+        "options": {
+          "queryReplacement": "={{\n[\n  String($json[\"Profile Name\"] ?? \"\").trim(),\n\n  String($json[\"YouTube Channel ID\"] ?? \"\").trim(),\n\n  String($json[\"Niche\"] ?? \"\").trim(),\n\n  JSON.stringify(\n    String($json[\"Sub Niches\"] ?? \"\")\n      .split(\",\")\n      .map(x => x.trim())\n      .filter(Boolean)\n  ),\n\n  String($json[\"Target Audience\"] ?? \"\").trim(),\n\n  String($json[\"Content Language\"] ?? \"\").trim(),\n\n  String($json[\"Target Region\"] ?? \"\")\n    .trim()\n    .toUpperCase(),\n\n  JSON.stringify(\n    (Array.isArray($json[\"Content Formats\"])\n      ? $json[\"Content Formats\"]\n      : []\n    )\n      .map(x => String(x).trim().toLowerCase())\n      .filter(x => [\"long_form\", \"shorts\", \"live\"].includes(x))\n  ),\n\n  String($json[\"Brand Voice\"] ?? \"\").trim(),\n\n  JSON.stringify(\n    String($json[\"Goals\"] ?? \"\")\n      .split(\",\")\n      .map(x => x.trim())\n      .filter(Boolean)\n  ),\n\n  JSON.stringify(\n    String($json[\"Excluded Topics\"] ?? \"\")\n      .split(\",\")\n      .map(x => x.trim())\n      .filter(Boolean)\n  ),\n\n  Number($json[\"Posting Frequency (videos per week)\"])\n]\n}}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -720,
+        -112
+      ],
+      "id": "f39c1082-f05a-4d42-bc7f-5125f2bc987e",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst allowedFormats = new Set([\n  \"long_form\",\n  \"shorts\",\n  \"live\"\n]);\n\nreturn items.map((item) => {\n  const data = item.json;\n  const errors = [];\n\n  const profileName = String(data[\"Profile Name\"] ?? \"\").trim();\n  const niche = String(data[\"Niche\"] ?? \"\").trim();\n  const audience = String(data[\"Target Audience\"] ?? \"\").trim();\n  const language = String(data[\"Content Language\"] ?? \"\").trim();\n\n  const region = String(data[\"Target Region\"] ?? \"\")\n    .trim()\n    .toUpperCase();\n\n  const formats = Array.isArray(data[\"Content Formats\"])\n    ? data[\"Content Formats\"].map(value =>\n        String(value).trim().toLowerCase()\n      )\n    : [];\n\n  const frequency = Number(\n    data[\"Posting Frequency (videos per week)\"]\n  );\n\n  // Required field validation\n  if (!profileName) errors.push(\"Profile Name is required.\");\n  if (!niche) errors.push(\"Niche is required.\");\n  if (!audience) errors.push(\"Target Audience is required.\");\n  if (!language) errors.push(\"Content Language is required.\");\n\n  // Country code validation\n  if (!/^[A-Z]{2}$/.test(region)) {\n    errors.push(\"Target Region must be a valid 2-letter country code.\");\n  }\n\n  // Content formats validation\n  if (formats.length < 1 || formats.length > 3) {\n    errors.push(\"Select between 1 and 3 content formats.\");\n  }\n\n  if (formats.some(value => !allowedFormats.has(value))) {\n    errors.push(\"Invalid content format selected.\");\n  }\n\n  if (new Set(formats).size !== formats.length) {\n    errors.push(\"Duplicate content formats are not allowed.\");\n  }\n\n  // Posting frequency validation\n  if (!Number.isInteger(frequency) || frequency < 1 || frequency > 50) {\n    errors.push(\"Posting frequency must be an integer between 1 and 50.\");\n  }\n\n  if (errors.length > 0) {\n    throw new Error(\n      \"Channel Profile Validation Failed: \" + errors.join(\" \")\n    );\n  }\n\n  return {\n    json: {\n      ...data,\n      \"Profile Name\": profileName,\n      \"Niche\": niche,\n      \"Target Audience\": audience,\n      \"Content Language\": language,\n      \"Target Region\": region,\n      \"Content Formats\": formats,\n      \"Posting Frequency (videos per week)\": frequency\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -896,
+        -112
+      ],
+      "id": "ddbba8d6-53a6-4ced-a7a7-d0e2b9ed3571",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        16
+      ],
+      "id": "d2c25d42-e54f-46a4-854b-f2cb6f9394ce",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "853233f2-98ca-4845-bf05-782f898dc801",
+              "leftValue": "={{ $json.error.description || \"\" }}",
+              "rightValue": "Key (youtube_channel_id)=",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -288,
+        16
+      ],
+      "id": "583ef2ff-b2e0-4da9-bea0-f6ee742cb8a7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Channel Already Exists",
+        "completionMessage": "A profile with this YouTube Channel ID already exists. Please use a different Channel ID or leave it blank if it is optional.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        -48,
+        -80
+      ],
+      "id": "e16fbd33-21c9-4539-98d7-6e64408b9910",
+      "name": "Form",
+      "webhookId": "1032122e-200f-451c-89ee-3925ba071123"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Unable to Save Channel Profile",
+        "completionMessage": "We could not save your channel profile due to a database error.\n\nPlease try again later. If the problem persists, contact the administrator.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        -64,
+        112
+      ],
+      "id": "8b232817-8e87-44c9-87ac-2460999cebc1",
+      "name": "Form1",
+      "webhookId": "652ea139-93a1-4f97-a393-8993bec50b09"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Channel Profile Created",
+        "completionMessage": "Your YouTube channel profile has been created successfully!\n\nYour profile is saved in the database and is ready for the next research workflow.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        -496,
+        -208
+      ],
+      "id": "e460cf4b-69be-4afb-9ae7-2814bff6ea09",
+      "name": "Form2",
+      "webhookId": "8bd0ac33-6771-4f8b-bc98-178ba87e37a2"
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Form2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Form",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Form1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "fcd3c8ff-f7e3-4d11-90f2-01708fb92ee6",
+  "activeVersionId": null,
+  "versionCounter": 276,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-13T15:29:38.977Z",
+      "createdAt": "2026-12-13T15:29:38.977Z",
+      "role": "workflow:owner",
+      "workflowId": "t8mD3ysf9k7TkYsX",
+      "projectId": "Pvse6qc6aj8WAkCN",
+      "project": {
+        "updatedAt": "2026-12-13T12:49:34.380Z",
+        "createdAt": "2026-12-13T12:45:44.716Z",
+        "id": "Pvse6qc6aj8WAkCN",
+        "name": "Arish Adnan <aridsh27@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "42ef2613-ec06-481c-b169-114845a7cee4"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

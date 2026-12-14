@@ -212,3 +212,62 @@ tested, deprecated or removed.
 Keep workflow status aligned with actual implementation evidence.
 
 Current stage: Phase 1 - Project Foundation.
+
+
+## RES-01 | Channel Configuration
+
+**Status:** Implemented and tested  
+**Workflow export:** `workflows/research/RES-01-channel-configuration.json`
+
+### Purpose
+Collect YouTube channel configuration and store profiles in PostgreSQL.
+
+### Nodes
+1. On form submission
+2. Validate Channel Profile (Code)
+3. Execute a SQL query (PostgreSQL)
+4. Inspect Database Error (Code)
+5. Classify Database Error (IF)
+6. Response - Duplicate Channel (Form)
+7. Response - Database Error (Form)
+8. Response - Profile Created (Form)
+
+### Input Fields
+- Profile Name (required)
+- YouTube Channel ID (optional)
+- Niche (required)
+- Sub Niches (optional)
+- Target Audience (required)
+- Content Language (required)
+- Target Region (required, two-letter uppercase country code)
+- Content Formats (required: long_form, shorts, live; 1–3 selections)
+- Brand Voice (optional)
+- Goals (optional)
+- Excluded Topics (optional)
+- Posting Frequency (required, integer 1–50)
+
+### Database
+- Database: `youtube_agent_app`
+- Table: `public.channel_profiles`
+- Insert method: Parameterized PostgreSQL query
+- Array columns: `sub_niches`, `content_formats`, `content_goals`, `excluded_topics`
+- Duplicate protection: UNIQUE constraint on `youtube_channel_id`
+- Generated fields: UUID, status, timestamps
+
+### Error Handling
+- Success: Profile Created completion response.
+- Duplicate channel ID: Duplicate Channel completion response.
+- Other database errors: Generic database error completion response.
+- Invalid form values: Rejected by the validation Code node.
+
+### Verified Tests
+- Successful profile insertion
+- Invalid country code rejection
+- Duplicate YouTube Channel ID rejection
+- General database error handling
+- Five temporary test profiles deleted after testing
+
+### Operational Notes
+- PostgreSQL errors are routed through the error output.
+- Internal database error details are not exposed in user-facing messages.
+- The production INSERT query was restored after controlled error testing.
