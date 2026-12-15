@@ -24,7 +24,7 @@ production, quality review, YouTube publishing and channel analytics.
 | Workflow orchestration | n8n | Implemented |
 | Infrastructure | Docker Compose | Implemented |
 | n8n internal database | PostgreSQL | Implemented |
-| Application database | Separate PostgreSQL database | Planned |
+| Application database | Separate PostgreSQL database | Implemented |
 | AI / LLM provider | To be selected | Planned |
 | Media generation | External providers | Planned |
 | Video rendering | FFmpeg / rendering service | Planned |
@@ -79,18 +79,21 @@ See `docs/setup-guide.md` for complete instructions.
 
 ## Current Project Status
 
-**Phase 1 — Project Foundation: In progress**
+**Phase 2 — Niche & Trend Research: In progress**
 
 Implemented and verified:
 - Local Docker-based n8n deployment.
 - PostgreSQL-backed n8n persistence.
+- Separate application database (`youtube_agent_app`).
 - n8n owner account setup.
 - `SYS-00 | Platform Smoke Test` workflow.
-- Successful workflow execution.
-- PostgreSQL workflow and execution records.
+- `RES-01 | Channel Configuration` workflow.
+- Channel profile validation and parameterized PostgreSQL insertion.
+- Duplicate channel ID and general database error handling.
+- Workflow exports and Git version control.
 
 Not yet implemented:
-- Research and trend discovery.
+- Keyword research and trend discovery workflows (RES-02 onward).
 - AI agents and model-provider integration.
 - Script generation and fact-checking.
 - Media generation and video rendering.

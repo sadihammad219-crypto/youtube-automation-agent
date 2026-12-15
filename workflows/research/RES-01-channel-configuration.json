@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:16:51.668Z",
+  "updatedAt": "2026-12-15T06:07:07.727Z",
   "createdAt": "2026-12-13T15:29:38.977Z",
   "id": "t8mD3ysf9k7TkYsX",
   "name": "RES-01 | Channel Configuration",
@@ -121,6 +121,57 @@
     },
     {
       "parameters": {
+        "operation": "completion",
+        "completionTitle": "Channel Profile Created",
+        "completionMessage": "Your YouTube channel profile has been created successfully!\n\nYour profile is saved in the database and is ready for the next research workflow.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        -496,
+        -208
+      ],
+      "id": "e460cf4b-69be-4afb-9ae7-2814bff6ea09",
+      "name": "Response - Profile Created",
+      "webhookId": "8bd0ac33-6771-4f8b-bc98-178ba87e37a2"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Unable to Save Channel Profile",
+        "completionMessage": "We could not save your channel profile due to a database error.\n\nPlease try again later. If the problem persists, contact the administrator.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        -64,
+        112
+      ],
+      "id": "8b232817-8e87-44c9-87ac-2460999cebc1",
+      "name": "Response - Database Error",
+      "webhookId": "652ea139-93a1-4f97-a393-8993bec50b09"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Channel Already Exists",
+        "completionMessage": "A profile with this YouTube Channel ID already exists. Please use a different Channel ID or leave it blank if it is optional.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        -48,
+        -80
+      ],
+      "id": "e16fbd33-21c9-4539-98d7-6e64408b9910",
+      "name": "Response - Duplicate Channel",
+      "webhookId": "1032122e-200f-451c-89ee-3925ba071123"
+    },
+    {
+      "parameters": {
         "jsCode": "const items = $input.all();\n\nconst allowedFormats = new Set([\n  \"long_form\",\n  \"shorts\",\n  \"live\"\n]);\n\nreturn items.map((item) => {\n  const data = item.json;\n  const errors = [];\n\n  const profileName = String(data[\"Profile Name\"] ?? \"\").trim();\n  const niche = String(data[\"Niche\"] ?? \"\").trim();\n  const audience = String(data[\"Target Audience\"] ?? \"\").trim();\n  const language = String(data[\"Content Language\"] ?? \"\").trim();\n\n  const region = String(data[\"Target Region\"] ?? \"\")\n    .trim()\n    .toUpperCase();\n\n  const formats = Array.isArray(data[\"Content Formats\"])\n    ? data[\"Content Formats\"].map(value =>\n        String(value).trim().toLowerCase()\n      )\n    : [];\n\n  const frequency = Number(\n    data[\"Posting Frequency (videos per week)\"]\n  );\n\n  // Required field validation\n  if (!profileName) errors.push(\"Profile Name is required.\");\n  if (!niche) errors.push(\"Niche is required.\");\n  if (!audience) errors.push(\"Target Audience is required.\");\n  if (!language) errors.push(\"Content Language is required.\");\n\n  // Country code validation\n  if (!/^[A-Z]{2}$/.test(region)) {\n    errors.push(\"Target Region must be a valid 2-letter country code.\");\n  }\n\n  // Content formats validation\n  if (formats.length < 1 || formats.length > 3) {\n    errors.push(\"Select between 1 and 3 content formats.\");\n  }\n\n  if (formats.some(value => !allowedFormats.has(value))) {\n    errors.push(\"Invalid content format selected.\");\n  }\n\n  if (new Set(formats).size !== formats.length) {\n    errors.push(\"Duplicate content formats are not allowed.\");\n  }\n\n  // Posting frequency validation\n  if (!Number.isInteger(frequency) || frequency < 1 || frequency > 50) {\n    errors.push(\"Posting frequency must be an integer between 1 and 50.\");\n  }\n\n  if (errors.length > 0) {\n    throw new Error(\n      \"Channel Profile Validation Failed: \" + errors.join(\" \")\n    );\n  }\n\n  return {\n    json: {\n      ...data,\n      \"Profile Name\": profileName,\n      \"Niche\": niche,\n      \"Target Audience\": audience,\n      \"Content Language\": language,\n      \"Target Region\": region,\n      \"Content Formats\": formats,\n      \"Posting Frequency (videos per week)\": frequency\n    }\n  };\n});"
       },
       "type": "n8n-nodes-base.code",
@@ -130,7 +181,7 @@
         -112
       ],
       "id": "ddbba8d6-53a6-4ced-a7a7-d0e2b9ed3571",
-      "name": "Code in JavaScript"
+      "name": "Validate Channel Profile"
     },
     {
       "parameters": {
@@ -143,7 +194,7 @@
         16
       ],
       "id": "d2c25d42-e54f-46a4-854b-f2cb6f9394ce",
-      "name": "Code in JavaScript1"
+      "name": "Inspect Database Error"
     },
     {
       "parameters": {
@@ -176,58 +227,7 @@
         16
       ],
       "id": "583ef2ff-b2e0-4da9-bea0-f6ee742cb8a7",
-      "name": "If"
-    },
-    {
-      "parameters": {
-        "operation": "completion",
-        "completionTitle": "Channel Already Exists",
-        "completionMessage": "A profile with this YouTube Channel ID already exists. Please use a different Channel ID or leave it blank if it is optional.",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.form",
-      "typeVersion": 2.6,
-      "position": [
-        -48,
-        -80
-      ],
-      "id": "e16fbd33-21c9-4539-98d7-6e64408b9910",
-      "name": "Form",
-      "webhookId": "1032122e-200f-451c-89ee-3925ba071123"
-    },
-    {
-      "parameters": {
-        "operation": "completion",
-        "completionTitle": "Unable to Save Channel Profile",
-        "completionMessage": "We could not save your channel profile due to a database error.\n\nPlease try again later. If the problem persists, contact the administrator.",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.form",
-      "typeVersion": 2.6,
-      "position": [
-        -64,
-        112
-      ],
-      "id": "8b232817-8e87-44c9-87ac-2460999cebc1",
-      "name": "Form1",
-      "webhookId": "652ea139-93a1-4f97-a393-8993bec50b09"
-    },
-    {
-      "parameters": {
-        "operation": "completion",
-        "completionTitle": "Channel Profile Created",
-        "completionMessage": "Your YouTube channel profile has been created successfully!\n\nYour profile is saved in the database and is ready for the next research workflow.",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.form",
-      "typeVersion": 2.6,
-      "position": [
-        -496,
-        -208
-      ],
-      "id": "e460cf4b-69be-4afb-9ae7-2814bff6ea09",
-      "name": "Form2",
-      "webhookId": "8bd0ac33-6771-4f8b-bc98-178ba87e37a2"
+      "name": "Classify Database Error"
     }
   ],
   "connections": {
@@ -235,7 +235,7 @@
       "main": [
         [
           {
-            "node": "Code in JavaScript",
+            "node": "Validate Channel Profile",
             "type": "main",
             "index": 0
           }
@@ -246,21 +246,21 @@
       "main": [
         [
           {
-            "node": "Form2",
+            "node": "Response - Profile Created",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Code in JavaScript1",
+            "node": "Inspect Database Error",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Code in JavaScript": {
+    "Validate Channel Profile": {
       "main": [
         [
           {
@@ -271,29 +271,29 @@
         ]
       ]
     },
-    "If": {
+    "Inspect Database Error": {
       "main": [
         [
           {
-            "node": "Form",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Form1",
+            "node": "Classify Database Error",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Code in JavaScript1": {
+    "Classify Database Error": {
       "main": [
         [
           {
-            "node": "If",
+            "node": "Response - Duplicate Channel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response - Database Error",
             "type": "main",
             "index": 0
           }
@@ -311,9 +311,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "fcd3c8ff-f7e3-4d11-90f2-01708fb92ee6",
+  "versionId": "180e6e3f-4a69-46e4-b84a-17898956741a",
   "activeVersionId": null,
-  "versionCounter": 276,
+  "versionCounter": 282,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": [],

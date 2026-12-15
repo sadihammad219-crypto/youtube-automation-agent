@@ -1,8 +1,8 @@
 # Workflow Inventory
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 1 - Project Foundation
-**Last Updated:** 2026-12-13
+**Current Stage:** Phase 2 - Niche & Trend Research
+**Last Updated:** 2026-12-15
 
 ## 1. Purpose
 
@@ -52,7 +52,7 @@ A workflow must not be marked Tested without execution evidence.
 
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
-| RES-01 | Channel Configuration | Load niche, audience, language and channel preferences | Planned |
+| RES-01 | Channel Configuration | Collect channel configuration and save profiles in PostgreSQL | Implemented and Tested |
 | RES-02 | Keyword Research | Collect and normalize keyword information | Planned |
 | RES-03 | Trend Discovery | Discover relevant trending topics | Planned |
 | RES-04 | Competitor Analysis | Analyze relevant public competitor content | Planned |
@@ -183,26 +183,34 @@ Workflow JSON files should be committed only after review.
 
 ## 16. Current Implementation Status
 
-The following workflow has been verified in the local n8n instance:
+Two workflows have been exported from the local n8n instance:
 
-SYS-00 | Platform Smoke Test
+### SYS-00 | Platform Smoke Test
 
-Verified capabilities:
-- Manual Trigger.
-- Edit Fields node.
+**Status:** Tested
+**Export:** `workflows/shared/SYS-00-platform-smoke-test.json`
+
+Verified:
+- Manual Trigger and Edit Fields nodes.
 - Four expected output fields.
 - Successful workflow execution.
-- Workflow record stored in PostgreSQL.
-- Execution records stored in PostgreSQL.
+- Workflow and execution persistence in PostgreSQL.
 
-At the last database verification:
-- Saved workflows: 1.
-- Execution records: 2.
+### RES-01 | Channel Configuration
 
-The smoke-test workflow has not yet been exported into the
-Git repository.
+**Status:** Implemented and Tested
+**Export:** `workflows/research/RES-01-channel-configuration.json`
 
-All other workflows in this inventory are planned.
+Verified:
+- Form submission and server-side validation.
+- Parameterized PostgreSQL profile insertion.
+- UUID and timestamp defaults.
+- Duplicate YouTube Channel ID detection.
+- Separate success, duplicate and general database error responses.
+- Valid and invalid input tests.
+- Five temporary test profiles removed.
+
+The latest n8n export contained two workflows.
 
 ## 17. Future Maintenance
 
@@ -211,7 +219,7 @@ tested, deprecated or removed.
 
 Keep workflow status aligned with actual implementation evidence.
 
-Current stage: Phase 1 - Project Foundation.
+Current stage: Phase 2 - Niche & Trend Research.
 
 
 ## RES-01 | Channel Configuration
@@ -224,13 +232,20 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Nodes
 1. On form submission
-2. Validate Channel Profile (Code)
-3. Execute a SQL query (PostgreSQL)
-4. Inspect Database Error (Code)
-5. Classify Database Error (IF)
-6. Response - Duplicate Channel (Form)
-7. Response - Database Error (Form)
-8. Response - Profile Created (Form)
+2. Validate Channel Profile
+3. Execute a SQL query
+4. Inspect Database Error
+5. Classify Database Error
+6. Response - Duplicate Channel
+7. Response - Database Error
+8. Response - Profile Created
+
+### Flow
+- Form submission → validation → PostgreSQL INSERT.
+- PostgreSQL success → Profile Created response.
+- PostgreSQL error → error inspection → duplicate classification.
+- Duplicate errors → Duplicate Channel response.
+- Other database errors → Database Error response.
 
 ### Input Fields
 - Profile Name (required)
