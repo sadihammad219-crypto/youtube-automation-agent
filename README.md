@@ -89,15 +89,17 @@ Implemented and verified:
 - `SYS-01 | Central Error Handler`, including a successful controlled automatic failure test.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
-- Research run tracking, normalized video evidence storage and completion status.
+- `RES-03 | Trend Discovery`, including recent video snapshots and aggregated topic signals.
+- Research run tracking, normalized video evidence and trend snapshots.
+- Aggregated YouTube tag and title-phrase topic signals.
 - Shared workflow error logging and failed research run tracking.
-- Database migrations 001–005.
-- Production workflow exports for SYS-00, SYS-01, RES-01 and RES-02.
+- Database migrations 001–006.
+- Production workflow exports for SYS-00, SYS-01, RES-01, RES-02 and RES-03.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
 Not yet implemented:
-- Trend discovery, competitor analysis and topic scoring (RES-03 onward).
+- Competitor analysis, topic scoring and research briefs (RES-04 onward).
 - AI agents and model-provider integration.
 - Script generation and fact-checking.
 - Media generation and video rendering.

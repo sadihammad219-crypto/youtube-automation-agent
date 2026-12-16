@@ -138,4 +138,4 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 1 - Project Foundation.
+Current stage: Phase 2 - Niche & Trend Research.

@@ -1,0 +1,429 @@
+{
+  "updatedAt": "2026-12-16T14:56:13.053Z",
+  "createdAt": "2026-12-16T13:16:05.606Z",
+  "id": "y7zYGU2R7P5NjYui",
+  "name": "RES-03 | Trend Discovery",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d6539e27-33cf-447f-98ae-43f8249b6db7",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2e2bb346-8182-447c-ac14-60f211dfd81a",
+              "name": "search_query",
+              "value": "python programming for beginners",
+              "type": "string"
+            },
+            {
+              "id": "feb05458-8c23-404e-836b-e96c694fb85d",
+              "name": "region_code",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "22202809-3742-4f77-af8e-4ab1effda873",
+              "name": "relevance_language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "b12540a7-1c6a-4eb1-bfaa-2bec95917ca1",
+              "name": "lookback_days",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "8fd65516-5f32-47cc-9955-4346799fd733",
+              "name": "max_results",
+              "value": 25,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "8551654d-0bca-4e25-9bc5-072fc2354b9a",
+      "name": "Set Trend Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.trend_discovery_runs (\n    n8n_execution_id,\n    search_query,\n    region_code,\n    relevance_language,\n    lookback_days,\n    max_results\n)\nVALUES (\n    $1::text,\n    $2::text,\n    $3::char(2),\n    $4::text,\n    $5::smallint,\n    $6::smallint\n)\nRETURNING\n    id,\n    n8n_execution_id,\n    search_query,\n    region_code,\n    relevance_language,\n    lookback_days,\n    max_results,\n    status,\n    created_at;",
+        "options": {
+          "queryReplacement": "={{ [   String($execution.id),   String($(\"Set Trend Config\").first().json.search_query ?? \"\").trim(),   String($(\"Set Trend Config\").first().json.region_code ?? \"\").trim().toUpperCase(),   String($(\"Set Trend Config\").first().json.relevance_language ?? \"en\").trim(),   Number($(\"Set Trend Config\").first().json.lookback_days),   Number($(\"Set Trend Config\").first().json.max_results) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ea7b88f4-8ed5-4c71-86f7-e3d71fb6beec",
+      "name": "Create Trend Discovery Run",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://youtube.googleapis.com/youtube/v3/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "q",
+              "value": "={{ $('Set Trend Config').first().json.search_query }}"
+            },
+            {
+              "name": "regionCode",
+              "value": "={{ $('Set Trend Config').first().json.region_code }}"
+            },
+            {
+              "name": "relevanceLanguage",
+              "value": "={{ $('Set Trend Config').first().json.relevance_language }}"
+            },
+            {
+              "name": "maxResults",
+              "value": "={{ $('Set Trend Config').first().json.max_results }}"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "publishedAfter",
+              "value": "={{ $now.minus({ days: Number($('Set Trend Config').first().json.lookback_days) }).toUTC().toISO() }}"
+            },
+            {
+              "name": "order",
+              "value": "date"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d41a5078-9f12-4559-b215-be38538e3c1f",
+      "name": "Search Recent Videos",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "8qtEqev6xtEOXzDD",
+          "name": "YouTube Data API - Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://youtube.googleapis.com/youtube/v3/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet,statistics,contentDetails"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.items.map(item => item.id.videoId).join(\",\") }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "df6afab4-36a9-4f9f-a0c8-9e5bb0d14db1",
+      "name": "Fetch Trend Video Details",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "8qtEqev6xtEOXzDD",
+          "name": "YouTube Data API - Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first()?.json;\nconst videos = response?.items;\n\nif (!Array.isArray(videos)) {\n  throw new Error(\"YouTube API response does not contain a valid items array.\");\n}\n\nif (videos.length === 0) {\n  throw new Error(\"No video details returned by YouTube API.\");\n}\n\nconst runId = $(\"Create Trend Discovery Run\").first()?.json?.id;\n\nif (!runId) {\n  throw new Error(\"Trend discovery run ID is missing.\");\n}\n\nconst snapshotAt = new Date();\n\nfunction parseCount(value) {\n  if (value === undefined || value === null || value === \"\") {\n    return null;\n  }\n\n  const number = Number(value);\n\n  return Number.isSafeInteger(number) && number >= 0\n    ? number\n    : null;\n}\n\nfunction parseDurationSeconds(duration) {\n  if (typeof duration !== \"string\" || !duration || duration === \"P\") {\n    return null;\n  }\n\n  const match = duration.match(\n    /^P(?:(\\d+(?:\\.\\d+)?)D)?(?:T(?:(\\d+(?:\\.\\d+)?)H)?(?:(\\d+(?:\\.\\d+)?)M)?(?:(\\d+(?:\\.\\d+)?)S)?)?$/\n  );\n\n  if (!match) {\n    return null;\n  }\n\n  const days = Number(match[1] ?? 0);\n  const hours = Number(match[2] ?? 0);\n  const minutes = Number(match[3] ?? 0);\n  const seconds = Number(match[4] ?? 0);\n\n  return Math.round(\n    days * 86400 +\n    hours * 3600 +\n    minutes * 60 +\n    seconds\n  );\n}\n\nreturn videos.map((video) => {\n  const snippet = video.snippet ?? {};\n  const statistics = video.statistics ?? {};\n  const content = video.contentDetails ?? {};\n\n  if (!video.id || !snippet.title) {\n    throw new Error(\"A video is missing its required ID or title.\");\n  }\n\n  const viewCount = parseCount(statistics.viewCount);\n  const likeCount = parseCount(statistics.likeCount);\n  const commentCount = parseCount(statistics.commentCount);\n\n  const publishedAt = snippet.publishedAt ?? null;\n  const publishedTimestamp = publishedAt\n    ? Date.parse(publishedAt)\n    : NaN;\n\n  let lifetimeAvgViewsPerHour = null;\n\n  if (\n    viewCount !== null &&\n    Number.isFinite(publishedTimestamp) &&\n    snapshotAt.getTime() > publishedTimestamp\n  ) {\n    const elapsedHours =\n      (snapshotAt.getTime() - publishedTimestamp) / 3600000;\n\n    lifetimeAvgViewsPerHour = Number(\n      (viewCount / elapsedHours).toFixed(2)\n    );\n  }\n\n  let engagementRatePercent = null;\n\n  if (\n    viewCount > 0 &&\n    likeCount !== null &&\n    commentCount !== null\n  ) {\n    engagementRatePercent = Number(\n      (((likeCount + commentCount) / viewCount) * 100).toFixed(5)\n    );\n  }\n\n  const thumbnails = snippet.thumbnails ?? {};\n\n  const thumbnailUrl =\n    thumbnails.maxres?.url ??\n    thumbnails.standard?.url ??\n    thumbnails.high?.url ??\n    thumbnails.medium?.url ??\n    thumbnails.default?.url ??\n    null;\n\n  const tags = Array.isArray(snippet.tags)\n    ? [...new Set(\n        snippet.tags\n          .map(tag => String(tag).trim())\n          .filter(Boolean)\n      )]\n    : [];\n\n  return {\n    json: {\n      trend_run_id: runId,\n\n      video_id: video.id,\n      channel_id: snippet.channelId ?? null,\n      channel_title: snippet.channelTitle?.trim() ?? null,\n\n      title: snippet.title,\n      description: snippet.description ?? null,\n      published_at: publishedAt,\n\n      duration_iso8601: content.duration ?? null,\n      duration_seconds: parseDurationSeconds(content.duration),\n\n      view_count: viewCount,\n      like_count: likeCount,\n      comment_count: commentCount,\n\n      tags,\n\n      category_id: snippet.categoryId ?? null,\n      default_language: snippet.defaultLanguage ?? null,\n      audio_language: snippet.defaultAudioLanguage ?? null,\n\n      caption_available: content.caption === \"true\",\n      definition: content.definition ?? null,\n      thumbnail_url: thumbnailUrl,\n\n      lifetime_avg_views_per_hour: lifetimeAvgViewsPerHour,\n      engagement_rate_percent: engagementRatePercent,\n\n      snapshot_at: snapshotAt.toISOString()\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "394e0c16-209d-4a6e-bc87-173f06b127b3",
+      "name": "Normalize Trend Video Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const videos = $(\"Normalize Trend Video Data\")\n  .all()\n  .map(item => item.json);\n\nif (videos.length === 0) {\n  throw new Error(\"No normalized videos found.\");\n}\n\nconst runIds = [...new Set(videos.map(v => v.trend_run_id))];\n\nif (runIds.length !== 1 || !runIds[0]) {\n  throw new Error(\"Missing or inconsistent trend run IDs.\");\n}\n\nconst trendRunId = runIds[0];\nconst aggregates = new Map();\n\nfunction normalizeTerm(value) {\n  return String(value ?? \"\")\n    .normalize(\"NFKC\")\n    .toLowerCase()\n    .replace(/[^\\p{L}\\p{N}]+/gu, \" \")\n    .trim()\n    .replace(/\\s+/g, \" \");\n}\n\nfunction addSignal(sourceType, topicTerm, video) {\n  const normalizedTerm = normalizeTerm(topicTerm);\n\n  if (!normalizedTerm) return;\n\n  const key = `${sourceType}::${normalizedTerm}`;\n\n  if (!aggregates.has(key)) {\n    aggregates.set(key, {\n      topic_term: String(topicTerm).trim(),\n      normalized_term: normalizedTerm,\n      source_type: sourceType,\n      video_ids: new Set(),\n      total_views: 0,\n      lifetime_view_rate_sum: 0,\n      lifetime_view_rate_count: 0,\n      engagement_sum: 0,\n      engagement_count: 0\n    });\n  }\n\n  const signal = aggregates.get(key);\n\n  if (signal.video_ids.has(video.video_id)) return;\n\n  signal.video_ids.add(video.video_id);\n\n  if (\n    typeof video.view_count === \"number\" &&\n    Number.isFinite(video.view_count)\n  ) {\n    signal.total_views += video.view_count;\n  }\n\n  if (\n    typeof video.lifetime_avg_views_per_hour === \"number\" &&\n    Number.isFinite(video.lifetime_avg_views_per_hour)\n  ) {\n    signal.lifetime_view_rate_sum +=\n      video.lifetime_avg_views_per_hour;\n\n    signal.lifetime_view_rate_count++;\n  }\n\n  if (\n    typeof video.engagement_rate_percent === \"number\" &&\n    Number.isFinite(video.engagement_rate_percent)\n  ) {\n    signal.engagement_sum += video.engagement_rate_percent;\n    signal.engagement_count++;\n  }\n}\n\nconst stopWords = new Set([\n  \"a\", \"an\", \"the\", \"for\", \"in\", \"on\", \"at\", \"to\",\n  \"of\", \"and\", \"or\", \"with\", \"from\", \"by\", \"as\",\n  \"is\", \"are\", \"was\", \"were\", \"your\", \"you\",\n  \"this\", \"that\", \"these\", \"those\", \"how\", \"what\",\n  \"why\", \"when\", \"where\", \"who\", \"every\", \"must\",\n  \"can\", \"into\", \"using\", \"use\", \"about\", \"after\",\n  \"before\", \"vs\", \"part\", \"episode\", \"day\", \"class\"\n]);\n\nfor (const video of videos) {\n  // 1. Aggregate YouTube tags.\n  const tags = Array.isArray(video.tags) ? video.tags : [];\n  const uniqueTags = new Set();\n\n  for (const tag of tags) {\n    const normalized = normalizeTerm(tag);\n\n    if (!normalized || uniqueTags.has(normalized)) continue;\n\n    uniqueTags.add(normalized);\n    addSignal(\"youtube_tag\", tag, video);\n  }\n\n  // 2. Extract 2-word and 3-word phrases from video titles.\n  const cleanTitle = String(video.title ?? \"\")\n    .replace(/#[\\p{L}\\p{N}_]+/gu, \" \");\n\n  const tokens = (\n    cleanTitle.normalize(\"NFKC\").match(/[\\p{L}\\p{N}]+/gu) ?? []\n  ).filter(token => !stopWords.has(token.toLowerCase()));\n\n  const uniquePhrases = new Set();\n\n  for (let size = 2; size <= 3; size++) {\n    for (let i = 0; i <= tokens.length - size; i++) {\n      const phrase = tokens.slice(i, i + size).join(\" \");\n      const normalized = normalizeTerm(phrase);\n\n      if (!normalized || uniquePhrases.has(normalized)) continue;\n\n      uniquePhrases.add(normalized);\n      addSignal(\"title_phrase\", phrase, video);\n    }\n  }\n}\n\nconst signals = [...aggregates.values()].map(signal => ({\n  trend_run_id: trendRunId,\n  topic_term: signal.topic_term,\n  normalized_term: signal.normalized_term,\n  source_type: signal.source_type,\n  video_count: signal.video_ids.size,\n  total_views: signal.total_views,\n\n  avg_lifetime_views_per_hour:\n    signal.lifetime_view_rate_count > 0\n      ? Number((\n          signal.lifetime_view_rate_sum /\n          signal.lifetime_view_rate_count\n        ).toFixed(2))\n      : null,\n\n  avg_engagement_rate_percent:\n    signal.engagement_count > 0\n      ? Number((\n          signal.engagement_sum /\n          signal.engagement_count\n        ).toFixed(5))\n      : null,\n\n  evidence_video_ids: [...signal.video_ids]\n}));\n\nsignals.sort(\n  (a, b) =>\n    b.video_count - a.video_count ||\n    a.source_type.localeCompare(b.source_type)\n);\n\nreturn [{\n  json: {\n    trend_run_id: trendRunId,\n    source_video_count: videos.length,\n    signal_count: signals.length,\n    signals\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "d5b141a6-4393-434b-9348-6f3ce75dd183",
+      "name": "Build Trend Topic Signals"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH video_data AS (\n    SELECT *\n    FROM jsonb_to_recordset($1::jsonb) AS v(\n        trend_run_id UUID,\n        video_id TEXT,\n        channel_id TEXT,\n        channel_title TEXT,\n        title TEXT,\n        description TEXT,\n        published_at TIMESTAMPTZ,\n        duration_iso8601 TEXT,\n        duration_seconds INTEGER,\n        view_count BIGINT,\n        like_count BIGINT,\n        comment_count BIGINT,\n        tags TEXT[],\n        category_id TEXT,\n        default_language TEXT,\n        audio_language TEXT,\n        caption_available BOOLEAN,\n        definition TEXT,\n        thumbnail_url TEXT,\n        lifetime_avg_views_per_hour NUMERIC(18,2),\n        engagement_rate_percent NUMERIC(10,5),\n        snapshot_at TIMESTAMPTZ\n    )\n),\ninserted AS (\n    INSERT INTO public.trend_video_snapshots (\n        trend_run_id,\n        video_id,\n        channel_id,\n        channel_title,\n        title,\n        description,\n        published_at,\n        duration_iso8601,\n        duration_seconds,\n        view_count,\n        like_count,\n        comment_count,\n        tags,\n        category_id,\n        default_language,\n        audio_language,\n        caption_available,\n        definition,\n        thumbnail_url,\n        lifetime_avg_views_per_hour,\n        engagement_rate_percent,\n        snapshot_at\n    )\n    SELECT\n        trend_run_id,\n        video_id,\n        channel_id,\n        channel_title,\n        title,\n        description,\n        published_at,\n        duration_iso8601,\n        duration_seconds,\n        view_count,\n        like_count,\n        comment_count,\n        tags,\n        category_id,\n        default_language,\n        audio_language,\n        caption_available,\n        definition,\n        thumbnail_url,\n        lifetime_avg_views_per_hour,\n        engagement_rate_percent,\n        snapshot_at\n    FROM video_data\n    ON CONFLICT (trend_run_id, video_id) DO NOTHING\n    RETURNING 1\n)\nSELECT COUNT(*)::INTEGER AS inserted_count\nFROM inserted;",
+        "options": {
+          "queryReplacement": "={{\n[\n  JSON.stringify($input.all().map(item => item.json))\n]\n}}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "84d405a1-1def-42b2-9e3f-2489aa06c9a0",
+      "name": "Save Trend Video Snapshots",
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.trend_discovery_runs\nSET\n    total_results_estimate = $2::integer,\n    status = 'completed',\n    failed_stage = NULL,\n    completed_at = NOW(),\n    failed_at = NULL\nWHERE id = $1::uuid\n  AND status = 'running'\nRETURNING\n    id,\n    status,\n    total_results_estimate,\n    completed_at;",
+        "options": {
+          "queryReplacement": "={{\n[\n  String($(\"Create Trend Discovery Run\").first().json.id),\n  Number($(\"Search Recent Videos\").first().json.pageInfo.totalResults)\n]\n}}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "7d412a0b-fb7a-42cb-aafc-35873304baa6",
+      "name": "Update Trend Discovery Run Metadata",
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH signal_data AS (\n    SELECT *\n    FROM jsonb_to_recordset($1::jsonb) AS s(\n        trend_run_id UUID,\n        topic_term TEXT,\n        normalized_term TEXT,\n        source_type TEXT,\n        video_count INTEGER,\n        total_views BIGINT,\n        avg_lifetime_views_per_hour NUMERIC(18,2),\n        avg_engagement_rate_percent NUMERIC(10,5),\n        evidence_video_ids TEXT[]\n    )\n),\ninserted AS (\n    INSERT INTO public.trend_topic_signals (\n        trend_run_id,\n        topic_term,\n        normalized_term,\n        source_type,\n        video_count,\n        total_views,\n        avg_lifetime_views_per_hour,\n        avg_engagement_rate_percent,\n        evidence_video_ids\n    )\n    SELECT\n        trend_run_id,\n        topic_term,\n        normalized_term,\n        source_type,\n        video_count,\n        total_views,\n        avg_lifetime_views_per_hour,\n        avg_engagement_rate_percent,\n        evidence_video_ids\n    FROM signal_data\n    ON CONFLICT (\n        trend_run_id,\n        normalized_term,\n        source_type\n    ) DO NOTHING\n    RETURNING 1\n)\nSELECT COUNT(*)::INTEGER AS inserted_count\nFROM inserted;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.signals)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "afc85324-fbf2-4c8f-bb01-561fe2e4f3a4",
+      "name": "Save Trend Topic Signals",
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Trend Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Trend Config": {
+      "main": [
+        [
+          {
+            "node": "Create Trend Discovery Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Trend Discovery Run": {
+      "main": [
+        [
+          {
+            "node": "Search Recent Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Recent Videos": {
+      "main": [
+        [
+          {
+            "node": "Fetch Trend Video Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Trend Video Details": {
+      "main": [
+        [
+          {
+            "node": "Normalize Trend Video Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Trend Video Data": {
+      "main": [
+        [
+          {
+            "node": "Save Trend Video Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Trend Video Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Build Trend Topic Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Trend Topic Signals": {
+      "main": [
+        [
+          {
+            "node": "Save Trend Topic Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Trend Topic Signals": {
+      "main": [
+        [
+          {
+            "node": "Update Trend Discovery Run Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "6120a794-eaf1-4be8-a35e-c67c01c076ec",
+  "activeVersionId": null,
+  "versionCounter": 103,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-16T13:16:05.606Z",
+      "createdAt": "2026-12-16T13:16:05.606Z",
+      "role": "workflow:owner",
+      "workflowId": "y7zYGU2R7P5NjYui",
+      "projectId": "Pvse6qc6aj8WAkCN",
+      "project": {
+        "updatedAt": "2026-12-13T12:49:34.380Z",
+        "createdAt": "2026-12-13T12:45:44.716Z",
+        "id": "Pvse6qc6aj8WAkCN",
+        "name": "Arish Adnan <aridsh27@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "42ef2613-ec06-481c-b169-114845a7cee4"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

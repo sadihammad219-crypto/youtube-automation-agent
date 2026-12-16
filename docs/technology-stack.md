@@ -108,8 +108,20 @@ RES-02 uses the YouTube Data API v3:
 The API's approximate `totalResults` value is stored as a result-count
 estimate. It must not be interpreted as monthly keyword search volume.
 
+### Implemented: RES-03 Trend Discovery
+- Searches recent videos using `search.list` with a configurable query,
+  region, language hint and lookback period.
+- Retrieves video statistics and content details using `videos.list`.
+- Stores per-run video snapshots in PostgreSQL.
+- Aggregates topic signals from YouTube tags and 2–3-word title phrases.
+- Tracks research-run status and integrates with SYS-01 error handling.
+
+Limitations: RES-03 currently processes only the first search-results page.
+`relevanceLanguage` is not a strict language filter. Lifetime average views
+per hour is not recent growth velocity; repeated snapshots are required
+to estimate momentum. The API result count is not search volume.
+
 ### Planned
-- Trend analysis.
 - Competitor analysis.
 - Topic scoring.
 - Research briefs and additional research sources.
@@ -220,7 +232,7 @@ The media worker may use Python where technically appropriate.
 | Database | PostgreSQL | Implemented |
 | Containers | Docker Compose | Implemented |
 | AI provider | Not selected | Pending |
-| Research APIs | Not selected | Pending |
+| Research APIs | YouTube Data API v3 | Implemented for RES-02 and RES-03 |
 | Image provider | Not selected | Pending |
 | Voice provider | Not finalized | Pending |
 | Rendering | FFmpeg preferred | Planned |
@@ -241,7 +253,10 @@ The media worker may use Python where technically appropriate.
 
 ## 17. Status
 
-The automation and application database infrastructure is running. RES-01, RES-02 and SYS-01 have been implemented and tested.
+The automation and application database infrastructure is running. RES-01,
+RES-02 and SYS-01 have been implemented and tested. RES-03's successful
+execution path has been verified; its dedicated failure-path test remains
+pending.
 
-AI, research, media generation, rendering, publishing and analytics
-integrations remain planned implementation work.
+Competitor analysis, topic scoring, AI, media generation, rendering,
+publishing and analytics integrations remain planned implementation work.

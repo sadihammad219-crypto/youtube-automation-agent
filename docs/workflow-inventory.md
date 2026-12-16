@@ -54,7 +54,7 @@ A workflow must not be marked Tested without execution evidence.
 |---|---|---|---|
 | RES-01 | Channel Configuration | Collect channel configuration and save profiles in PostgreSQL | Implemented and Tested |
 | RES-02 | Keyword Research | Collect YouTube keyword results and persist normalized video evidence | Implemented and Tested |
-| RES-03 | Trend Discovery | Discover relevant trending topics | Planned |
+| RES-03 | Trend Discovery | Discover recent videos and aggregate topic signals | Implemented |
 | RES-04 | Competitor Analysis | Analyze relevant public competitor content | Planned |
 | RES-05 | Topic Scoring | Evaluate and rank candidate topics | Planned |
 | RES-06 | Research Brief | Prepare structured research findings with source references | Planned |
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained five workflows, including one temporary test workflow. Four production workflows are exported to the repository: SYS-00, SYS-01, RES-01 and RES-02. The temporary controlled-error test workflow is excluded.
+The latest local n8n export contained six workflows, including one temporary test workflow. Five production workflows are exported to the repository: SYS-00, SYS-01 Central Error Handler, RES-01, RES-02 and RES-03. The temporary controlled-error test workflow is excluded.
 
 ## 17. Future Maintenance
 
@@ -347,7 +347,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates `public.keyword_research_runs` when a matching run is still running.
+- Updates `public.keyword_research_runs` or `public.trend_discovery_runs` when a matching run is still running.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Test
@@ -358,6 +358,70 @@ PostgreSQL node returned both an error-log ID and a failed research-run ID.
 The temporary `SYS-01 | Controlled Error Test` workflow is not included
 in the production workflow exports.
 
+
+## RES-03 | Trend Discovery
+
+**Status:** Implemented; successful execution verified
+**Export:** `workflows/research/RES-03-trend-discovery.json`
+
+### Purpose
+Discover recent YouTube videos for a configured query and region, preserve
+video snapshots, and aggregate topic signals from YouTube tags and title phrases.
+
+### Nodes
+1. When clicking ‘Execute workflow’
+2. Set Trend Config
+3. Create Trend Discovery Run
+4. Search Recent Videos
+5. Fetch Trend Video Details
+6. Normalize Trend Video Data
+7. Save Trend Video Snapshots
+8. Build Trend Topic Signals
+9. Save Trend Topic Signals
+10. Update Trend Discovery Run Metadata
+
+### Database
+- `public.trend_discovery_runs`
+- `public.trend_video_snapshots`
+- `public.trend_topic_signals`
+- Migration: `006_create_trend_discovery.sql`
+- Video uniqueness per run and topic uniqueness per run/source type
+  are enforced by database constraints.
+
+### Processing
+- Search recent videos using YouTube Data API v3 `search.list`.
+- Retrieve video details using `videos.list`.
+- Normalize duration, statistics, tags, language and thumbnail metadata.
+- Calculate lifetime average views per hour and engagement rate when
+  the required source metrics are available.
+- Aggregate YouTube tags and 2–3-word title phrases into topic signals.
+- Persist snapshots and topic signals, then mark the run completed.
+- SYS-01 is configured to mark a matching running trend run as failed
+  when its n8n execution fails.
+
+### Verified Successful Execution
+- Trend run ID: `a9f04424-ea69-4f51-beb7-8df2989fb1bb`
+- Status: `completed`
+- YouTube API approximate result count: `100241`
+- Video snapshots inserted: `25`
+- Topic signals inserted: `378`
+
+### Data Limitations
+- `total_results_estimate` is YouTube's approximate search-result count,
+  not search volume.
+- The workflow currently processes the first search results page only.
+- `relevanceLanguage` is a relevance hint, not a strict language filter.
+  Results can contain videos in other languages and different formats.
+- Lifetime average views per hour is not a measured recent growth rate.
+  Repeated snapshots are needed to estimate changes over time.
+- The initial snapshot is a baseline; it does not prove that a topic
+  is currently growing.
+
+### Remaining Test
+The successful execution path has been verified. A dedicated RES-03
+failure-path test through SYS-01 is still required before marking
+the workflow fully tested.
+
 ## Application Database Migrations
 
 | Migration | Purpose |
@@ -367,3 +431,4 @@ in the production workflow exports.
 | `003_add_research_run_status.sql` | Run status and completion metadata |
 | `004_add_execution_tracking.sql` | n8n execution and failure tracking |
 | `005_create_workflow_error_logs.sql` | Shared workflow error records |
+| `006_create_trend_discovery.sql` | Trend discovery runs, video snapshots and topic signals |

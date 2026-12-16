@@ -330,12 +330,14 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–005 create
-channel profiles, keyword research runs, video evidence, lifecycle
-tracking and shared workflow error logs.
+the n8n internal database. Application migrations 001–006 create
+channel profiles, keyword research runs and video evidence, trend
+discovery runs, video snapshots, topic signals, lifecycle tracking
+and shared workflow error logs.
 
-RES-01, RES-02 and SYS-01 have been implemented and tested.
-Trend discovery, AI, media production, human approvals, publishing
+RES-01, RES-02 and SYS-01 have been implemented and tested. RES-03's
+successful execution path has been verified; its dedicated failure-path
+test remains pending. AI, media production, human approvals, publishing
 and analytics remain under development.
 
 Current stage: Phase 2 - Niche & Trend Research.

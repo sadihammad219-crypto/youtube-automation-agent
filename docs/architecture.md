@@ -133,8 +133,11 @@ Implemented application tables:
 - `public.keyword_video_evidence` — normalized YouTube video metadata,
   statistics and tags associated with a research run.
 - `public.workflow_error_logs` — shared workflow error records.
+- `public.trend_discovery_runs` — trend discovery configuration and lifecycle.
+- `public.trend_video_snapshots` — normalized video metrics captured per run.
+- `public.trend_topic_signals` — aggregated tag and title-phrase signals.
 
-Migrations 001–005 define the currently implemented application schema.
+Migrations 001–006 define the currently implemented application schema.
 Additional entities for trends, competitors, scripts, storyboards, media,
 approvals, publishing and analytics remain planned.
 
@@ -199,7 +202,7 @@ independently from the n8n orchestration engine.
 
 The following components are planned but not yet implemented:
 
-- Trend discovery, competitor analysis, topic scoring and research briefs.
+- Competitor analysis, topic scoring and research briefs.
 - AI provider connections and supervisor/specialist agents.
 - Script generation and fact-checking workflows.
 - Image and voice generation integrations.
@@ -208,8 +211,12 @@ The following components are planned but not yet implemented:
 - YouTube OAuth publishing and analytics.
 - Production monitoring, backup restoration testing and deployment hardening.
 
-RES-02 currently performs YouTube keyword-result research and stores
-video evidence. It does not provide monthly keyword search volume.
+RES-02 performs YouTube keyword-result research and stores video evidence.
+RES-03 retrieves recent videos, stores video snapshots and aggregates
+topic signals from YouTube tags and title phrases. It currently processes
+only the first search-result page. Its approximate result count is not
+search volume, and lifetime average views per hour is not a measured
+recent growth rate. Repeated snapshots are needed to estimate momentum.
 
 ## 12. Architecture Status
 
