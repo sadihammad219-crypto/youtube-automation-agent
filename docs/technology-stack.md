@@ -1,8 +1,8 @@
 # Technology Stack
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 1 - Project Foundation
-**Last Updated:** 2026-12-13
+**Current Stage:** Phase 2 - Niche & Trend Research
+**Last Updated:** 2026-12-16
 
 ## 1. Technology Selection Principles
 
@@ -27,7 +27,7 @@ Technology selection will prioritize:
 | Docker Compose | 5.5.0 | Service orchestration | Verified |
 | n8n | 3.5.6 | Workflow automation | Running |
 | PostgreSQL | 17 Alpine | n8n internal database | Healthy |
-| Git | Not initialized | Version control | Pending |
+| Git and GitHub | Repository on GitHub | Version control and workflow history | Implemented |
 
 ## 3. Workflow Automation
 
@@ -93,19 +93,26 @@ where practical.
 The n8n onboarding model connection is separate from the
 AI credentials used by project workflows.
 
+
 ## 7. Research and Trend Discovery
 
-Planned capabilities:
-- Niche research.
-- Keyword discovery.
+### Implemented: YouTube Data API v3
+
+RES-02 uses the YouTube Data API v3:
+- `search.list` retrieves video search results using a query,
+  region, language, order and maximum result count.
+- `videos.list` retrieves video snippet, statistics and content details.
+- Normalized evidence is stored in `youtube_agent_app`.
+- Research runs record their configuration, execution ID and lifecycle.
+
+The API's approximate `totalResults` value is stored as a result-count
+estimate. It must not be interpreted as monthly keyword search volume.
+
+### Planned
 - Trend analysis.
 - Competitor analysis.
-- YouTube video research.
-
-Research sources and API providers will be selected during
-the research workflow implementation phase.
-
-No trend research integration is currently configured.
+- Topic scoring.
+- Research briefs and additional research sources.
 
 ## 8. Media Generation
 
@@ -153,7 +160,9 @@ The storage provider has not been selected.
 
 ## 11. YouTube Integration
 
-### Planned API: YouTube Data API v3
+### YouTube Data API v3
+
+Public video search and video-detail retrieval are configured for RES-02 using an API key stored in n8n credentials. OAuth 2.0 authorization for channel management and publishing remains planned.
 
 Responsibilities:
 - Access authorized channel information.
@@ -190,7 +199,7 @@ Responsibilities:
 - Review project changes.
 - Maintain a reproducible project structure.
 
-Git repository initialization is pending.
+The Git repository is initialized and hosted on GitHub. Production workflow exports and project documentation are version-controlled.
 
 ## 14. Python Task Execution
 
@@ -218,7 +227,7 @@ The media worker may use Python where technically appropriate.
 | Media storage | S3-compatible | Planned |
 | Publishing | YouTube Data API v3 | Planned |
 | Analytics | YouTube Analytics API | Planned |
-| Version control | Git and GitHub | Pending |
+| Version control | Git and GitHub | Implemented |
 
 ## 16. Technology Governance
 
@@ -232,7 +241,7 @@ The media worker may use Python where technically appropriate.
 
 ## 17. Status
 
-The initial automation and database infrastructure is running.
+The automation and application database infrastructure is running. RES-01, RES-02 and SYS-01 have been implemented and tested.
 
 AI, research, media generation, rendering, publishing and analytics
 integrations remain planned implementation work.

@@ -1,8 +1,8 @@
 # Setup and Development Guide
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 1 - Project Foundation
-**Last Updated:** 2026-12-13
+**Current Stage:** Phase 2 - Niche & Trend Research
+**Last Updated:** 2026-12-16
 
 ## 1. Overview
 
@@ -329,7 +329,13 @@ Verified components:
 - Workflow execution.
 - PostgreSQL workflow persistence.
 
-The application-level research, AI, media production,
-publishing and analytics services are not yet implemented.
+The application database `youtube_agent_app` is separate from
+the n8n internal database. Application migrations 001–005 create
+channel profiles, keyword research runs, video evidence, lifecycle
+tracking and shared workflow error logs.
 
-Current stage: Phase 1 - Project Foundation.
+RES-01, RES-02 and SYS-01 have been implemented and tested.
+Trend discovery, AI, media production, human approvals, publishing
+and analytics remain under development.
+
+Current stage: Phase 2 - Niche & Trend Research.

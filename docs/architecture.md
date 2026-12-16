@@ -34,7 +34,7 @@ media generation, video rendering and storage.
 | Persistent storage | Docker named volumes | Configured |
 | Workflow execution | n8n Editor | Verified |
 | Database persistence | PostgreSQL | Verified |
-| Git version control | Git | Not initialized |
+| Git version control | Git and GitHub | Initialized; production workflow exports version-controlled |
 
 Local n8n editor:
 
@@ -119,26 +119,28 @@ Responsibilities include:
 - Schedule video publication.
 - Retrieve available channel and video analytics.
 
+
 ## 6. Database Architecture
 
-The existing PostgreSQL instance currently stores n8n internal data.
+The project uses a separate logical application database:
+`youtube_agent_app`. It is isolated from n8n's internal application
+database.
 
-A separate logical application database will be introduced for
-YouTube Automation Agent application data.
+Implemented application tables:
+- `public.channel_profiles` — channel configuration.
+- `public.keyword_research_runs` — keyword research configuration,
+  execution tracking and lifecycle status.
+- `public.keyword_video_evidence` — normalized YouTube video metadata,
+  statistics and tags associated with a research run.
+- `public.workflow_error_logs` — shared workflow error records.
 
-Planned application entities include:
+Migrations 001–005 define the currently implemented application schema.
+Additional entities for trends, competitors, scripts, storyboards, media,
+approvals, publishing and analytics remain planned.
 
-- Channel configurations.
-- Research topics and source references.
-- Keywords and research results.
-- Scripts and storyboards.
-- Media assets and licensing metadata.
-- Human approval records.
-- Publishing history.
-- Analytics snapshots.
-- Growth recommendations.
-
-Application tables must not be mixed with n8n internal tables.
+The application role `youtube_app` uses explicitly granted table and
+column permissions. n8n's internal role and application data access
+must remain separate.
 
 ## 7. Media Processing Architecture
 
@@ -192,30 +194,28 @@ independently from the n8n orchestration engine.
 - Preserve source and licensing information for media assets.
 - Require human approval before publication.
 
+
 ## 11. Current Limitations
 
 The following components are planned but not yet implemented:
 
-- Niche and trend research integrations.
-- AI provider connections.
-- Supervisor and specialist agents.
+- Trend discovery, competitor analysis, topic scoring and research briefs.
+- AI provider connections and supervisor/specialist agents.
 - Script generation and fact-checking workflows.
 - Image and voice generation integrations.
-- Video rendering worker.
-- Application database schema.
+- Video rendering worker and media storage.
 - Human approval workflows.
-- YouTube OAuth and publishing.
-- Analytics and growth recommendations.
+- YouTube OAuth publishing and analytics.
+- Production monitoring, backup restoration testing and deployment hardening.
 
-The current n8n startup logs also report that Python is missing
-from the internal task-runner environment. An external task runner
-must be configured and tested before relying on Python Code nodes.
+RES-02 currently performs YouTube keyword-result research and stores
+video evidence. It does not provide monthly keyword search volume.
 
 ## 12. Architecture Status
 
 Current development stage:
 
-Phase 1 - Project Foundation.
+Phase 2 - Niche & Trend Research.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.

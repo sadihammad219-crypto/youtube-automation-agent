@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 2 - Niche & Trend Research
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 
 ## 1. Purpose
 
@@ -44,7 +44,7 @@ A workflow must not be marked Tested without execution evidence.
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
 | SYS-00 | Platform Smoke Test | Verify manual execution and structured output | Tested |
-| SYS-01 | Central Error Handler | Process workflow errors and record failure details | Planned |
+| SYS-01 | Central Error Handler | Process workflow errors and record failure details | Implemented and Tested |
 | SYS-02 | Execution Monitoring | Monitor execution status and operational health | Planned |
 | SYS-03 | Job State Management | Track content production job status | Planned |
 
@@ -53,7 +53,7 @@ A workflow must not be marked Tested without execution evidence.
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
 | RES-01 | Channel Configuration | Collect channel configuration and save profiles in PostgreSQL | Implemented and Tested |
-| RES-02 | Keyword Research | Collect and normalize keyword information | Planned |
+| RES-02 | Keyword Research | Collect YouTube keyword results and persist normalized video evidence | Implemented and Tested |
 | RES-03 | Trend Discovery | Discover relevant trending topics | Planned |
 | RES-04 | Competitor Analysis | Analyze relevant public competitor content | Planned |
 | RES-05 | Topic Scoring | Evaluate and rank candidate topics | Planned |
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest n8n export contained two workflows.
+The latest local n8n export contained five workflows, including one temporary test workflow. Four production workflows are exported to the repository: SYS-00, SYS-01, RES-01 and RES-02. The temporary controlled-error test workflow is excluded.
 
 ## 17. Future Maintenance
 
@@ -224,7 +224,7 @@ Current stage: Phase 2 - Niche & Trend Research.
 
 ## RES-01 | Channel Configuration
 
-**Status:** Implemented and tested  
+**Status:** Implemented and tested
 **Workflow export:** `workflows/research/RES-01-channel-configuration.json`
 
 ### Purpose
@@ -286,3 +286,84 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 - PostgreSQL errors are routed through the error output.
 - Internal database error details are not exposed in user-facing messages.
 - The production INSERT query was restored after controlled error testing.
+
+
+## RES-02 | Keyword Research
+
+**Status:** Implemented and tested
+**Export:** `workflows/research/RES-02-keyword-research.json`
+
+### Nodes
+1. When clicking ‘Execute workflow’
+2. Set Research Config
+3. Create Research Run
+4. Search YouTube Videos
+5. Fetch Video Details
+6. Normalize Video Evidence
+7. Prepare Video Evidence Batch
+8. Save Video Evidence
+9. Update Research Run Metadata
+
+### Flow
+- Configure query, region, language, order and maximum result count.
+- Create a PostgreSQL research run and capture the n8n execution ID.
+- Search YouTube videos and retrieve video details.
+- Normalize video metadata, duration and statistics.
+- Prepare one evidence batch and save it against the research run.
+- Store the API's approximate result count and mark the run completed.
+
+### Database
+- `public.keyword_research_runs`
+- `public.keyword_video_evidence`
+- Research-run/video uniqueness is enforced by a unique constraint.
+- Duplicate evidence within the same run is ignored on conflict.
+- Run lifecycle: `running`, `completed`, `failed`.
+
+### Verified Tests
+- YouTube Data API v3 search and video-details requests succeeded.
+- Nine normalized video records were inserted in one research run.
+- PostgreSQL verification confirmed nine stored and nine unique video IDs.
+- Research result estimate, execution ID and completion timestamp were stored.
+- The workflow completed successfully end-to-end.
+
+**Data limitation:** `total_results_estimate` stores YouTube's approximate search-result count. It is not a monthly keyword search-volume metric.
+
+## SYS-01 | Central Error Handler
+
+**Status:** Implemented and tested
+**Export:** `workflows/shared/SYS-01-central-error-handler.json`
+
+### Nodes
+1. Error Trigger
+2. Normalize Workflow Error
+3. Persist Workflow Error
+
+### Flow
+- Receive automatic workflow execution errors.
+- Normalize execution, workflow, node and error details.
+- Insert a shared error record in PostgreSQL.
+- Match the n8n execution ID to a running research run.
+- Mark the matching research run as failed.
+
+### Database
+- `public.workflow_error_logs`
+- Updates `public.keyword_research_runs` when a matching run is still running.
+- Duplicate error logs for the same non-null execution ID are prevented.
+
+### Verified Test
+A temporary webhook-triggered workflow intentionally raised
+`SYS-01 controlled failure test`. SYS-01 executed successfully and its
+PostgreSQL node returned both an error-log ID and a failed research-run ID.
+
+The temporary `SYS-01 | Controlled Error Test` workflow is not included
+in the production workflow exports.
+
+## Application Database Migrations
+
+| Migration | Purpose |
+|---|---|
+| `001_create_channel_profiles.sql` | Channel profile configuration |
+| `002_create_keyword_research.sql` | Research runs and video evidence |
+| `003_add_research_run_status.sql` | Run status and completion metadata |
+| `004_add_execution_tracking.sql` | n8n execution and failure tracking |
+| `005_create_workflow_error_logs.sql` | Shared workflow error records |

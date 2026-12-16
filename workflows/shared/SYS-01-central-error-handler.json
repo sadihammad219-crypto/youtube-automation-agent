@@ -1,0 +1,96 @@
+{
+  "updatedAt": "2026-12-15T17:28:28.571Z",
+  "createdAt": "2026-12-15T13:07:41.059Z",
+  "id": "yPfYsS2lxcm0IyGb",
+  "name": "SYS-01  |  Central Error Handler",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f97e404b-7cc5-44dd-9176-cc3fa47b703e",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first()?.json ?? {};\n\nconst execution = payload.execution ?? {};\nconst trigger = payload.trigger ?? {};\nconst workflow = payload.workflow ?? {};\n\nconst error = execution.error ?? trigger.error ?? {};\n\nconst errorMessage =\n  typeof error === \"string\"\n    ? error\n    : error.message ?? error.description ?? JSON.stringify(error);\n\nreturn [{\n  json: {\n    n8n_execution_id:\n      execution.id != null ? String(execution.id) : null,\n\n    workflow_id:\n      workflow.id != null ? String(workflow.id) : null,\n\n    workflow_name:\n      String(workflow.name ?? \"Unknown workflow\"),\n\n    failed_node:\n      execution.lastNodeExecuted ?? null,\n\n    error_name:\n      error.name ?? null,\n\n    error_message:\n      String(errorMessage || \"Unknown workflow error\"),\n\n    execution_url:\n      execution.url ?? null,\n\n    retry_of:\n      execution.retryOf != null\n        ? String(execution.retryOf)\n        : null,\n\n    execution_mode:\n      execution.mode ?? trigger.mode ?? null,\n\n    failed_stage:\n      execution.lastNodeExecuted ?? \"trigger\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "77ed98e7-da22-466b-8dc2-65e406ed9c12",
+      "name": "Normalize Workflow Error"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH error_log AS (\n    INSERT INTO public.workflow_error_logs (\n        n8n_execution_id,\n        workflow_id,\n        workflow_name,\n        failed_node,\n        error_name,\n        error_message,\n        execution_url,\n        retry_of,\n        execution_mode\n    )\n    VALUES (\n        NULLIF($1::text, ''),\n        NULLIF($2::text, ''),\n        $3::text,\n        NULLIF($4::text, ''),\n        NULLIF($5::text, ''),\n        $6::text,\n        NULLIF($7::text, ''),\n        NULLIF($8::text, ''),\n        NULLIF($9::text, '')\n    )\n    ON CONFLICT (n8n_execution_id)\n        WHERE n8n_execution_id IS NOT NULL\n    DO NOTHING\n    RETURNING id\n),\nfailed_run AS (\n    UPDATE public.keyword_research_runs\n    SET\n        status = 'failed',\n        failed_stage = COALESCE(\n            NULLIF($4::text, ''),\n            'unknown'\n        ),\n        failed_at = NOW()\n    WHERE n8n_execution_id = NULLIF($1::text, '')\n      AND status = 'running'\n    RETURNING id\n)\nSELECT\n    (SELECT id FROM error_log) AS error_log_id,\n    (SELECT id FROM failed_run) AS failed_research_run_id;",
+        "options": {
+          "queryReplacement": "={{\n[\n  $json.n8n_execution_id ?? null,\n  $json.workflow_id ?? null,\n  $json.workflow_name ?? \"Unknown workflow\",\n  $json.failed_node ?? null,\n  $json.error_name ?? null,\n  $json.error_message ?? \"Unknown workflow error\",\n  $json.execution_url ?? null,\n  $json.retry_of ?? null,\n  $json.execution_mode ?? null\n]\n}}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f79e69a8-49be-48e4-ab1d-881766564bea",
+      "name": "Persist Workflow Error",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Persist Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "96bc4119-d215-4dad-8e6d-39b5e0df7732",
+  "versionCounter": 11,
+  "sourceWorkflowId": null,
+  "tags": []
+}

@@ -1,0 +1,363 @@
+{
+  "updatedAt": "2026-12-15T17:36:13.429Z",
+  "createdAt": "2026-12-15T06:36:29.754Z",
+  "id": "xgl1owa6szOx3cbe",
+  "name": "RES-02 | Keyword Research",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        -544
+      ],
+      "id": "ef07faae-fe8c-417b-8e16-7f42a473975c",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://youtube.googleapis.com/youtube/v3/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "q",
+              "value": "={{ $('Set Research Config').first().json.search_query }}"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "maxResults",
+              "value": "={{ $('Set Research Config').first().json.max_results }}"
+            },
+            {
+              "name": "regionCode",
+              "value": "={{ $('Set Research Config').first().json.region_code }}"
+            },
+            {
+              "name": "relevanceLanguage",
+              "value": "={{ $('Set Research Config').first().json.relevance_language }}"
+            },
+            {
+              "name": "order",
+              "value": "={{ $('Set Research Config').first().json.search_order }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        416,
+        -544
+      ],
+      "id": "7cdb6b0d-5960-4ca3-a338-96296e2fea04",
+      "name": "Search YouTube Videos",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "8qtEqev6xtEOXzDD",
+          "name": "YouTube Data API - Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://youtube.googleapis.com/youtube/v3/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet,statistics,contentDetails"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.items.map(item => item.id.videoId).join(\",\") }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        640,
+        -544
+      ],
+      "id": "4c3784ef-e467-4ab8-9cd1-90920d0d29d9",
+      "name": "Fetch Video Details",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "8qtEqev6xtEOXzDD",
+          "name": "YouTube Data API - Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first()?.json;\nconst videos = response?.items;\n\nif (!Array.isArray(videos)) {\n  throw new Error(\"Invalid YouTube video response: items array not found.\");\n}\n\nfunction parseDuration(duration) {\n  if (!duration) return null;\n\n  const match = duration.match(\n    /^P(?:(\\d+)D)?(?:T(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+(?:\\.\\d+)?)S)?)?$/\n  );\n\n  if (!match) return null;\n\n  const days = Number(match[1] || 0);\n  const hours = Number(match[2] || 0);\n  const minutes = Number(match[3] || 0);\n  const seconds = Number(match[4] || 0);\n\n  return Math.round(\n    days * 86400 +\n    hours * 3600 +\n    minutes * 60 +\n    seconds\n  );\n}\n\nfunction toNumber(value) {\n  if (value === undefined || value === null || value === \"\") {\n    return null;\n  }\n\n  const number = Number(value);\n  return Number.isFinite(number) ? number : null;\n}\n\nreturn videos.map(video => {\n  const snippet = video.snippet || {};\n  const statistics = video.statistics || {};\n  const details = video.contentDetails || {};\n\n  const thumbnails = snippet.thumbnails || {};\n\n  const thumbnail =\n    thumbnails.maxres ||\n    thumbnails.standard ||\n    thumbnails.high ||\n    thumbnails.medium ||\n    thumbnails.default;\n\n  return {\n    json: {\n      video_id: video.id || null,\n      channel_id: snippet.channelId || null,\n      channel_title: snippet.channelTitle || null,\n\n      title: snippet.title || null,\n      description: snippet.description || null,\n      published_at: snippet.publishedAt || null,\n\n      duration_iso8601: details.duration || null,\n      duration_seconds: parseDuration(details.duration),\n\n      view_count: toNumber(statistics.viewCount),\n      like_count: toNumber(statistics.likeCount),\n      comment_count: toNumber(statistics.commentCount),\n\n      tags: Array.isArray(snippet.tags)\n        ? snippet.tags\n        : [],\n\n      category_id: snippet.categoryId || null,\n      default_language: snippet.defaultLanguage || null,\n      audio_language: snippet.defaultAudioLanguage || null,\n\n      caption_available: details.caption === \"true\",\n      definition: details.definition || null,\n\n      thumbnail_url: thumbnail?.url || null,\n\n      video_url: video.id\n        ? `https://www.youtube.com/watch?v=${video.id}`\n        : null,\n\n      data_source: \"youtube_data_api_v3\"\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        -544
+      ],
+      "id": "64db10bf-20d8-4cc4-875b-3f2bb356ad2e",
+      "name": "Normalize Video Evidence"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00336fdd-d374-452a-abf7-77c30aee15d1",
+              "name": "search_query",
+              "value": "python programming for beginners",
+              "type": "string"
+            },
+            {
+              "id": "f5af08e0-0f2c-44a7-8cc5-2e42f9e196ef",
+              "name": "region_code",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "b62c2b8f-8895-4111-866c-ce746b5fb991",
+              "name": "relevance_language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "8ee1faac-08a4-41fa-9947-093ffd8a83f3",
+              "name": "search_order",
+              "value": "relevance",
+              "type": "string"
+            },
+            {
+              "id": "d1ab3f5f-4b5a-41ec-b79b-f6b1fdc5bd6d",
+              "name": "max_results",
+              "value": 9,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -32,
+        -544
+      ],
+      "id": "7dabda53-e9e6-44ef-9306-6541629f6fe6",
+      "name": "Set Research Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.keyword_research_runs (\n    n8n_execution_id,\n    search_query,\n    region_code,\n    relevance_language,\n    search_order,\n    max_results\n)\nVALUES (\n    $1::text,\n    $2::text,\n    $3::char(2),\n    $4::text,\n    $5::text,\n    $6::smallint\n)\nRETURNING\n    id,\n    n8n_execution_id,\n    search_query,\n    region_code,\n    relevance_language,\n    search_order,\n    max_results,\n    status,\n    created_at;",
+        "options": {
+          "queryReplacement": "={{\n[\n  String($execution.id),\n  String($json.search_query ?? \"\").trim(),\n  String($json.region_code ?? \"\").trim().toUpperCase(),\n  String($json.relevance_language ?? \"en\").trim(),\n  String($json.search_order ?? \"relevance\").trim(),\n  Number($json.max_results)\n]\n}}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        192,
+        -544
+      ],
+      "id": "ff108333-078f-480c-9811-e6120168c67b",
+      "name": "Create Research Run",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const run = $(\"Create Research Run\").first()?.json;\n\nif (!run?.id) {\n  throw new Error(\"Research Run ID not found.\");\n}\n\nconst items = $input.all();\n\nif (items.length === 0) {\n  throw new Error(\"No video evidence received.\");\n}\n\nconst videos = items.map((item, index) => {\n  const v = item.json;\n\n  if (!v.video_id || !v.title) {\n    throw new Error(`Missing video ID or title at item ${index + 1}.`);\n  }\n\n  return {\n    video_id: String(v.video_id),\n    channel_id: v.channel_id ?? null,\n    channel_title: v.channel_title ?? null,\n    title: v.title,\n    description: v.description ?? null,\n    published_at: v.published_at ?? null,\n    duration_iso8601: v.duration_iso8601 ?? null,\n    duration_seconds: v.duration_seconds ?? null,\n    view_count: v.view_count ?? null,\n    like_count: v.like_count ?? null,\n    comment_count: v.comment_count ?? null,\n    tags: Array.isArray(v.tags) ? v.tags : [],\n    category_id: v.category_id ?? null,\n    default_language: v.default_language ?? null,\n    audio_language: v.audio_language ?? null,\n    caption_available: Boolean(v.caption_available),\n    definition: v.definition ?? null,\n    thumbnail_url: v.thumbnail_url ?? null\n  };\n});\n\nconst uniqueIds = new Set(videos.map(v => v.video_id));\n\nif (uniqueIds.size !== videos.length) {\n  throw new Error(\"Duplicate video IDs found in research batch.\");\n}\n\nreturn [{\n  json: {\n    research_run_id: run.id,\n    video_count: videos.length,\n    videos\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        -544
+      ],
+      "id": "7aaea1e1-51b1-49ed-845e-43194e004c86",
+      "name": "Prepare Video Evidence Batch"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.keyword_video_evidence (\n    research_run_id,\n    video_id,\n    channel_id,\n    channel_title,\n    title,\n    description,\n    published_at,\n    duration_iso8601,\n    duration_seconds,\n    view_count,\n    like_count,\n    comment_count,\n    tags,\n    category_id,\n    default_language,\n    audio_language,\n    caption_available,\n    definition,\n    thumbnail_url\n)\nSELECT\n    $1::uuid,\n    v.video_id,\n    v.channel_id,\n    v.channel_title,\n    v.title,\n    v.description,\n    NULLIF(v.published_at, '')::timestamptz,\n    v.duration_iso8601,\n    v.duration_seconds,\n    v.view_count,\n    v.like_count,\n    v.comment_count,\n    COALESCE(v.tags, ARRAY[]::text[]),\n    v.category_id,\n    v.default_language,\n    v.audio_language,\n    COALESCE(v.caption_available, FALSE),\n    v.definition,\n    v.thumbnail_url\n\nFROM jsonb_to_recordset($2::jsonb) AS v(\n    video_id TEXT,\n    channel_id TEXT,\n    channel_title TEXT,\n    title TEXT,\n    description TEXT,\n    published_at TEXT,\n    duration_iso8601 TEXT,\n    duration_seconds INTEGER,\n    view_count BIGINT,\n    like_count BIGINT,\n    comment_count BIGINT,\n    tags TEXT[],\n    category_id TEXT,\n    default_language TEXT,\n    audio_language TEXT,\n    caption_available BOOLEAN,\n    definition TEXT,\n    thumbnail_url TEXT\n)\n\nON CONFLICT (research_run_id, video_id)\nDO NOTHING\n\nRETURNING\n    id,\n    research_run_id,\n    video_id,\n    title,\n    view_count;",
+        "options": {
+          "queryReplacement": "={{\n[\n  String($json.research_run_id),\n  JSON.stringify($json.videos)\n]\n}}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1312,
+        -544
+      ],
+      "id": "d93ca4d3-8419-4526-813c-5242c0638452",
+      "name": "Save Video Evidence",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.keyword_research_runs\nSET\n    total_results_estimate = $2::integer,\n    status = 'completed',\n    failed_stage = NULL,\n    completed_at = NOW()\nWHERE id = $1::uuid\nRETURNING\n    id,\n    search_query,\n    total_results_estimate,\n    status,\n    failed_stage,\n    completed_at;",
+        "options": {
+          "queryReplacement": "={{ [   $(\"Create Research Run\").first().json.id,   $(\"Search YouTube Videos\").first().json.pageInfo?.totalResults ?? null ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1536,
+        -544
+      ],
+      "id": "b7810602-6424-4cdc-9bfe-edfce6c850c6",
+      "name": "Update Research Run Metadata",
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Research Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search YouTube Videos": {
+      "main": [
+        [
+          {
+            "node": "Fetch Video Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Video Details": {
+      "main": [
+        [
+          {
+            "node": "Normalize Video Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Research Config": {
+      "main": [
+        [
+          {
+            "node": "Create Research Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Research Run": {
+      "main": [
+        [
+          {
+            "node": "Search YouTube Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Video Evidence": {
+      "main": [
+        [
+          {
+            "node": "Prepare Video Evidence Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Video Evidence Batch": {
+      "main": [
+        [
+          {
+            "node": "Save Video Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Video Evidence": {
+      "main": [
+        [
+          {
+            "node": "Update Research Run Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "4b71bc49-e2e5-423e-9915-db98509ad050",
+  "versionCounter": 223,
+  "sourceWorkflowId": null,
+  "tags": []
+}
