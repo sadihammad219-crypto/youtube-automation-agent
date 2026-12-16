@@ -254,9 +254,9 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02 and SYS-01 have been implemented and tested. RES-03's successful
-execution path has been verified; its dedicated failure-path test remains
-pending.
+RES-02, RES-03 and SYS-01 have been implemented and tested. RES-03's
+successful execution and controlled SYS-01 failure-handling paths have
+both been verified.
 
 Competitor analysis, topic scoring, AI, media generation, rendering,
 publishing and analytics integrations remain planned implementation work.

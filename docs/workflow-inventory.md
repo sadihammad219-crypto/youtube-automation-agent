@@ -54,7 +54,7 @@ A workflow must not be marked Tested without execution evidence.
 |---|---|---|---|
 | RES-01 | Channel Configuration | Collect channel configuration and save profiles in PostgreSQL | Implemented and Tested |
 | RES-02 | Keyword Research | Collect YouTube keyword results and persist normalized video evidence | Implemented and Tested |
-| RES-03 | Trend Discovery | Discover recent videos and aggregate topic signals | Implemented |
+| RES-03 | Trend Discovery | Discover recent videos and aggregate topic signals | Implemented and Tested |
 | RES-04 | Competitor Analysis | Analyze relevant public competitor content | Planned |
 | RES-05 | Topic Scoring | Evaluate and rank candidate topics | Planned |
 | RES-06 | Research Brief | Prepare structured research findings with source references | Planned |
@@ -350,18 +350,27 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 - Updates `public.keyword_research_runs` or `public.trend_discovery_runs` when a matching run is still running.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
-### Verified Test
-A temporary webhook-triggered workflow intentionally raised
-`SYS-01 controlled failure test`. SYS-01 executed successfully and its
-PostgreSQL node returned both an error-log ID and a failed research-run ID.
+### Verified Failure-Handling Tests
+- A temporary webhook workflow triggered `Force Controlled Failure`.
+- SYS-01 successfully inserted the corresponding workflow error log.
+- SYS-01 updated the matching running research record to `failed`.
+- The test workflow's PostgreSQL result and database records were verified.
+- The temporary `SYS-01 | Controlled Error Test` workflow was unpublished
+  after testing and is excluded from production workflow exports.
 
-The temporary `SYS-01 | Controlled Error Test` workflow is not included
-in the production workflow exports.
+**RES-03 failure-path evidence:**
+- n8n execution ID: `78`
+- Trend run ID: `dcf622a4-cf83-4791-9707-7b4051513667`
+- Final status: `failed`
+- Failed stage: `Force Controlled Failure`
+- Error log ID: `1ede5756-7ae3-468c-b09b-39174607f172`
+- PostgreSQL verification confirmed that the error log and failed trend
+  run shared execution ID `78`.
 
 
 ## RES-03 | Trend Discovery
 
-**Status:** Implemented; successful execution verified
+**Status:** Implemented and tested
 **Export:** `workflows/research/RES-03-trend-discovery.json`
 
 ### Purpose
@@ -417,10 +426,11 @@ video snapshots, and aggregate topic signals from YouTube tags and title phrases
 - The initial snapshot is a baseline; it does not prove that a topic
   is currently growing.
 
-### Remaining Test
-The successful execution path has been verified. A dedicated RES-03
-failure-path test through SYS-01 is still required before marking
-the workflow fully tested.
+### Verified Failure-Path Test
+A controlled failure was triggered through the temporary SYS-01 test
+workflow. SYS-01 successfully logged the error and marked the matching
+RES-03 trend run as failed. The execution ID, trend run ID and error log
+were verified together in PostgreSQL.
 
 ## Application Database Migrations
 

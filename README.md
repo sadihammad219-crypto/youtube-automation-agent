@@ -86,7 +86,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, including a successful controlled automatic failure test.
+- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword and trend research runs.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including recent video snapshots and aggregated topic signals.
