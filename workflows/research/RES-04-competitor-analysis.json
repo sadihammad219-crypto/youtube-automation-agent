@@ -1,0 +1,496 @@
+{
+  "updatedAt": "2026-12-17T16:35:02.181Z",
+  "createdAt": "2026-12-17T15:47:11.256Z",
+  "id": "WMPRHnKCN7IaSLad",
+  "name": "RES-04 | Competitor Analysis",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6a55f846-4482-4e42-99af-ce2cfa763efd",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6efd73e5-e313-4306-abe9-5a29ca8a9b0a",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "4b9c1974-b586-4869-97b0-a6e88440552a",
+              "name": "max_competitors",
+              "value": "5",
+              "type": "number"
+            },
+            {
+              "id": "5c738fef-9580-49e5-8273-cac128148487",
+              "name": "max_videos_per_channel",
+              "value": 10,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0a158b2f-6c63-46b5-bd63-8bcef9afa7fd",
+      "name": "Set Competitor Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.competitor_analysis_runs (\n    channel_profile_id,\n    n8n_execution_id,\n    max_competitors,\n    max_videos_per_channel\n)\nVALUES (\n    $1::uuid,\n    $2::text,\n    $3::smallint,\n    $4::smallint\n)\nRETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [\n    $json.channel_profile_id,\n    String($execution.id),\n    $json.max_competitors,\n    $json.max_videos_per_channel\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "a9ee45d1-4fed-48b0-86c5-5427a28775ca",
+      "name": "Create Competitor Analysis Run",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH selected_competitors AS (\n    SELECT\n        id AS competitor_channel_id,\n        youtube_channel_id,\n        channel_name\n    FROM public.competitor_channels\n    WHERE channel_profile_id = $2::uuid\n      AND enabled = TRUE\n    ORDER BY channel_name, id\n    LIMIT $3::integer\n)\nSELECT\n    $1::uuid AS competitor_run_id,\n    $4::integer AS max_videos_per_channel,\n    COUNT(*)::integer AS competitor_count,\n    STRING_AGG(\n        youtube_channel_id, ',' ORDER BY channel_name\n    ) AS youtube_channel_ids,\n    COALESCE(\n        JSONB_AGG(\n            TO_JSONB(selected_competitors)\n            ORDER BY channel_name\n        ),\n        '[]'::jsonb\n    ) AS competitors\nFROM selected_competitors;",
+        "options": {
+          "queryReplacement": "={{ [\n    $json.id,\n    $json.channel_profile_id,\n    $json.max_competitors,\n    $json.max_videos_per_channel\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        672,
+        0
+      ],
+      "id": "ecd6415c-3fa6-4d16-ad05-19627c44fc3d",
+      "name": "Load Competitor Channels",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/channels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet,contentDetails,statistics"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.youtube_channel_ids }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "aa52697f-0d0f-4468-b4d8-1b01373c1a3b",
+      "name": "Fetch Competitor Channel Details",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "8qtEqev6xtEOXzDD",
+          "name": "YouTube Data API - Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const config = $('Load Competitor Channels').first().json;\nconst response = $input.first().json;\nconst channels = response.items;\n\nif (!Array.isArray(channels) || channels.length === 0) {\n  throw new Error('No competitor channels returned');\n}\n\nconst snapshotAt = new Date().toISOString();\n\nconst registry = new Map(\n  config.competitors.map(c => [c.youtube_channel_id, c])\n);\n\nconst asCount = (value) => {\n  if (value == null || value === '') return null;\n  const count = String(value);\n\n  if (!/^\\d+$/.test(count)) {\n    throw new Error('Invalid channel statistic');\n  }\n\n  return count;\n};\n\nconst snapshots = channels.map(channel => {\n  const registered = registry.get(channel.id);\n  const snippet = channel.snippet ?? {};\n  const stats = channel.statistics ?? {};\n\n  const uploadsPlaylistId =\n    channel.contentDetails?.relatedPlaylists?.uploads;\n\n  if (!registered || !snippet.title || !uploadsPlaylistId) {\n    throw new Error(`Incomplete competitor data: ${channel.id}`);\n  }\n\n  return {\n    competitor_run_id: config.competitor_run_id,\n    competitor_channel_id: registered.competitor_channel_id,\n    youtube_channel_id: channel.id,\n    channel_title: snippet.title,\n    description: snippet.description ?? null,\n    custom_url: snippet.customUrl ?? null,\n    country: snippet.country ?? null,\n    published_at: snippet.publishedAt ?? null,\n\n    uploads_playlist_id: uploadsPlaylistId,\n\n    subscriber_count: stats.hiddenSubscriberCount === true\n      ? null\n      : asCount(stats.subscriberCount),\n\n    hidden_subscriber_count: stats.hiddenSubscriberCount ?? null,\n    total_view_count: asCount(stats.viewCount),\n    video_count: asCount(stats.videoCount),\n\n    thumbnail_url:\n      snippet.thumbnails?.high?.url ??\n      snippet.thumbnails?.medium?.url ??\n      snippet.thumbnails?.default?.url ??\n      null,\n\n    snapshot_at: snapshotAt\n  };\n});\n\nif (\n  snapshots.length !== config.competitor_count ||\n  new Set(snapshots.map(s => s.youtube_channel_id)).size\n    !== config.competitor_count\n) {\n  throw new Error('Competitor channel count mismatch');\n}\n\nreturn [{\n  json: {\n    competitor_run_id: config.competitor_run_id,\n    channel_count: snapshots.length,\n    max_videos_per_channel: config.max_videos_per_channel,\n    channel_snapshots: snapshots\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "b8717bb3-928c-498b-96e3-444617d27c66",
+      "name": "Normalize Competitor Channel Data"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.competitor_channel_snapshots (\n    competitor_run_id,\n    competitor_channel_id,\n    youtube_channel_id,\n    channel_title,\n    description,\n    custom_url,\n    country,\n    published_at,\n    uploads_playlist_id,\n    subscriber_count,\n    hidden_subscriber_count,\n    total_view_count,\n    video_count,\n    thumbnail_url,\n    snapshot_at\n)\nSELECT *\nFROM jsonb_to_recordset($1::jsonb) AS x(\n    competitor_run_id UUID,\n    competitor_channel_id UUID,\n    youtube_channel_id TEXT,\n    channel_title TEXT,\n    description TEXT,\n    custom_url TEXT,\n    country TEXT,\n    published_at TIMESTAMPTZ,\n    uploads_playlist_id TEXT,\n    subscriber_count BIGINT,\n    hidden_subscriber_count BOOLEAN,\n    total_view_count BIGINT,\n    video_count BIGINT,\n    thumbnail_url TEXT,\n    snapshot_at TIMESTAMPTZ\n)\nON CONFLICT (competitor_run_id, competitor_channel_id)\nDO UPDATE SET\n    channel_title = EXCLUDED.channel_title,\n    description = EXCLUDED.description,\n    custom_url = EXCLUDED.custom_url,\n    country = EXCLUDED.country,\n    published_at = EXCLUDED.published_at,\n    uploads_playlist_id = EXCLUDED.uploads_playlist_id,\n    subscriber_count = EXCLUDED.subscriber_count,\n    hidden_subscriber_count = EXCLUDED.hidden_subscriber_count,\n    total_view_count = EXCLUDED.total_view_count,\n    video_count = EXCLUDED.video_count,\n    thumbnail_url = EXCLUDED.thumbnail_url,\n    snapshot_at = EXCLUDED.snapshot_at\nRETURNING\n    id AS channel_snapshot_id,\n    competitor_run_id,\n    competitor_channel_id,\n    youtube_channel_id,\n    channel_title,\n    uploads_playlist_id;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.channel_snapshots)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "915da2d3-07bb-4dfe-bf61-47417b0445f1",
+      "name": "Save Competitor Channel Snapshots",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/playlistItems",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet,contentDetails"
+            },
+            {
+              "name": "playlistId",
+              "value": "={{ $json.uploads_playlist_id }}"
+            },
+            {
+              "name": "maxResults",
+              "value": "={{ $('Set Competitor Config').first().json.max_videos_per_channel }}"
+            },
+            {
+              "name": "fields",
+              "value": "items(snippet(playlistId,videoOwnerChannelId),contentDetails(videoId,videoPublishedAt)),pageInfo,nextPageToken"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "d5df6a2b-b1d3-4aea-a393-782fbe8a2495",
+      "name": "Fetch Competitor Recent Uploads",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "8qtEqev6xtEOXzDD",
+          "name": "YouTube Data API - Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const responses = $input.all();\n\nconst snapshots =\n  $('Save Competitor Channel Snapshots').all()\n    .map(item => item.json);\n\nconst snapshotMap = new Map(\n  snapshots.map(s => [s.uploads_playlist_id, s])\n);\n\nif (responses.length !== snapshots.length) {\n  throw new Error('Playlist response count mismatch');\n}\n\nconst videos = new Map();\n\nfor (const response of responses) {\n  const items = response.json.items;\n\n  if (!Array.isArray(items)) {\n    throw new Error('Invalid playlist response');\n  }\n\n  for (const item of items) {\n    const videoId = item.contentDetails?.videoId;\n    const playlistId = item.snippet?.playlistId;\n    const snapshot = snapshotMap.get(playlistId);\n\n    if (!videoId || !snapshot) {\n      throw new Error('Invalid competitor video reference');\n    }\n\n    const ownerId = item.snippet?.videoOwnerChannelId;\n\n    if (ownerId && ownerId !== snapshot.youtube_channel_id) {\n      throw new Error(`Unexpected video owner: ${videoId}`);\n    }\n\n    const existing = videos.get(videoId);\n\n    if (\n      existing &&\n      existing.channel_snapshot_id !== snapshot.channel_snapshot_id\n    ) {\n      throw new Error(`Conflicting video reference: ${videoId}`);\n    }\n\n    videos.set(videoId, {\n      video_id: videoId,\n      channel_snapshot_id: snapshot.channel_snapshot_id,\n      competitor_run_id: snapshot.competitor_run_id,\n      youtube_channel_id: snapshot.youtube_channel_id\n    });\n  }\n}\n\nconst allVideos = [...videos.values()];\n\nif (allVideos.length === 0) {\n  throw new Error('No competitor videos found');\n}\n\nconst batches = [];\n\nfor (let i = 0; i < allVideos.length; i += 50) {\n  const batch = allVideos.slice(i, i + 50);\n\n  batches.push({\n    json: {\n      competitor_run_id: batch[0].competitor_run_id,\n      batch_index: batches.length + 1,\n      video_count: batch.length,\n      video_ids: batch.map(v => v.video_id).join(','),\n      video_contexts: batch\n    }\n  });\n}\n\nreturn batches;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "9ea1a28b-35e3-4786-8dd0-9988e964a2b5",
+      "name": "Prepare Competitor Video Batches"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet,contentDetails,statistics"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.video_ids }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "a90f23bb-5fe7-4fca-b829-4eed34368b58",
+      "name": "Fetch Competitor Video Details",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "8qtEqev6xtEOXzDD",
+          "name": "YouTube Data API - Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const responses = $input.all();\n\nconst contexts = new Map(\n  $('Prepare Competitor Video Batches').all()\n    .flatMap(item => item.json.video_contexts)\n    .map(video => [video.video_id, video])\n);\n\nconst snapshotAt = new Date().toISOString();\nconst snapshots = new Map();\n\nfunction asCount(value) {\n  if (value == null || value === '') return null;\n\n  const count = String(value);\n\n  if (!/^\\d+$/.test(count)) {\n    throw new Error('Invalid video statistic');\n  }\n\n  return count;\n}\n\nfunction durationToSeconds(duration) {\n  if (!duration) return null;\n\n  const match = duration.match(\n    /^P(?:(\\d+)D)?(?:T(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?)?$/\n  );\n\n  if (!match) return null;\n\n  return (\n    Number(match[1] ?? 0) * 86400 +\n    Number(match[2] ?? 0) * 3600 +\n    Number(match[3] ?? 0) * 60 +\n    Number(match[4] ?? 0)\n  );\n}\n\nfor (const response of responses) {\n  const items = response.json.items;\n\n  if (!Array.isArray(items)) {\n    throw new Error('Invalid video details response');\n  }\n\n  for (const video of items) {\n    const context = contexts.get(video.id);\n    const snippet = video.snippet ?? {};\n    const stats = video.statistics ?? {};\n    const details = video.contentDetails ?? {};\n\n    if (!context || !snippet.title) {\n      throw new Error(`Invalid video details: ${video.id}`);\n    }\n\n    if (snippet.channelId !== context.youtube_channel_id) {\n      throw new Error(`Video channel mismatch: ${video.id}`);\n    }\n\n    snapshots.set(video.id, {\n      channel_snapshot_id: context.channel_snapshot_id,\n      video_id: video.id,\n      title: snippet.title,\n      description: snippet.description ?? null,\n      published_at: snippet.publishedAt ?? null,\n\n      duration_iso8601: details.duration ?? null,\n      duration_seconds: durationToSeconds(details.duration),\n\n      view_count: asCount(stats.viewCount),\n      like_count: asCount(stats.likeCount),\n      comment_count: asCount(stats.commentCount),\n\n      tags: Array.isArray(snippet.tags) ? snippet.tags : [],\n\n      category_id: snippet.categoryId ?? null,\n      default_language: snippet.defaultLanguage ?? null,\n      audio_language: snippet.defaultAudioLanguage ?? null,\n\n      thumbnail_url:\n        snippet.thumbnails?.maxres?.url ??\n        snippet.thumbnails?.high?.url ??\n        snippet.thumbnails?.medium?.url ??\n        snippet.thumbnails?.default?.url ??\n        null,\n\n      snapshot_at: snapshotAt\n    });\n  }\n}\n\nconst videoSnapshots = [...snapshots.values()];\n\nif (videoSnapshots.length === 0) {\n  throw new Error('No competitor video details available');\n}\n\nreturn [{\n  json: {\n    competitor_run_id: [...contexts.values()][0].competitor_run_id,\n    requested_count: contexts.size,\n    video_count: videoSnapshots.length,\n    missing_video_ids: [...contexts.keys()]\n      .filter(id => !snapshots.has(id)),\n    video_snapshots: videoSnapshots\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        0
+      ],
+      "id": "0320c58e-e872-4c2a-bd19-83c843c6950a",
+      "name": "Normalize Competitor Video Data"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH saved AS (\n    INSERT INTO public.competitor_video_snapshots (\n        channel_snapshot_id,\n        video_id,\n        title,\n        description,\n        published_at,\n        duration_iso8601,\n        duration_seconds,\n        view_count,\n        like_count,\n        comment_count,\n        tags,\n        category_id,\n        default_language,\n        audio_language,\n        thumbnail_url,\n        snapshot_at\n    )\n    SELECT x.*\n    FROM jsonb_to_recordset($1::jsonb) AS x(\n        channel_snapshot_id UUID,\n        video_id TEXT,\n        title TEXT,\n        description TEXT,\n        published_at TIMESTAMPTZ,\n        duration_iso8601 TEXT,\n        duration_seconds INTEGER,\n        view_count BIGINT,\n        like_count BIGINT,\n        comment_count BIGINT,\n        tags TEXT[],\n        category_id TEXT,\n        default_language TEXT,\n        audio_language TEXT,\n        thumbnail_url TEXT,\n        snapshot_at TIMESTAMPTZ\n    )\n    JOIN public.competitor_channel_snapshots c\n      ON c.id = x.channel_snapshot_id\n     AND c.competitor_run_id = $2::uuid\n\n    ON CONFLICT (channel_snapshot_id, video_id)\n    DO UPDATE SET\n        title = EXCLUDED.title,\n        description = EXCLUDED.description,\n        published_at = EXCLUDED.published_at,\n        duration_iso8601 = EXCLUDED.duration_iso8601,\n        duration_seconds = EXCLUDED.duration_seconds,\n        view_count = EXCLUDED.view_count,\n        like_count = EXCLUDED.like_count,\n        comment_count = EXCLUDED.comment_count,\n        tags = EXCLUDED.tags,\n        category_id = EXCLUDED.category_id,\n        default_language = EXCLUDED.default_language,\n        audio_language = EXCLUDED.audio_language,\n        thumbnail_url = EXCLUDED.thumbnail_url,\n        snapshot_at = EXCLUDED.snapshot_at\n\n    RETURNING channel_snapshot_id, video_id\n)\nSELECT\n    $2::uuid AS competitor_run_id,\n    COUNT(*)::integer AS saved_video_count,\n    COUNT(DISTINCT channel_snapshot_id)::integer\n        AS channel_count\nFROM saved;",
+        "options": {
+          "queryReplacement": "={{ [     JSON.stringify($json.video_snapshots),     $json.competitor_run_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        2464,
+        0
+      ],
+      "id": "560702af-e121-4306-9b28-c4acd11b850c",
+      "name": "Save Competitor Video Snapshots",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH snapshot_counts AS (\n    SELECT\n        COUNT(DISTINCT c.id)::integer AS channel_count,\n        COUNT(v.id)::integer AS video_count\n    FROM public.competitor_channel_snapshots c\n    LEFT JOIN public.competitor_video_snapshots v\n        ON v.channel_snapshot_id = c.id\n    WHERE c.competitor_run_id = $1::uuid\n)\nUPDATE public.competitor_analysis_runs r\nSET\n    status = 'completed',\n    completed_at = COALESCE(r.completed_at, NOW()),\n    failed_stage = NULL,\n    failed_at = NULL\nFROM snapshot_counts s\nWHERE r.id = $1::uuid\n  AND r.status IN ('running', 'completed')\n  AND s.channel_count = $2::integer\n  AND s.video_count = $3::integer\nRETURNING\n    r.id,\n    r.status,\n    s.channel_count,\n    s.video_count,\n    r.completed_at;",
+        "options": {
+          "queryReplacement": "={{ [     $json.competitor_run_id,     $('Normalize Competitor Channel Data').first().json.channel_count,     $('Normalize Competitor Video Data').first().json.video_count ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        2688,
+        0
+      ],
+      "id": "7677241a-1b1f-4796-b986-ad794ef8d079",
+      "name": "Update Competitor Analysis Run Metadata",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first()?.json ?? {};\n\nconst expectedChannels =\n  $('Normalize Competitor Channel Data').first().json.channel_count;\n\nconst expectedVideos =\n  $('Normalize Competitor Video Data').first().json.video_count;\n\nif (\n  !result.id ||\n  result.status !== 'completed' ||\n  Number(result.channel_count) !== expectedChannels ||\n  Number(result.video_count) !== expectedVideos\n) {\n  throw new Error('Competitor analysis completion verification failed');\n}\n\nreturn [{ json: result }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        -16
+      ],
+      "id": "5be71dac-61d9-4698-92c4-2d08e6a7ec6e",
+      "name": "Verify Competitor Run Completion"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Competitor Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Competitor Config": {
+      "main": [
+        [
+          {
+            "node": "Create Competitor Analysis Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Competitor Analysis Run": {
+      "main": [
+        [
+          {
+            "node": "Load Competitor Channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Competitor Channels": {
+      "main": [
+        [
+          {
+            "node": "Fetch Competitor Channel Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Competitor Channel Details": {
+      "main": [
+        [
+          {
+            "node": "Normalize Competitor Channel Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Competitor Channel Data": {
+      "main": [
+        [
+          {
+            "node": "Save Competitor Channel Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Competitor Channel Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Fetch Competitor Recent Uploads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Competitor Recent Uploads": {
+      "main": [
+        [
+          {
+            "node": "Prepare Competitor Video Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Competitor Video Batches": {
+      "main": [
+        [
+          {
+            "node": "Fetch Competitor Video Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Competitor Video Details": {
+      "main": [
+        [
+          {
+            "node": "Normalize Competitor Video Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Competitor Video Data": {
+      "main": [
+        [
+          {
+            "node": "Save Competitor Video Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Competitor Video Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Update Competitor Analysis Run Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Competitor Analysis Run Metadata": {
+      "main": [
+        [
+          {
+            "node": "Verify Competitor Run Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "17bb833d-3613-4a76-8079-38186b4aee10",
+  "versionCounter": 125,
+  "sourceWorkflowId": null,
+  "tags": []
+}

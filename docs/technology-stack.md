@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 2 - Niche & Trend Research
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 ## 1. Technology Selection Principles
 
@@ -121,8 +121,15 @@ Limitations: RES-03 currently processes only the first search-results page.
 per hour is not recent growth velocity; repeated snapshots are required
 to estimate momentum. The API result count is not search volume.
 
+### Implemented: RES-04 Competitor Analysis
+- Uses channels.list for public channel statistics.
+- Uses playlistItems.list for recent uploads.
+- Uses videos.list for video metadata and statistics.
+- Stores PostgreSQL snapshots using parameterized upserts.
+- Batches video IDs and verifies completion counts.
+- Integrates with SYS-01 failure handling.
+
 ### Planned
-- Competitor analysis.
 - Topic scoring.
 - Research briefs and additional research sources.
 
@@ -174,7 +181,7 @@ The storage provider has not been selected.
 
 ### YouTube Data API v3
 
-Public video search and video-detail retrieval are configured for RES-02 using an API key stored in n8n credentials. OAuth 2.0 authorization for channel management and publishing remains planned.
+Public channel and video research is configured for RES-02 through RES-04 using an API key stored in n8n credentials. OAuth 2.0 authorization for channel management and publishing remains planned.
 
 Responsibilities:
 - Access authorized channel information.
@@ -232,7 +239,7 @@ The media worker may use Python where technically appropriate.
 | Database | PostgreSQL | Implemented |
 | Containers | Docker Compose | Implemented |
 | AI provider | Not selected | Pending |
-| Research APIs | YouTube Data API v3 | Implemented for RES-02 and RES-03 |
+| Research APIs | YouTube Data API v3 | Implemented for RES-02, RES-03 and RES-04 |
 | Image provider | Not selected | Pending |
 | Voice provider | Not finalized | Pending |
 | Rendering | FFmpeg preferred | Planned |
@@ -254,9 +261,9 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03 and SYS-01 have been implemented and tested. RES-03's
-successful execution and controlled SYS-01 failure-handling paths have
-both been verified.
+RES-02, RES-03, RES-04 and SYS-01 have been implemented and tested.
+Successful and controlled failure paths have been verified for
+keyword, trend and competitor research.
 
-Competitor analysis, topic scoring, AI, media generation, rendering,
+Topic scoring, AI, media generation, rendering,
 publishing and analytics integrations remain planned implementation work.

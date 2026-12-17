@@ -137,8 +137,13 @@ Implemented application tables:
 - `public.trend_video_snapshots` — normalized video metrics captured per run.
 - `public.trend_topic_signals` — aggregated tag and title-phrase signals.
 
-Migrations 001–006 define the currently implemented application schema.
-Additional entities for trends, competitors, scripts, storyboards, media,
+- `public.competitor_channels` — profile-specific competitor registry.
+- `public.competitor_analysis_runs` — competitor analysis lifecycle.
+- `public.competitor_channel_snapshots` — public channel statistics.
+- `public.competitor_video_snapshots` — recent uploaded video evidence.
+
+Migrations 001–007 define the currently implemented application schema.
+Additional entities for scripts, storyboards, media,
 approvals, publishing and analytics remain planned.
 
 The application role `youtube_app` uses explicitly granted table and
@@ -202,7 +207,7 @@ independently from the n8n orchestration engine.
 
 The following components are planned but not yet implemented:
 
-- Competitor analysis, topic scoring and research briefs.
+- Topic scoring and research briefs.
 - AI provider connections and supervisor/specialist agents.
 - Script generation and fact-checking workflows.
 - Image and voice generation integrations.
@@ -217,6 +222,11 @@ topic signals from YouTube tags and title phrases. It currently processes
 only the first search-result page. Its approximate result count is not
 search volume, and lifetime average views per hour is not a measured
 recent growth rate. Repeated snapshots are needed to estimate momentum.
+
+RES-04 loads registered competitors and retrieves public channel and
+video data using channels.list, playlistItems.list and videos.list.
+It stores per-run snapshots and verifies persistence before completion.
+Competitor discovery is manual and private analytics are unavailable.
 
 ## 12. Architecture Status
 

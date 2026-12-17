@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 2 - Niche & Trend Research
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 ## 1. Overview
 
@@ -330,14 +330,27 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–006 create
+the n8n internal database. Application migrations 001–007 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, topic signals, lifecycle tracking
-and shared workflow error logs.
+shared workflow error logs, competitor registry, analysis runs
+and competitor channel/video snapshots.
 
-RES-01, RES-02, RES-03 and SYS-01 have been implemented and tested.
-RES-03's successful and controlled failure paths have both been verified
+RES-01, RES-02, RES-03, RES-04 and SYS-01 have been implemented and tested.
+RES-04 successful and controlled failure paths have been verified
 through PostgreSQL. AI, media production, human approvals, publishing
 and analytics remain under development.
+
+### RES-04 Configuration
+
+1. Apply migrations 001–007 in order.
+2. Grant the application role SELECT, INSERT and UPDATE on the
+   four competitor tables.
+3. Create a channel profile using RES-01.
+4. Register verified competitor channel IDs for that profile.
+5. Import RES-04 and bind the PostgreSQL and YouTube API credentials.
+6. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID in Set Competitor Config.
+7. Select the imported SYS-01 workflow in Error Workflow settings.
+8. Execute and verify snapshot counts and final status.
 
 Current stage: Phase 2 - Niche & Trend Research.

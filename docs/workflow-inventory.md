@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 2 - Niche & Trend Research
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 ## 1. Purpose
 
@@ -55,7 +55,7 @@ A workflow must not be marked Tested without execution evidence.
 | RES-01 | Channel Configuration | Collect channel configuration and save profiles in PostgreSQL | Implemented and Tested |
 | RES-02 | Keyword Research | Collect YouTube keyword results and persist normalized video evidence | Implemented and Tested |
 | RES-03 | Trend Discovery | Discover recent videos and aggregate topic signals | Implemented and Tested |
-| RES-04 | Competitor Analysis | Analyze relevant public competitor content | Planned |
+| RES-04 | Competitor Analysis | Analyze relevant public competitor content | Implemented and Tested |
 | RES-05 | Topic Scoring | Evaluate and rank candidate topics | Planned |
 | RES-06 | Research Brief | Prepare structured research findings with source references | Planned |
 
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained six workflows, including one temporary test workflow. Five production workflows are exported to the repository: SYS-00, SYS-01 Central Error Handler, RES-01, RES-02 and RES-03. The temporary controlled-error test workflow is excluded.
+The latest local n8n export contained seven workflows, including one temporary test workflow. Six production workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01, RES-02, RES-03 and RES-04. The temporary controlled-error test workflow is unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -347,7 +347,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates `public.keyword_research_runs` or `public.trend_discovery_runs` when a matching run is still running.
+- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs` or `public.competitor_analysis_runs`.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Failure-Handling Tests
@@ -432,6 +432,68 @@ workflow. SYS-01 successfully logged the error and marked the matching
 RES-03 trend run as failed. The execution ID, trend run ID and error log
 were verified together in PostgreSQL.
 
+## RES-04 | Competitor Analysis
+
+**Status:** Implemented and tested
+
+**Export:** `workflows/research/RES-04-competitor-analysis.json`
+
+### Nodes
+1. When clicking Execute workflow
+2. Set Competitor Config
+3. Create Competitor Analysis Run
+4. Load Competitor Channels
+5. Fetch Competitor Channel Details
+6. Normalize Competitor Channel Data
+7. Save Competitor Channel Snapshots
+8. Fetch Competitor Recent Uploads
+9. Prepare Competitor Video Batches
+10. Fetch Competitor Video Details
+11. Normalize Competitor Video Data
+12. Save Competitor Video Snapshots
+13. Update Competitor Analysis Run Metadata
+14. Verify Competitor Run Completion
+
+### Database
+- `public.competitor_channels`
+- `public.competitor_analysis_runs`
+- `public.competitor_channel_snapshots`
+- `public.competitor_video_snapshots`
+- Migration: `007_create_competitor_analysis.sql`
+
+### Implementation
+- Loads enabled competitors for a selected channel profile.
+- Uses YouTube channels.list, playlistItems.list and videos.list.
+- Defaults to five channels and ten recent uploads per channel.
+- Deduplicates video IDs and batches requests by fifty IDs.
+- Persists normalized public channel and video statistics.
+- Uses parameterized SQL and per-run upserts.
+- Verifies persisted snapshot counts before completing the run.
+- Integrates with SYS-01 automatic failure tracking.
+- Requires replacing the profile UUID placeholder after import.
+- Missing statistics are stored as null.
+
+### Verified Successful Executions
+- Execution 82: completed with 5 channel and 50 video snapshots.
+- Execution 93: completed with 5 channel and 50 video snapshots.
+- PostgreSQL confirmed 10 videos for each registered competitor.
+- Initial profile: UnKnown Fact.
+
+### Verified Controlled Failure
+- Execution ID: 96
+- Failed run ID: `963e0082-a0ac-4b00-8024-d563053e1a82`
+- Error log ID: `7a424a3f-189e-4c7c-b213-9404c3c88de8`
+- Failed stage: Force Controlled Failure
+- Status: failed
+- Matching execution IDs verified in PostgreSQL.
+- Temporary test workflow unpublished after verification.
+
+### Limitations
+- Competitor selection is manually curated.
+- The workflow retrieves a limited sample of recent uploads.
+- Only public API statistics are available, not private competitor analytics.
+- Automated API data refresh and retention enforcement remain planned.
+
 ## Application Database Migrations
 
 | Migration | Purpose |
@@ -442,3 +504,4 @@ were verified together in PostgreSQL.
 | `004_add_execution_tracking.sql` | n8n execution and failure tracking |
 | `005_create_workflow_error_logs.sql` | Shared workflow error records |
 | `006_create_trend_discovery.sql` | Trend discovery runs, video snapshots and topic signals |
+| `007_create_competitor_analysis.sql` | Competitor registry, analysis runs and channel/video snapshots |
