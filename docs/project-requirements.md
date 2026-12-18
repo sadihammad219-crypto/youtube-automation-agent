@@ -1,7 +1,7 @@
 # Project Requirements
 
 **Project:** YouTube Automation Agent
-**Status:** Phase 2 — Research workflow implementation
+**Status:** Phase 3 — AI agent development
 **Last updated:** 2026-12-18
 
 ## 1. Project Overview
@@ -82,12 +82,13 @@ The following decisions are not finalized:
 - Primary content language.
 - Shorts, long-form or mixed video format.
 - Content publishing frequency.
-- Primary LLM provider and model.
 - Image, video and voice providers.
 - Rendering and media storage provider.
 - Budget and expected cost per video.
 
-These decisions must be documented before the relevant implementation phase.
+The selected development LLM provider is Groq, using `openai/gpt-oss-120b` as the primary model. Development targets free-tier usage without an automatic paid fallback.
+
+The remaining decisions must be documented before the relevant implementation phase.
 
 ## 8. Additional Operational Requirements
 
@@ -138,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 2 - Niche & Trend Research, with all six core research workflows implemented and tested.
+Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning is implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -147,3 +148,14 @@ verified through RES-02 and RES-03. Topic-signal derivation remains
 inactive pending API policy review.
 
 FR-05 is implemented through RES-05 using independent editorial assessments, documented weights, deterministic ranking and verified score persistence. Successful and controlled failure paths have been verified. RES-06 implements structured research brief generation using curated source evidence. Source references, limitations and full payload persistence have been verified. Automated fact-checking and human approval remain planned.
+
+### Supervisor Planning Requirements Status
+
+AGT-01 generates a structured five-agent task plan from curated
+research briefs and validates references, dependencies and persistence.
+
+FR-18 is partially implemented for supervisor execution tracking,
+including provider response identifiers, token usage and failure records.
+
+Actual specialist-agent execution, human approval enforcement,
+script generation, automated fact-checking and publication remain planned.

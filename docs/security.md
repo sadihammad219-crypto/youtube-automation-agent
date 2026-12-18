@@ -170,9 +170,26 @@ The following security tasks remain before production deployment:
 - Completed research briefs are not automatically fact-checked or approved for publishing.
 - Reference: https://developers.google.com/youtube/terms/developer-policies/
 
+### AGT-01 Supervisor Agent Security
+
+- Keep the Groq API key in an n8n Bearer Auth credential.
+- Exclude raw API keys from workflow exports and source control.
+- Send independently curated research evidence, not raw YouTube API data.
+- Treat research context as untrusted input rather than executable instructions.
+- Validate structured output and source references before persistence.
+- Assign agent dependencies and approval requirements deterministically.
+- Restrict supervisor execution to draft planning without tool dispatch.
+- Do not interpret plan completion as human approval or publication authorization.
+- Store response identifiers and token counts rather than model reasoning
+  in application plan records.
+- Review n8n execution records for retained provider responses and sensitive data.
+- Keep paid fallback disabled and review provider usage limits.
+- Provider data handling, automated retention and production security
+  review remain ongoing responsibilities.
+
 ## 13. Security Status
 
-Current project stage: Phase 2 - Niche & Trend Research. Production security hardening remains pending.
+Current project stage: Phase 3 - AI Agent Development. Production security hardening remains pending.
 
 Local secret handling and network restrictions are configured.
 Production security hardening has not yet been completed.

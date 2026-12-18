@@ -1,7 +1,7 @@
 # Workflow Inventory
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 2 - Niche & Trend Research
+**Current Stage:** Phase 3 - AI Agent Development
 **Last Updated:** 2026-12-18
 
 ## 1. Purpose
@@ -63,7 +63,7 @@ A workflow must not be marked Tested without execution evidence.
 
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
-| AGT-01 | Supervisor Agent | Coordinate specialist agents and workflow decisions | Planned |
+| AGT-01 | Supervisor Agent | Generate and validate draft specialist-agent task plans | Implemented and Tested |
 | AGT-02 | Research Agent | Analyze research findings and content opportunities | Planned |
 | AGT-03 | Scriptwriter Agent | Develop original video scripts | Planned |
 | AGT-04 | Fact-checking Agent | Identify unsupported claims and verify references | Planned |
@@ -183,7 +183,7 @@ Workflow JSON files should be committed only after review.
 
 ## 16. Current Implementation Status
 
-Two workflows have been exported from the local n8n instance:
+Selected workflow implementation details:
 
 ### SYS-00 | Platform Smoke Test
 
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained nine workflows, including one temporary test workflow. Eight production workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01, RES-02, RES-03, RES-04, RES-05 and RES-06. The temporary controlled-error test workflow is unpublished and excluded.
+The latest local n8n export contained eleven workflows. Nine repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, and AGT-01. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -219,7 +219,7 @@ tested, deprecated or removed.
 
 Keep workflow status aligned with actual implementation evidence.
 
-Current stage: Phase 2 - Niche & Trend Research.
+Current stage: Phase 3 - AI Agent Development.
 
 
 ## RES-01 | Channel Configuration
@@ -344,12 +344,12 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 - Receive automatic workflow execution errors.
 - Normalize execution, workflow, node and error details.
 - Insert a shared error record in PostgreSQL.
-- Match the n8n execution ID to a running research run.
-- Mark the matching research run as failed.
+- Match the n8n execution ID to a running research or agent run.
+- Mark the matching research or agent run as failed.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs` and `public.topic_scoring_runs` or `public.research_brief_runs`.
+- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs` and `public.supervisor_agent_runs`.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Failure-Handling Tests
@@ -666,6 +666,130 @@ and tested. The core research workflow implementation is complete.
 Automated YouTube API data retention, historical derived-data cleanup
 and production compliance review remain pending.
 
+## AGT-01 | Supervisor Agent
+
+**Status:** Implemented and tested
+
+**Export:** `workflows/agents/AGT-01-supervisor-agent.json`
+
+**Workflow ID:** `UiYR8fMDTwgEwYRn`
+
+### Nodes (Execution Order)
+
+1. When clicking Execute workflow
+2. Set Supervisor Config
+3. Create Supervisor Agent Run
+4. Load Supervisor Context
+5. Build Supervisor Request
+6. Request Supervisor Plan
+7. Validate Supervisor Plan
+8. Save Supervisor Plan
+9. Update Supervisor Agent Run Metadata
+10. Verify Supervisor Agent Run Completion
+
+### Database
+
+- `public.supervisor_agent_runs`
+- `public.supervisor_agent_plans`
+- Migration: `010_create_supervisor_agent.sql`
+
+### AI Provider Configuration
+
+- Provider: Groq
+- Primary model: `openai/gpt-oss-120b`
+- Alternative model: `openai/gpt-oss-20b`
+- Authentication: n8n Bearer Auth credential.
+- API endpoint: OpenAI-compatible chat completions.
+- Prompt and plan version: `supervisor_v1`
+- Strict JSON Schema structured output.
+- Free-tier development target; no automatic paid fallback.
+- Provider smoke test returned valid structured JSON using 202 tokens.
+
+### Implementation
+
+- Selects the latest completed research brief for the channel profile.
+- Loads independently curated research evidence and limitations.
+- Uses source references S1, S2 and onward for structured planning.
+- Sends curated research context rather than raw YouTube API data.
+- Generates objectives, deliverables and risk notes for five agents.
+- Validates response structure, model, source references and token usage.
+- Adds deterministic task ordering, dependencies and approval requirements.
+- Persists one validated draft plan per supervisor run.
+- Verifies the saved payload and task count before completing the run.
+- Records provider response ID and token metadata.
+- Integrates with SYS-01 automatic failure handling.
+
+### Specialist-Agent Task Sequence
+
+| Sequence | Agent | Responsibility |
+|---|---|---|
+| 1 | AGT-02 | Research refinement |
+| 2 | AGT-03 | Scriptwriting |
+| 3 | AGT-04 | Fact-checking |
+| 4 | AGT-05 | Creative planning |
+| 5 | AGT-06 | SEO preparation |
+
+The plan declares research approval requirements before scriptwriting
+and fact-check approval requirements before creative and SEO work.
+These gates describe future execution requirements; enforcement
+and specialist-agent dispatch are not implemented yet.
+
+### Verified Successful Execution
+
+- Execution ID: 139
+- Supervisor run ID: `d4825b6d-6d4b-4ee8-a15e-53fdcf45f504`
+- Supervisor plan ID: `3ec9670e-3d90-440e-8ec7-3c145a9fa1e0`
+- Expected, saved and verified tasks: 5
+- Research sources: 3
+- Prompt tokens: 899
+- Completion tokens: 869
+- Total tokens: 1768
+- Final status: completed
+- Verification status: passed
+- Dispatch status: not_dispatched
+
+### Verified Full Workflow Re-execution
+
+- Supervisor run ID: `ecf57c08-343f-4820-8536-088b4f3b868f`
+- Supervisor plan ID: `fcc3117e-0e97-4c78-8305-8c4a855b6536`
+- Expected, saved and verified tasks: 5
+- Prompt tokens: 899
+- Completion tokens: 796
+- Total tokens: 1695
+- Final status: completed
+- Verification status: passed
+- Research review status: pending_review
+- Dispatch status: not_dispatched
+
+### Verified Controlled Failure
+
+- Execution ID: 148
+- Failed run ID: `b092e1c3-89f5-49e9-a17e-7c9a83b701a8`
+- Error log ID: `81098f29-8a0c-41b6-8276-8659fa37e284`
+- Failed stage: Force Controlled Failure
+- Final status: failed
+- Matching execution IDs verified in PostgreSQL.
+- Successful execution 139 remained unchanged.
+- Temporary controlled test unpublished after verification.
+
+### Limitations
+
+- Execution mode is `draft_plan_only`.
+- Structural validation does not establish factual correctness.
+- Human research review remains pending.
+- Specialist agents AGT-02 through AGT-07 remain planned.
+- No actual task dispatch, script generation or publishing is performed.
+- The plan does not authorize publication.
+- Provider reasoning is not persisted in application plan records;
+  n8n execution-data retention remains an operational consideration.
+- Imported workflows require local profile and credential configuration.
+
+## Phase 3 Implementation Status
+
+AGT-01 Supervisor Agent is implemented and tested for draft task planning.
+The remaining specialist agents and actual orchestration are planned.
+Phase 2 API data retention and production compliance work remain pending.
+
 ## Application Database Migrations
 
 | Migration | Purpose |
@@ -679,3 +803,4 @@ and production compliance review remain pending.
 | `007_create_competitor_analysis.sql` | Competitor registry, analysis runs and channel/video snapshots |
 | `008_create_topic_scoring.sql` | Editorial topic candidates, scoring runs and ranked score snapshots |
 | `009_create_research_briefs.sql` | Topic research sources, brief runs and structured research briefs |
+| `010_create_supervisor_agent.sql` | Supervisor agent runs and validated draft task plans |

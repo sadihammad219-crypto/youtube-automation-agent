@@ -1,7 +1,7 @@
 # Technology Stack
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 2 - Niche & Trend Research
+**Current Stage:** Phase 3 - AI Agent Development
 **Last Updated:** 2026-12-18
 
 ## 1. Technology Selection Principles
@@ -76,9 +76,9 @@ Redis and distributed workers are not part of the initial deployment.
 
 ## 6. AI and LLM Integration
 
-The AI provider has not yet been selected.
+Groq is the selected development provider.
 
-Potential providers will be evaluated based on:
+Provider options were considered against the following criteria:
 
 - Reasoning and writing quality.
 - Structured output support.
@@ -87,8 +87,29 @@ Potential providers will be evaluated based on:
 - Reliability and latency.
 - Data handling policies.
 
-The system will use provider-independent integration patterns
-where practical.
+### Selected AI Configuration
+
+- Primary model: `openai/gpt-oss-120b`.
+- Alternative model: `openai/gpt-oss-20b`.
+- Development budget target: free-tier usage.
+- Integration: OpenAI-compatible HTTP API.
+- Authentication: n8n Bearer Auth credential.
+- Response format: strict JSON Schema structured output.
+- Automatic paid fallback: not enabled.
+
+A structured-output smoke test completed successfully using 202 tokens.
+AGT-01 successful runs recorded 1768 and 1695 total tokens respectively.
+
+Free-tier limits and model availability must be checked against the
+actual provider account. No paid usage is authorized automatically.
+
+The system uses provider-independent integration patterns where practical.
+Token counts support usage tracking; they are not verified monetary costs.
+
+Provider references:
+- https://console.groq.com/docs/structured-outputs
+- https://console.groq.com/docs/rate-limits
+- https://console.groq.com/docs/api-reference
 
 The n8n onboarding model connection is separate from the
 AI credentials used by project workflows.
@@ -276,9 +297,9 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
-keyword, trend, competitor research, topic scoring and research briefs.
+keyword, trend, competitor research, topic scoring, research briefs and supervisor planning.
 
-Automated research, AI, media generation, rendering,
-publishing and analytics integrations remain planned implementation work.
+Automated research, specialist agents, task dispatch, media generation,
+rendering, publishing and analytics remain planned implementation work.

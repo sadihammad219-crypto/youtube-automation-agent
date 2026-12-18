@@ -1,7 +1,7 @@
 # Setup and Development Guide
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 2 - Niche & Trend Research
+**Current Stage:** Phase 3 - AI Agent Development
 **Last Updated:** 2026-12-18
 
 ## 1. Overview
@@ -330,17 +330,18 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–009 create
+the n8n internal database. Application migrations 001–010 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
 competitor channel/video snapshots, editorial topic candidates, scoring runs,
-ranked score snapshots, research sources, brief runs and structured briefs.
+ranked score snapshots, research sources, brief runs, structured briefs,
+supervisor agent runs and validated task plans.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06 and SYS-01 have been implemented and tested.
-RES-04, RES-05 and RES-06 successful and controlled failure paths have been verified
-through PostgreSQL. AI, media production, human approvals, publishing
-and analytics remain under development.
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01 and SYS-01 have been implemented and tested.
+RES-04, RES-05, RES-06 and AGT-01 successful and controlled failure paths
+have been verified through PostgreSQL. Specialist agents, media production,
+human approvals, publishing and analytics remain under development.
 
 ### RES-02 and RES-03 Profile Configuration
 
@@ -391,4 +392,32 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 2 - Niche & Trend Research core workflows implemented and tested. Production compliance work remains pending.
+Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning is implemented and tested. Production compliance work remains pending.
+
+### AGT-01 Configuration
+
+1. Apply migrations 001–010 in order.
+2. Grant SELECT, INSERT and UPDATE on `supervisor_agent_runs` and
+   `supervisor_agent_plans` to the application role.
+3. Complete RES-06 for the selected channel profile.
+4. Create a Groq API credential in n8n using Bearer Auth.
+5. Enter the raw API key without an additional Bearer prefix.
+6. Import `workflows/agents/AGT-01-supervisor-agent.json`.
+7. Bind the local PostgreSQL and Groq credentials.
+8. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID in Set Supervisor Config.
+9. Set provider to groq and model_id to openai/gpt-oss-120b.
+10. Select the updated SYS-01 workflow as Error Workflow.
+11. Execute and verify the five persisted tasks and token metadata.
+
+The request node uses strict JSON Schema structured output and
+a 60000 ms timeout. Check available model and quota limits before use.
+
+The exported Bearer Auth credential reference may retain a previous
+display name. Rebind the correct local credential after importing.
+
+AGT-01 runs manually in draft-plan-only mode.
+The plan must remain not_dispatched and publication_authorized false.
+A completed plan is not a human approval.
+
+Keep temporary controlled-error and provider smoke-test workflows
+unpublished and excluded from repository exports.
