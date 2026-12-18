@@ -330,14 +330,15 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–008 create
+the n8n internal database. Application migrations 001–009 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
-shared workflow error logs, competitor registry, analysis runs
-competitor channel/video snapshots, editorial topic candidates, scoring runs and ranked score snapshots.
+shared workflow error logs, competitor registry, analysis runs,
+competitor channel/video snapshots, editorial topic candidates, scoring runs,
+ranked score snapshots, research sources, brief runs and structured briefs.
 
-RES-01, RES-02, RES-03, RES-04, RES-05 and SYS-01 have been implemented and tested.
-RES-04 and RES-05 successful and controlled failure paths have been verified
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06 and SYS-01 have been implemented and tested.
+RES-04, RES-05 and RES-06 successful and controlled failure paths have been verified
 through PostgreSQL. AI, media production, human approvals, publishing
 and analytics remain under development.
 
@@ -376,4 +377,18 @@ and analytics remain under development.
 
 RES-05 does not require YouTube API access or an LLM provider.
 
-Current stage: Phase 2 - Niche & Trend Research.
+### RES-06 Configuration
+
+1. Apply migrations 001–009 in order.
+2. Grant SELECT, INSERT and UPDATE on the three research brief tables to the application role.
+3. Complete RES-05 for the selected channel profile.
+4. Insert reviewed source evidence for the selected topic, including claims, URLs and limitations.
+5. Import RES-06 and bind the PostgreSQL credential.
+6. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID in Set Brief Config.
+7. Configure rank_position (default: 1) and max_evidence (default: 10).
+8. Select the updated SYS-01 workflow in Error Workflow settings.
+9. Execute and verify payload persistence, evidence counts and final status.
+
+RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
+
+Current stage: Phase 2 - Niche & Trend Research core workflows implemented and tested. Production compliance work remains pending.

@@ -57,7 +57,7 @@ A workflow must not be marked Tested without execution evidence.
 | RES-03 | Trend Discovery | Discover recent videos and preserve raw public evidence | Implemented and Tested |
 | RES-04 | Competitor Analysis | Analyze relevant public competitor content | Implemented and Tested |
 | RES-05 | Topic Scoring | Rank independently assessed editorial topics | Implemented and Tested |
-| RES-06 | Research Brief | Prepare structured research findings with source references | Planned |
+| RES-06 | Research Brief | Prepare structured research findings with source references | Implemented and Tested |
 
 ## 6. AI Agent Workflows
 
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained eight workflows, including one temporary test workflow. Seven production workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01, RES-02, RES-03, RES-04 and RES-05. The temporary controlled-error test workflow is unpublished and excluded.
+The latest local n8n export contained nine workflows, including one temporary test workflow. Eight production workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01, RES-02, RES-03, RES-04, RES-05 and RES-06. The temporary controlled-error test workflow is unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -349,7 +349,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs` or `public.topic_scoring_runs`.
+- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs` and `public.topic_scoring_runs` or `public.research_brief_runs`.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Failure-Handling Tests
@@ -581,7 +581,90 @@ The weighted total score ranges from 0 to 100.
 - Editorial inputs are manually curated and subjective.
 - Scores are not derived from YouTube API statistics.
 - Scores do not predict views, revenue or audience demand.
-- Automated candidate generation and research briefs remain planned.
+- Automated candidate generation remains planned. RES-06 creates structured briefs using curated sources.
+
+## RES-06 | Research Brief
+
+**Status:** Implemented and tested
+
+**Export:** `workflows/research/RES-06-research-brief.json`
+
+### Nodes (Execution Order)
+
+1. When clicking Execute workflow
+2. Set Brief Config
+3. Create Research Brief Run
+4. Load Research Brief Context
+5. Build Research Brief
+6. Save Research Brief
+7. Update Research Brief Run Metadata
+8. Verify Research Brief Run Completion
+
+### Database
+
+- `public.topic_research_sources`
+- `public.research_brief_runs`
+- `public.research_briefs`
+- Migration: `009_create_research_briefs.sql`
+
+### Implementation
+
+- Selects a ranked topic from the latest completed scoring run.
+- Loads channel profile, topic and independent editorial assessment.
+- Retrieves curated source evidence and prioritizes distinct source URLs.
+- Requires at least two evidence records and two distinct source URLs.
+- Builds a structured, versioned `research_v1` JSON brief.
+- Preserves source references, supported claims and limitations.
+- Produces format-specific suggested outlines without generating new factual claims.
+- Prevents duplicate brief insertion per run.
+- Verifies the entire persisted JSON payload and evidence counts.
+- Integrates with SYS-01 automatic failure handling.
+- Retains pending human review status.
+
+### Verified Successful Execution
+
+- Execution ID: 111
+- Research brief run ID: `81b4b1b2-7f51-401d-b394-5ca14ff851ab`
+- Research brief ID: `e1d6197c-038a-40e4-85ab-5468d872aa17`
+- Expected, saved and verified evidence: 3
+- Distinct source URLs: 3
+- Final status: completed
+- Review status: pending_review
+
+### Verified Full Workflow Re-execution
+
+- Run ID: `b412f3ac-f02a-4e88-869f-7bc543ba8b81`
+- Research brief ID: `3c9719f3-ac48-4a2c-a4f7-43e986513183`
+- Expected, saved and verified evidence: 3
+- Final status: completed
+- Review status: pending_review
+- Topic: Why AI Can Sound Confident and Still Be Wrong
+
+### Verified Controlled Failure
+
+- Execution ID: 120
+- Failed run ID: `6d1f976e-7914-40b2-adad-386e71b2617f`
+- Error log ID: `07e37d14-7626-4596-9202-959681c6865d`
+- Failed stage: Force Controlled Failure
+- Final status: failed
+- Matching execution IDs verified in PostgreSQL.
+- Temporary controlled test unpublished.
+
+### Limitations
+
+- Research sources are curated outside the workflow.
+- Source URL diversity is validated; source independence and factual accuracy
+  are not automatically verified.
+- Suggested outlines are rule-based, not AI-generated scripts.
+- Automated research, fact-checking and human approval remain planned.
+- Research brief completion does not authorize publishing.
+
+## Phase 2 Implementation Status
+
+All six research workflows (RES-01 through RES-06) are implemented
+and tested. The core research workflow implementation is complete.
+Automated YouTube API data retention, historical derived-data cleanup
+and production compliance review remain pending.
 
 ## Application Database Migrations
 
@@ -595,3 +678,4 @@ The weighted total score ranges from 0 to 100.
 | `006_create_trend_discovery.sql` | Trend discovery runs, video snapshots and topic signals |
 | `007_create_competitor_analysis.sql` | Competitor registry, analysis runs and channel/video snapshots |
 | `008_create_topic_scoring.sql` | Editorial topic candidates, scoring runs and ranked score snapshots |
+| `009_create_research_briefs.sql` | Topic research sources, brief runs and structured research briefs |

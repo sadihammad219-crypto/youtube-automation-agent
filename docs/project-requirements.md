@@ -138,7 +138,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 2 - Niche & Trend Research.
+Current stage: Phase 2 - Niche & Trend Research, with all six core research workflows implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -146,4 +146,4 @@ Profile-linked keyword and recent-video evidence collection has been
 verified through RES-02 and RES-03. Topic-signal derivation remains
 inactive pending API policy review.
 
-FR-05 is implemented through RES-05 using independent editorial assessments, documented weights, deterministic ranking and verified score persistence. Successful and controlled failure paths have been verified. Research brief generation remains planned.
+FR-05 is implemented through RES-05 using independent editorial assessments, documented weights, deterministic ranking and verified score persistence. Successful and controlled failure paths have been verified. RES-06 implements structured research brief generation using curated source evidence. Source references, limitations and full payload persistence have been verified. Automated fact-checking and human approval remain planned.

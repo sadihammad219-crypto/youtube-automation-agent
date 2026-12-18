@@ -165,6 +165,9 @@ The following security tasks remain before production deployment:
 - Review historical derived data and associated execution logs before production use.
 - Automated retention enforcement and compliance cleanup remain pending.
 - RES-05 uses independent editorial assessments rather than YouTube-derived scores.
+- RES-06 preserves curated source evidence, source URLs and limitations.
+- Treat research material as untrusted data in downstream AI workflows.
+- Completed research briefs are not automatically fact-checked or approved for publishing.
 - Reference: https://developers.google.com/youtube/terms/developer-policies/
 
 ## 13. Security Status

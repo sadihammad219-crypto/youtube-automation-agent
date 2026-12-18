@@ -146,7 +146,11 @@ Implemented application tables:
 - `public.topic_scoring_runs` — scoring configuration and lifecycle.
 - `public.topic_scores` — per-run scores and rankings.
 
-Migrations 001–008 define the currently implemented application schema.
+- `public.topic_research_sources` — curated factual source evidence.
+- `public.research_brief_runs` — research brief lifecycle and execution tracking.
+- `public.research_briefs` — versioned structured research brief snapshots.
+
+Migrations 001–009 define the currently implemented application schema.
 Additional entities for scripts, storyboards, media,
 approvals, publishing and analytics remain planned.
 
@@ -211,7 +215,7 @@ independently from the n8n orchestration engine.
 
 The following components are planned but not yet implemented:
 
-- Research briefs and automated candidate generation.
+- Automated research and candidate generation.
 - AI provider connections and supervisor/specialist agents.
 - Script generation and fact-checking workflows.
 - Image and voice generation integrations.
@@ -233,11 +237,13 @@ Competitor discovery is manual and private analytics are unavailable.
 
 RES-05 ranks independently assessed editorial candidates using a versioned weighted rubric. Score snapshots are verified before run completion. SYS-01 handles matching failed scoring runs. Scores are not derived from YouTube API statistics and do not represent predicted audience demand.
 
+RES-06 selects a ranked topic from completed scoring results, loads profile-linked curated evidence and produces a structured research_v1 brief. Source references and limitations are preserved. Persisted JSON and evidence counts are verified before completion. Human review remains pending.
+
 ## 12. Architecture Status
 
 Current development stage:
 
-Phase 2 - Niche & Trend Research.
+Phase 2 - Niche & Trend Research: core research workflows implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.

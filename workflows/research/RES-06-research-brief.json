@@ -1,0 +1,270 @@
+{
+  "updatedAt": "2026-12-18T13:45:26.005Z",
+  "createdAt": "2026-12-18T13:15:09.440Z",
+  "id": "gVjsMACMTQqYh8Kq",
+  "name": "RES-06 | Research Brief",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "81fbd553-76da-401d-b45d-6fa5e24a3480",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "28435cc1-f5b6-4b31-a77c-490da02540c9",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "43660dc5-df79-4224-8a4a-0aef2fd391b4",
+              "name": "rank_position",
+              "value": "1",
+              "type": "number"
+            },
+            {
+              "id": "f16875e3-0a76-4211-85be-bc2c92879405",
+              "name": "max_evidence",
+              "value": "10",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "af41c4be-49c7-406a-ae97-7764cfc2b5d5",
+      "name": "Set Brief Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH latest_scoring_run AS (\n    SELECT id\n    FROM public.topic_scoring_runs\n    WHERE channel_profile_id = $1::uuid\n      AND status = 'completed'\n    ORDER BY completed_at DESC, id DESC\n    LIMIT 1\n),\nselected_topic AS (\n    SELECT s.id\n    FROM public.topic_scores s\n    JOIN latest_scoring_run r\n        ON r.id = s.scoring_run_id\n    WHERE s.rank_position = $2::integer\n)\nINSERT INTO public.research_brief_runs (\n    topic_score_id,\n    n8n_execution_id,\n    max_evidence\n)\nSELECT\n    id,\n    $3::text,\n    $4::smallint\nFROM selected_topic\nRETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [     $json.channel_profile_id,     $json.rank_position,     String($execution.id),     $json.max_evidence ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "72a0f41c-cff1-4818-a0f5-5813203be095",
+      "name": "Create Research Brief Run",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH brief_context AS (\n    SELECT\n        r.id AS brief_run_id,\n        r.brief_version,\n        r.max_evidence,\n        s.id AS topic_score_id,\n        s.topic_candidate_id,\n        s.scoring_run_id,\n        s.topic_title,\n        s.content_angle,\n        s.content_format,\n        s.total_score,\n        s.rank_position,\n        sr.rubric_version,\n        p.id AS channel_profile_id,\n        p.profile_name,\n        p.niche,\n        p.content_language,\n        p.target_region\n    FROM public.research_brief_runs r\n    JOIN public.topic_scores s\n        ON s.id = r.topic_score_id\n    JOIN public.topic_scoring_runs sr\n        ON sr.id = s.scoring_run_id\n    JOIN public.topic_candidates tc\n        ON tc.id = s.topic_candidate_id\n        AND tc.channel_profile_id = sr.channel_profile_id\n        AND tc.enabled = TRUE\n    JOIN public.channel_profiles p\n        ON p.id = sr.channel_profile_id\n    WHERE r.id = NULLIF($1::text, '')::uuid\n      AND r.status = 'running'\n      AND sr.status = 'completed'\n)\nSELECT\n    c.*,\n    e.evidence_count,\n    e.distinct_source_count,\n    e.evidence\nFROM brief_context c\nCROSS JOIN LATERAL (\n    SELECT\n        COUNT(*)::integer AS evidence_count,\n        COUNT(DISTINCT source_url)::integer\n            AS distinct_source_count,\n        COALESCE(\n            jsonb_agg(\n                to_jsonb(selected) - 'source_priority'\n                ORDER BY source_priority, source_url, id\n            ),\n            '[]'::jsonb\n        ) AS evidence\n    FROM (\n        SELECT\n            id,\n            source_title,\n            source_url,\n            publisher,\n            source_type,\n            claim_text,\n            evidence_summary,\n            limitations,\n            reviewed_at,\n            ROW_NUMBER() OVER (\n                PARTITION BY source_url ORDER BY id\n            ) AS source_priority\n        FROM public.topic_research_sources\n        WHERE topic_candidate_id = c.topic_candidate_id\n          AND enabled = TRUE\n        ORDER BY source_priority, source_url, id\n        LIMIT c.max_evidence\n    ) selected\n) e;",
+        "options": {
+          "queryReplacement": "={{ [     String($json.id ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        672,
+        0
+      ],
+      "id": "741c24ec-c6ae-4adc-8b84-e5fec0e6e2cd",
+      "name": "Load Research Brief Context",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH proposed AS (\n    SELECT\n        $1::uuid AS brief_run_id,\n        $2::integer AS evidence_count,\n        $3::jsonb AS brief_payload\n),\ninserted AS (\n    INSERT INTO public.research_briefs (\n        brief_run_id,\n        evidence_count,\n        brief_payload\n    )\n    SELECT\n        p.brief_run_id,\n        p.evidence_count,\n        p.brief_payload\n    FROM proposed p\n    JOIN public.research_brief_runs r\n        ON r.id = p.brief_run_id\n    WHERE r.status = 'running'\n      AND p.evidence_count <= r.max_evidence\n      AND r.topic_score_id::text =\n          p.brief_payload #>> '{topic,topic_score_id}'\n      AND r.brief_version =\n          p.brief_payload ->> 'brief_version'\n    ON CONFLICT (brief_run_id) DO NOTHING\n    RETURNING id\n)\nSELECT\n    p.brief_run_id,\n    (SELECT id FROM inserted) AS research_brief_id,\n    (SELECT COUNT(*)::integer FROM inserted) AS inserted_count,\n    p.evidence_count\nFROM proposed p;",
+        "options": {
+          "queryReplacement": "={{ [     $json.brief_run_id,     $json.evidence_count,     JSON.stringify($json.brief_payload) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "51df3c06-f4ef-4c6e-b706-1ad6b7d7f187",
+      "name": "Save Research Brief",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH expected AS (\n    SELECT\n        $1::uuid AS brief_run_id,\n        $2::integer AS expected_count,\n        $3::jsonb AS brief_payload\n)\nUPDATE public.research_brief_runs r\nSET\n    status = 'completed',\n    completed_at = COALESCE(r.completed_at, NOW())\nFROM expected e\nJOIN public.research_briefs b\n    ON b.brief_run_id = e.brief_run_id\nWHERE r.id = e.brief_run_id\n  AND r.status IN ('running', 'completed')\n  AND b.evidence_count = e.expected_count\n  AND e.expected_count >= 2\n  AND b.brief_payload = e.brief_payload\nRETURNING\n    r.id,\n    b.id AS research_brief_id,\n    r.status,\n    e.expected_count,\n    b.evidence_count AS saved_count,\n    jsonb_array_length(\n        b.brief_payload -> 'evidence'\n    ) AS verified_count,\n    b.review_status,\n    r.completed_at;",
+        "options": {
+          "queryReplacement": "={{ [\n    $('Build Research Brief').first().json.brief_run_id,\n    $('Build Research Brief').first().json.evidence_count,\n    JSON.stringify(\n        $('Build Research Brief').first().json.brief_payload\n    )\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "66872099-6aaa-487a-aeb2-beb61ebbb2a1",
+      "name": "Update Research Brief Run Metadata",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nif (items.length !== 1) {\n  throw new Error('Expected one research brief context');\n}\n\nconst data = items[0].json;\n\nfunction required(value, field) {\n  if (typeof value !== 'string' || !value.trim()) {\n    throw new Error(`Missing or invalid field: ${field}`);\n  }\n\n  return value.trim();\n}\n\nconst runId = required(data.brief_run_id, 'brief_run_id');\n\nif (data.brief_version !== 'research_v1') {\n  throw new Error('Unsupported research brief version');\n}\n\nconst format = data.content_format;\n\nif (!['shorts', 'long_form', 'live'].includes(format)) {\n  throw new Error('Invalid content format');\n}\n\nif (!Array.isArray(data.evidence)) {\n  throw new Error('Research evidence must be an array');\n}\n\nconst evidence = data.evidence.map(source => {\n  const url = required(source.source_url, 'source_url');\n\n  if (!/^https:\\/\\/[^\\s]+$/.test(url)) {\n    throw new Error(`Invalid source URL: ${url}`);\n  }\n\n  const reviewedAt = required(\n    source.reviewed_at,\n    'reviewed_at'\n  );\n\n  if (!Number.isFinite(Date.parse(reviewedAt))) {\n    throw new Error('Invalid source review timestamp');\n  }\n\n  return {\n    id: required(source.id, 'source_id'),\n    source_title: required(source.source_title, 'source_title'),\n    source_url: url,\n    publisher: required(source.publisher, 'publisher'),\n    source_type: required(source.source_type, 'source_type'),\n    claim_text: required(source.claim_text, 'claim_text'),\n    evidence_summary: required(\n      source.evidence_summary,\n      'evidence_summary'\n    ),\n    limitations: source.limitations ?? null,\n    reviewed_at: reviewedAt\n  };\n});\n\nconst distinctSources = new Set(\n  evidence.map(source => source.source_url)\n).size;\n\nconst distinctIds = new Set(\n  evidence.map(source => source.id)\n).size;\n\nif (\n  evidence.length < 2 ||\n  distinctSources < 2 ||\n  distinctIds !== evidence.length ||\n  evidence.length !== Number(data.evidence_count) ||\n  evidence.length > Number(data.max_evidence) ||\n  distinctSources !== Number(data.distinct_source_count)\n) {\n  throw new Error('Research evidence validation failed');\n}\n\nconst score = Number(data.total_score);\nconst rank = Number(data.rank_position);\n\nif (\n  !Number.isFinite(score) ||\n  score < 0 ||\n  score > 100 ||\n  !Number.isInteger(rank) ||\n  rank < 1\n) {\n  throw new Error('Invalid editorial score or rank');\n}\n\nconst suggestedOutline = format === 'shorts'\n  ? [\n      'Opening hook based on the selected topic',\n      'Concise explanation supported by research evidence',\n      'Simple, clearly labeled illustrative example',\n      'Key takeaway with relevant limitations'\n    ]\n  : [\n      'Introduction and central research question',\n      'Background and essential concepts',\n      'Explanation of source-supported findings',\n      'Illustrative examples or demonstration',\n      'Limitations and practical takeaway',\n      'Conclusion and source references'\n    ];\n\nconst brief = {\n  brief_version: data.brief_version,\n\n  channel: {\n    profile_id: required(\n      data.channel_profile_id,\n      'channel_profile_id'\n    ),\n    profile_name: required(data.profile_name, 'profile_name'),\n    niche: required(data.niche, 'niche'),\n    content_language: required(\n      data.content_language,\n      'content_language'\n    ),\n    target_region: required(data.target_region, 'target_region')\n  },\n\n  topic: {\n    topic_candidate_id: data.topic_candidate_id,\n    topic_score_id: data.topic_score_id,\n    scoring_run_id: data.scoring_run_id,\n    title: required(data.topic_title, 'topic_title'),\n    content_angle: required(data.content_angle, 'content_angle'),\n    content_format: format\n  },\n\n  editorial_assessment: {\n    rubric_version: data.rubric_version,\n    total_score: score,\n    rank_position: rank,\n    score_type: 'independent_editorial'\n  },\n\n  research_objective: data.content_angle,\n  suggested_outline: suggestedOutline,\n\n  evidence,\n\n  evidence_scope: 'independently curated source material',\n\n  editorial_guidelines: [\n    'Use source-supported factual claims only.',\n    'Preserve source references and limitations.',\n    'Clearly distinguish examples from documented events.',\n    'Do not interpret editorial scores as audience demand.',\n    'Require fact-checking and human review before publication.'\n  ],\n\n  automated_fact_checking: false\n};\n\nreturn [{\n  json: {\n    brief_run_id: runId,\n    evidence_count: evidence.length,\n    distinct_source_count: distinctSources,\n    brief_payload: brief\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "dea91a3c-c935-4138-b228-995d5be0160c",
+      "name": "Build Research Brief"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first()?.json ?? {};\nconst expected = $('Build Research Brief').first().json;\n\nconst expectedCount = expected.evidence_count;\n\nif (\n  result.id !== expected.brief_run_id ||\n  result.status !== 'completed' ||\n  !result.research_brief_id ||\n  Number(result.expected_count) !== expectedCount ||\n  Number(result.saved_count) !== expectedCount ||\n  Number(result.verified_count) !== expectedCount ||\n  result.review_status !== 'pending_review' ||\n  !Number.isFinite(Date.parse(result.completed_at))\n) {\n  throw new Error(\n    'Research brief completion verification failed'\n  );\n}\n\nreturn [{\n  json: {\n    ...result,\n    brief_version: expected.brief_payload.brief_version,\n    channel: expected.brief_payload.channel.profile_name,\n    topic_title: expected.brief_payload.topic.title,\n    content_format: expected.brief_payload.topic.content_format,\n    editorial_score:\n      expected.brief_payload.editorial_assessment.total_score,\n    distinct_source_count: expected.distinct_source_count,\n    automated_fact_checking: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "244faddc-a861-46c0-abfe-5ae8a0ccd973",
+      "name": "Verify Research Brief Run Completion"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Brief Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Brief Config": {
+      "main": [
+        [
+          {
+            "node": "Create Research Brief Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Research Brief Run": {
+      "main": [
+        [
+          {
+            "node": "Load Research Brief Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Research Brief Context": {
+      "main": [
+        [
+          {
+            "node": "Build Research Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Research Brief": {
+      "main": [
+        [
+          {
+            "node": "Update Research Brief Run Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Research Brief": {
+      "main": [
+        [
+          {
+            "node": "Save Research Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Research Brief Run Metadata": {
+      "main": [
+        [
+          {
+            "node": "Verify Research Brief Run Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "49b256fa-2dbc-4856-bb46-45da1bd8a34e",
+  "versionCounter": 50,
+  "sourceWorkflowId": null,
+  "tags": []
+}

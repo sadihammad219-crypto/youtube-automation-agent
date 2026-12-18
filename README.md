@@ -80,33 +80,35 @@ See `docs/setup-guide.md` for complete instructions.
 
 ## Current Project Status
 
-**Phase 2 — Niche & Trend Research: In Progress**
+**Phase 2 — Niche & Trend Research: Core Workflows Implemented and Tested**
 
 Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor and topic scoring runs.
+- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor, topic scoring and research brief runs.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
 - `RES-04 | Competitor Analysis`, including public channel and recent video snapshots.
 - `RES-05 | Topic Scoring`, including independent editorial scoring, ranking and persistence verification.
+- `RES-06 | Research Brief`, including structured source-backed briefs and persistence verification.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failed research run tracking.
-- Database migrations 001–008.
-- Production workflow exports for SYS-00, SYS-01, RES-01, RES-02, RES-03, RES-04 and RES-05.
+- Database migrations 001–009.
+- Production workflow exports for SYS-00, SYS-01, RES-01, RES-02, RES-03, RES-04, RES-05 and RES-06.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
 Not yet implemented:
-- Research briefs (RES-06 onward).
+- Automated research and candidate generation.
 - AI agents and model-provider integration.
 - Script generation and fact-checking.
 - Media generation and video rendering.
 - Human approval workflows.
 - YouTube OAuth publishing and channel analytics.
+- Automated API data retention, historical derived-data cleanup and production compliance review.
 
 ## Security
 

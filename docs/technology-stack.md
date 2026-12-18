@@ -137,9 +137,16 @@ remain pending.
 - Parameterized SQL and centralized failure handling.
 - Independent editorial assessments, not derived YouTube metrics.
 
+### Implemented: RES-06 Research Brief
+- n8n JavaScript Code node for structured brief assembly.
+- PostgreSQL JSONB storage for versioned research briefs.
+- Curated source evidence with claims and limitations.
+- Full payload and evidence-count verification.
+- Centralized failure handling and pending review status.
+
 ### Planned
 - Automated candidate generation.
-- Research briefs and additional research sources.
+- Automated research and additional source integrations.
 
 ## 8. Media Generation
 
@@ -269,9 +276,9 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
-keyword, trend, competitor research and topic scoring.
+keyword, trend, competitor research, topic scoring and research briefs.
 
-Research briefs, AI, media generation, rendering,
+Automated research, AI, media generation, rendering,
 publishing and analytics integrations remain planned implementation work.
