@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Status:** Phase 2 — Research workflow implementation
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-18
 
 ## 1. Project Overview
 
@@ -142,4 +142,7 @@ Current stage: Phase 2 - Niche & Trend Research.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
-Topic scoring and research brief generation remain planned.
+Profile-linked keyword and recent-video evidence collection has been
+verified through RES-02 and RES-03. Topic-signal derivation remains
+inactive pending API policy review. Topic scoring and research brief
+generation remain planned.

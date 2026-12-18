@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 2 - Niche & Trend Research
-**Last Updated:** 2026-12-17
+**Last Updated:** 2026-12-18
 
 ## 1. Technology Selection Principles
 
@@ -103,7 +103,7 @@ RES-02 uses the YouTube Data API v3:
   region, language, order and maximum result count.
 - `videos.list` retrieves video snippet, statistics and content details.
 - Normalized evidence is stored in `youtube_agent_app`.
-- Research runs record their configuration, execution ID and lifecycle.
+- Research runs record their profile UUID, configuration, execution ID and lifecycle.
 
 The API's approximate `totalResults` value is stored as a result-count
 estimate. It must not be interpreted as monthly keyword search volume.
@@ -113,13 +113,14 @@ estimate. It must not be interpreted as monthly keyword search volume.
   region, language hint and lookback period.
 - Retrieves video statistics and content details using `videos.list`.
 - Stores per-run video snapshots in PostgreSQL.
-- Aggregates topic signals from YouTube tags and 2–3-word title phrases.
+- Associates runs with the channel profile and preserves raw public statistics.
+- Derived metrics and topic-signal aggregation are inactive.
 - Tracks research-run status and integrates with SYS-01 error handling.
 
 Limitations: RES-03 currently processes only the first search-results page.
-`relevanceLanguage` is not a strict language filter. Lifetime average views
-per hour is not recent growth velocity; repeated snapshots are required
-to estimate momentum. The API result count is not search volume.
+`relevanceLanguage` is not a strict language filter. The API result count
+is not search volume. Automated API data refresh and retention enforcement
+remain pending.
 
 ### Implemented: RES-04 Competitor Analysis
 - Uses channels.list for public channel statistics.

@@ -135,7 +135,7 @@ Implemented application tables:
 - `public.workflow_error_logs` — shared workflow error records.
 - `public.trend_discovery_runs` — trend discovery configuration and lifecycle.
 - `public.trend_video_snapshots` — normalized video metrics captured per run.
-- `public.trend_topic_signals` — aggregated tag and title-phrase signals.
+- `public.trend_topic_signals` — legacy topic-signal storage; inactive.
 
 - `public.competitor_channels` — profile-specific competitor registry.
 - `public.competitor_analysis_runs` — competitor analysis lifecycle.
@@ -216,12 +216,11 @@ The following components are planned but not yet implemented:
 - YouTube OAuth publishing and analytics.
 - Production monitoring, backup restoration testing and deployment hardening.
 
-RES-02 performs YouTube keyword-result research and stores video evidence.
-RES-03 retrieves recent videos, stores video snapshots and aggregates
-topic signals from YouTube tags and title phrases. It currently processes
-only the first search-result page. Its approximate result count is not
-search volume, and lifetime average views per hour is not a measured
-recent growth rate. Repeated snapshots are needed to estimate momentum.
+RES-02 and RES-03 associate research runs with their channel profile.
+RES-02 stores keyword-result video evidence; RES-03 stores raw recent
+video snapshots from the first search-result page. Approximate result
+counts are not search volume. Derived metric generation and topic-signal
+aggregation are inactive pending YouTube API policy review.
 
 RES-04 loads registered competitors and retrieves public channel and
 video data using channels.list, playlistItems.list and videos.list.

@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 2 - Niche & Trend Research
-**Last Updated:** 2026-12-17
+**Last Updated:** 2026-12-18
 
 ## 1. Overview
 
@@ -332,7 +332,7 @@ Verified components:
 The application database `youtube_agent_app` is separate from
 the n8n internal database. Application migrations 001–007 create
 channel profiles, keyword research runs and video evidence, trend
-discovery runs, video snapshots, topic signals, lifecycle tracking
+discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs
 and competitor channel/video snapshots.
 
@@ -340,6 +340,15 @@ RES-01, RES-02, RES-03, RES-04 and SYS-01 have been implemented and tested.
 RES-04 successful and controlled failure paths have been verified
 through PostgreSQL. AI, media production, human approvals, publishing
 and analytics remain under development.
+
+### RES-02 and RES-03 Profile Configuration
+
+1. Create a channel profile using RES-01.
+2. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID in the respective Set Config node.
+3. Configure the search query, region and relevance language.
+4. Bind PostgreSQL and YouTube API credentials and configure SYS-01.
+5. Execute and verify profile-linked research records.
+6. Keep RES-03 in raw-public-evidence mode.
 
 ### RES-04 Configuration
 

@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 2 - Niche & Trend Research
-**Last Updated:** 2026-12-17
+**Last Updated:** 2026-12-18
 
 ## 1. Purpose
 
@@ -54,7 +54,7 @@ A workflow must not be marked Tested without execution evidence.
 |---|---|---|---|
 | RES-01 | Channel Configuration | Collect channel configuration and save profiles in PostgreSQL | Implemented and Tested |
 | RES-02 | Keyword Research | Collect YouTube keyword results and persist normalized video evidence | Implemented and Tested |
-| RES-03 | Trend Discovery | Discover recent videos and aggregate topic signals | Implemented and Tested |
+| RES-03 | Trend Discovery | Discover recent videos and preserve raw public evidence | Implemented and Tested |
 | RES-04 | Competitor Analysis | Analyze relevant public competitor content | Implemented and Tested |
 | RES-05 | Topic Scoring | Evaluate and rank candidate topics | Planned |
 | RES-06 | Research Brief | Prepare structured research findings with source references | Planned |
@@ -305,7 +305,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 9. Update Research Run Metadata
 
 ### Flow
-- Configure query, region, language, order and maximum result count.
+- Configure channel profile UUID, query, region, language, order and maximum result count.
 - Create a PostgreSQL research run and capture the n8n execution ID.
 - Search YouTube videos and retrieve video details.
 - Normalize video metadata, duration and statistics.
@@ -325,6 +325,8 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 - PostgreSQL verification confirmed nine stored and nine unique video IDs.
 - Research result estimate, execution ID and completion timestamp were stored.
 - The workflow completed successfully end-to-end.
+
+**Profile integration test:** Execution 98 completed for UnKnown Fact with 25 stored videos. The exported workflow requires replacing the profile UUID placeholder.
 
 **Data limitation:** `total_results_estimate` stores YouTube's approximate search-result count. It is not a monthly keyword search-volume metric.
 
@@ -375,7 +377,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Purpose
 Discover recent YouTube videos for a configured query and region, preserve
-video snapshots, and aggregate topic signals from YouTube tags and title phrases.
+raw video snapshots against the configured channel profile.
 
 ### Nodes
 1. When clicking ‘Execute workflow’
@@ -385,14 +387,12 @@ video snapshots, and aggregate topic signals from YouTube tags and title phrases
 5. Fetch Trend Video Details
 6. Normalize Trend Video Data
 7. Save Trend Video Snapshots
-8. Build Trend Topic Signals
-9. Save Trend Topic Signals
-10. Update Trend Discovery Run Metadata
+8. Update Trend Discovery Run Metadata
 
 ### Database
 - `public.trend_discovery_runs`
 - `public.trend_video_snapshots`
-- `public.trend_topic_signals`
+- `public.trend_topic_signals` (legacy schema; inactive in the current workflow)
 - Migration: `006_create_trend_discovery.sql`
 - Video uniqueness per run and topic uniqueness per run/source type
   are enforced by database constraints.
@@ -401,19 +401,30 @@ video snapshots, and aggregate topic signals from YouTube tags and title phrases
 - Search recent videos using YouTube Data API v3 `search.list`.
 - Retrieve video details using `videos.list`.
 - Normalize duration, statistics, tags, language and thumbnail metadata.
-- Calculate lifetime average views per hour and engagement rate when
-  the required source metrics are available.
-- Aggregate YouTube tags and 2–3-word title phrases into topic signals.
-- Persist snapshots and topic signals, then mark the run completed.
+- Associate each new run with its channel profile UUID.
+- Preserve raw public statistics without calculating derived metrics.
+- Persist video snapshots, then mark the run completed.
+- Topic-signal aggregation nodes have been removed pending API policy review.
 - SYS-01 is configured to mark a matching running trend run as failed
   when its n8n execution fails.
 
-### Verified Successful Execution
+### Historical Successful Execution (Previous Version)
 - Trend run ID: `a9f04424-ea69-4f51-beb7-8df2989fb1bb`
 - Status: `completed`
 - YouTube API approximate result count: `100241`
 - Video snapshots inserted: `25`
-- Topic signals inserted: `378`
+- Historical topic signals inserted: `378` (legacy implementation).
+
+### Current Profile Integration Test
+- Execution ID: `99`
+- Profile: UnKnown Fact
+- Query: artificial intelligence innovations
+- Status: completed
+- Saved video snapshots: 25
+- Non-null derived view metrics: 0
+- Non-null derived engagement metrics: 0
+- Current exported workflow: 8 nodes.
+- Replace the profile UUID placeholder after import.
 
 ### Data Limitations
 - `total_results_estimate` is YouTube's approximate search-result count,
@@ -421,10 +432,9 @@ video snapshots, and aggregate topic signals from YouTube tags and title phrases
 - The workflow currently processes the first search results page only.
 - `relevanceLanguage` is a relevance hint, not a strict language filter.
   Results can contain videos in other languages and different formats.
-- Lifetime average views per hour is not a measured recent growth rate.
-  Repeated snapshots are needed to estimate changes over time.
-- The initial snapshot is a baseline; it does not prove that a topic
-  is currently growing.
+- Raw snapshots do not establish recent growth or topic demand.
+- Derived metric generation and topic-signal aggregation are inactive.
+- Historical derived-data cleanup and automated retention enforcement remain pending.
 
 ### Verified Failure-Path Test
 A controlled failure was triggered through the temporary SYS-01 test

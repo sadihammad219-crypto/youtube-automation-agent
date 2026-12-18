@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T17:36:13.429Z",
+  "updatedAt": "2026-12-17T17:29:34.846Z",
   "createdAt": "2026-12-15T06:36:29.754Z",
   "id": "xgl1owa6szOx3cbe",
   "name": "RES-02 | Keyword Research",
@@ -126,9 +126,15 @@
         "assignments": {
           "assignments": [
             {
+              "id": "2c1572fe-cb3c-4f41-9375-ec9069907f76",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
               "id": "00336fdd-d374-452a-abf7-77c30aee15d1",
               "name": "search_query",
-              "value": "python programming for beginners",
+              "value": "artificial intelligence innovations",
               "type": "string"
             },
             {
@@ -152,7 +158,7 @@
             {
               "id": "d1ab3f5f-4b5a-41ec-b79b-f6b1fdc5bd6d",
               "name": "max_results",
-              "value": 9,
+              "value": 25,
               "type": "number"
             }
           ]
@@ -171,9 +177,9 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "INSERT INTO public.keyword_research_runs (\n    n8n_execution_id,\n    search_query,\n    region_code,\n    relevance_language,\n    search_order,\n    max_results\n)\nVALUES (\n    $1::text,\n    $2::text,\n    $3::char(2),\n    $4::text,\n    $5::text,\n    $6::smallint\n)\nRETURNING\n    id,\n    n8n_execution_id,\n    search_query,\n    region_code,\n    relevance_language,\n    search_order,\n    max_results,\n    status,\n    created_at;",
+        "query": "INSERT INTO public.keyword_research_runs (\n    channel_profile_id,\n    n8n_execution_id,\n    search_query,\n    region_code,\n    relevance_language,\n    search_order,\n    max_results\n)\nVALUES (\n    $1::uuid,\n    $2::text,\n    $3::text,\n    $4::char(2),\n    $5::text,\n    $6::text,\n    $7::smallint\n)\nRETURNING\n    id,\n    channel_profile_id,\n    n8n_execution_id,\n    search_query,\n    region_code,\n    relevance_language,\n    search_order,\n    max_results,\n    status,\n    created_at;",
         "options": {
-          "queryReplacement": "={{\n[\n  String($execution.id),\n  String($json.search_query ?? \"\").trim(),\n  String($json.region_code ?? \"\").trim().toUpperCase(),\n  String($json.relevance_language ?? \"en\").trim(),\n  String($json.search_order ?? \"relevance\").trim(),\n  Number($json.max_results)\n]\n}}"
+          "queryReplacement": "={{ [\n    $json.channel_profile_id,\n    String($execution.id),\n    String($json.search_query).trim(),\n    String($json.region_code).trim().toUpperCase(),\n    String($json.relevance_language).trim(),\n    String($json.search_order).trim(),\n    Number($json.max_results)\n] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
@@ -350,14 +356,9 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "staticData": null,
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
   "nodeGroups": [],
-  "pinData": {},
-  "versionId": "4b71bc49-e2e5-423e-9915-db98509ad050",
-  "versionCounter": 223,
+  "versionId": "f2b4356d-ac80-4801-927f-964d83b7be34",
+  "versionCounter": 232,
   "sourceWorkflowId": null,
   "tags": []
 }

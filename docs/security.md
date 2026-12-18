@@ -158,6 +158,14 @@ The following security tasks remain before production deployment:
 - API and OAuth permission review.
 - Monitoring and security incident procedures.
 
+### YouTube API Data Compliance
+
+- Preserve original API statistics without generating unapproved derived metrics.
+- Implement the applicable 30-day refresh or deletion controls for public API data.
+- Review historical derived data and associated execution logs before production use.
+- Automated retention enforcement and compliance cleanup remain pending.
+- Reference: https://developers.google.com/youtube/terms/developer-policies/
+
 ## 13. Security Status
 
 Current project stage: Phase 2 - Niche & Trend Research. Production security hardening remains pending.

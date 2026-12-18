@@ -89,10 +89,10 @@ Implemented and verified:
 - `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend and competitor research runs.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
-- `RES-03 | Trend Discovery`, including recent video snapshots and aggregated topic signals.
+- `RES-03 | Trend Discovery`, including raw recent video snapshots.
 - `RES-04 | Competitor Analysis`, including public channel and recent video snapshots.
 - Research run tracking, normalized video evidence and trend snapshots.
-- Aggregated YouTube tag and title-phrase topic signals.
+- Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failed research run tracking.
 - Database migrations 001–007.
 - Production workflow exports for SYS-00, SYS-01, RES-01, RES-02, RES-03 and RES-04.
