@@ -330,17 +330,18 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–010 create
+the n8n internal database. Application migrations 001–011 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
 competitor channel/video snapshots, editorial topic candidates, scoring runs,
 ranked score snapshots, research sources, brief runs, structured briefs,
-supervisor agent runs and validated task plans.
+supervisor agent runs, validated task plans, research agent runs
+and structured research reports.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01 and SYS-01 have been implemented and tested.
-RES-04, RES-05, RES-06 and AGT-01 successful and controlled failure paths
-have been verified through PostgreSQL. Specialist agents, media production,
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02 and SYS-01 have been implemented and tested.
+RES-04, RES-05, RES-06, AGT-01 and AGT-02 successful and controlled failure paths
+have been verified through PostgreSQL. Remaining specialist agents, media production,
 human approvals, publishing and analytics remain under development.
 
 ### RES-02 and RES-03 Profile Configuration
@@ -392,7 +393,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning is implemented and tested. Production compliance work remains pending.
+Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning and AGT-02 manual research analysis are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -421,3 +422,35 @@ A completed plan is not a human approval.
 
 Keep temporary controlled-error and provider smoke-test workflows
 unpublished and excluded from repository exports.
+
+### AGT-02 Configuration
+
+1. Apply migrations 001–011 in order.
+2. Grant SELECT, INSERT and UPDATE on `research_agent_runs` and
+   `research_agent_reports` to the application role.
+3. Complete RES-06 and AGT-01 for the selected channel profile.
+4. Import `workflows/agents/AGT-02-research-agent.json`.
+5. Bind the local PostgreSQL and Groq Bearer Auth credentials.
+6. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID in Set Research Agent Config.
+7. Set provider to groq.
+8. Set model_id to openai/gpt-oss-120b.
+9. Select the updated SYS-01 workflow as Error Workflow.
+10. Execute and verify report persistence, source counts and token metadata.
+
+AGT-02 selects an eligible completed supervisor plan and runs manually.
+It does not modify the supervisor dispatch status.
+Reports remain unverified drafts with pending human review.
+
+### AGT-02 Troubleshooting
+
+- If run creation returns no record, verify the configured profile,
+  provider, model_id, database identity and latest supervisor plan.
+- If source-reference validation fails, inspect the structured model output.
+- Never bypass validation or fabricate missing citations.
+- Strengthen the prompt when required and retry only after checking
+  the failed run status.
+- A failed manual execution may leave a running database record.
+- Confirm the exact execution has terminated and no report was persisted
+  before performing a targeted manual recovery.
+- Never mark all running records as failed without individual verification.
+- Automated stale-run recovery remains planned.

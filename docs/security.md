@@ -187,6 +187,22 @@ The following security tasks remain before production deployment:
 - Provider data handling, automated retention and production security
   review remain ongoing responsibilities.
 
+### AGT-02 Research Agent Security
+
+- Reuse the securely stored Groq Bearer Auth credential.
+- Restrict input to curated research evidence and the assigned task.
+- Treat source text and model output as untrusted data.
+- Require non-empty and valid source references.
+- Reject malformed or unsupported-reference output before persistence.
+- Preserve original source claims and limitations separately from AI analysis.
+- Do not equate structural validation with factual verification.
+- Keep generated reports in an unverified-draft state pending human review.
+- Prevent research report completion from authorizing publication.
+- Retain provider response identifiers and token counts without storing
+  provider reasoning in application report records.
+- Recover failed manual runs using verified execution and run identifiers.
+- Automated stale-run recovery and execution-data retention remain pending.
+
 ## 13. Security Status
 
 Current project stage: Phase 3 - AI Agent Development. Production security hardening remains pending.

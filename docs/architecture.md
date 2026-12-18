@@ -81,8 +81,9 @@ flowchart TD
 
 ### 5.2 AI Agent Layer
 
-The AI layer consists of a Supervisor Agent and planned specialist
-agents. AGT-01 is implemented and tested for draft task planning.
+The AI layer consists of a Supervisor Agent and specialist agents.
+AGT-01 is implemented and tested for draft task planning. AGT-02 is
+implemented and tested for manual research analysis.
 
 The current implementation uses Groq and the GPT-OSS 120B model
 through an n8n HTTP Request node with strict JSON Schema output.
@@ -94,10 +95,17 @@ Current planning sequence:
     RES-06 Research Brief
         -> AGT-01 Supervisor Agent
         -> Validate and persist draft task plan
-        -> Planned AGT-02 through AGT-06 execution
+        -> AGT-02 manual research analysis
+        -> Persist unverified research report
+        -> Human research review required (planned enforcement)
+        -> Planned AGT-03 through AGT-06 execution
 
 The research and fact-check approval requirements are represented
 in the plan. Actual dispatch and approval enforcement remain planned.
+AGT-02 uses the selected supervisor plan and original research brief.
+Its structured report preserves original source evidence separately
+from generated interpretations and identifies gaps and recommendations.
+Reference validation does not establish factual correctness.
 AGT-07 is reserved for post-publication analytics.
 
 Responsibilities include:
@@ -169,7 +177,10 @@ Implemented application tables:
 - `public.supervisor_agent_runs` — supervisor lifecycle, provider and token metadata.
 - `public.supervisor_agent_plans` — validated versioned draft task plans.
 
-Migrations 001–010 define the currently implemented application schema.
+- `public.research_agent_runs` — research execution lifecycle, provider and token metadata.
+- `public.research_agent_reports` — versioned research reports and review status.
+
+Migrations 001–011 define the currently implemented application schema.
 Additional entities for scripts, storyboards, media,
 approvals, publishing and analytics remain planned.
 
@@ -234,8 +245,9 @@ independently from the n8n orchestration engine.
 
 The following components are planned but not yet implemented:
 
-- Automated research and candidate generation.
-- Specialist agents AGT-02 through AGT-07, task dispatch and approval enforcement.
+- Automated external source discovery and candidate generation.
+- Automated recovery of stale manual workflow runs.
+- Specialist agents AGT-03 through AGT-07, automatic task dispatch and approval enforcement.
 - Script generation and fact-checking workflows.
 - Image and voice generation integrations.
 - Video rendering worker and media storage.
@@ -262,7 +274,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning and AGT-02 manual research analysis are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.

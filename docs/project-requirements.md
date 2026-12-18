@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning is implemented and tested.
+Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning and AGT-02 manual research analysis are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -154,8 +154,24 @@ FR-05 is implemented through RES-05 using independent editorial assessments, doc
 AGT-01 generates a structured five-agent task plan from curated
 research briefs and validates references, dependencies and persistence.
 
-FR-18 is partially implemented for supervisor execution tracking,
+FR-18 is partially implemented for supervisor and research agent execution tracking,
 including provider response identifiers, token usage and failure records.
 
-Actual specialist-agent execution, human approval enforcement,
+Automatic specialist-agent dispatch, remaining specialist agents, human approval enforcement,
 script generation, automated fact-checking and publication remain planned.
+
+### Research Agent Requirements Status
+
+AGT-02 analyzes existing curated evidence and produces a structured
+research report linked to the selected supervisor plan.
+
+Source references, original evidence, generated assessments,
+research gaps and editorial recommendations are persisted and validated.
+
+FR-07 source traceability is partially implemented through these reports.
+Independent factual verification and explicit approval enforcement
+remain planned.
+
+FR-18 includes research agent token tracking, verified controlled
+failure handling and manual recovery evidence.
+Automated stale-run reconciliation remains planned.

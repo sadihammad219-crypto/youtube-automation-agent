@@ -88,7 +88,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor, topic scoring, research brief and supervisor agent runs.
+- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor, topic scoring, research brief, supervisor agent and research agent runs.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
@@ -96,19 +96,23 @@ Implemented and verified:
 - `RES-05 | Topic Scoring`, including independent editorial scoring, ranking and persistence verification.
 - `RES-06 | Research Brief`, including structured source-backed briefs and persistence verification.
 - `AGT-01 | Supervisor Agent`, including Groq structured output, validated draft task plans, token tracking and persistence verification.
+- `AGT-02 | Research Agent`, including source-linked research analysis, research gaps, editorial recommendations and verified report persistence.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failed research run tracking.
-- Database migrations 001–010.
-- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, and AGT-01.
+- Database migrations 001–011.
+- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 and AGT-02.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
 AGT-01 uses Groq with `openai/gpt-oss-120b` to generate structured plans from independently curated research briefs. It validates five specialist-agent tasks, assigns dependencies and records approval requirements. Execution remains draft-only; no agents are dispatched and publication is not authorized.
 
+AGT-02 manually consumes the supervisor research task and original curated research brief. It preserves original evidence separately from model analysis, validates source references and saves a structured research report. Reports remain unverified drafts pending human review.
+
 Not yet implemented:
-- Automated research and candidate generation.
-- Specialist agents AGT-02 through AGT-07 and actual task dispatch.
+- Automated external source discovery and candidate generation.
+- Specialist agents AGT-03 through AGT-07 and automatic task dispatch.
+- Automated stale-run recovery.
 - Script generation and fact-checking.
 - Media generation and video rendering.
 - Human approval workflows.

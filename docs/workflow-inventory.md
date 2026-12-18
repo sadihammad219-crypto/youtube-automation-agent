@@ -64,7 +64,7 @@ A workflow must not be marked Tested without execution evidence.
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
 | AGT-01 | Supervisor Agent | Generate and validate draft specialist-agent task plans | Implemented and Tested |
-| AGT-02 | Research Agent | Analyze research findings and content opportunities | Planned |
+| AGT-02 | Research Agent | Analyze curated evidence, research gaps and editorial recommendations | Implemented and Tested |
 | AGT-03 | Scriptwriter Agent | Develop original video scripts | Planned |
 | AGT-04 | Fact-checking Agent | Identify unsupported claims and verify references | Planned |
 | AGT-05 | Creative Agent | Develop visual concepts and storyboards | Planned |
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained eleven workflows. Nine repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, and AGT-01. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained twelve workflows. Ten repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 and AGT-02. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -349,7 +349,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs` and `public.supervisor_agent_runs`.
+- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs`, `public.supervisor_agent_runs` and `public.research_agent_runs`.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Failure-Handling Tests
@@ -777,17 +777,132 @@ and specialist-agent dispatch are not implemented yet.
 - Execution mode is `draft_plan_only`.
 - Structural validation does not establish factual correctness.
 - Human research review remains pending.
-- Specialist agents AGT-02 through AGT-07 remain planned.
+- AGT-02 is implemented for manual research analysis. AGT-03 through AGT-07 remain planned.
 - No actual task dispatch, script generation or publishing is performed.
 - The plan does not authorize publication.
 - Provider reasoning is not persisted in application plan records;
   n8n execution-data retention remains an operational consideration.
 - Imported workflows require local profile and credential configuration.
 
+## AGT-02 | Research Agent
+
+**Status:** Implemented and tested
+
+**Export:** `workflows/agents/AGT-02-research-agent.json`
+
+**Workflow ID:** `aUzNC34KtYu1CuRN`
+
+### Nodes (Execution Order)
+
+1. When clicking Execute workflow
+2. Set Research Agent Config
+3. Create Research Agent Run
+4. Load Research Agent Context
+5. Build Research Agent Request
+6. Request Research Agent Report
+7. Validate Research Agent Report
+8. Save Research Agent Report
+9. Update Research Agent Run Metadata
+10. Verify Research Agent Run Completion
+
+### Database
+
+- `public.research_agent_runs`
+- `public.research_agent_reports`
+- Migration: `011_create_research_agent.sql`
+
+### Implementation
+
+- Selects the latest completed supervisor plan for the channel profile.
+- Loads the AGT-02 task assignment and original research brief.
+- Rejects ineligible plans and rejected research briefs.
+- Uses Groq with `openai/gpt-oss-120b`.
+- Uses strict JSON Schema structured output.
+- Prompt and report version: `research_agent_v1`.
+- Generates a research summary, source assessments, research gaps
+  and editorial recommendations.
+- Validates the source assessment count, source ordering, reference
+  membership and non-empty reference arrays.
+- Preserves original source evidence separately from model analysis.
+- Marks generated analysis as an unverified draft.
+- Persists one report per research agent run.
+- Verifies report payload, source counts and token metadata.
+- Integrates with SYS-01 automatic failure handling.
+- Requires human review and does not authorize publication.
+
+### Verified Successful Execution
+
+- Execution ID: 160
+- Research agent run ID: `23791794-5cac-4e0a-a28b-28c6499fb6aa`
+- Research report ID: `34251c33-546e-401d-bfdd-141ae56c0317`
+- Supervisor plan ID: `fcc3117e-0e97-4c78-8305-8c4a855b6536`
+- Expected, saved and verified sources: 3
+- Research gaps: 3
+- Editorial recommendations: 4
+- Prompt tokens: 1220
+- Completion tokens: 900
+- Total tokens: 2120
+- Final status: completed
+- Verification status: passed
+- Review status: pending_review
+
+### Verified Validation Failure and Recovery
+
+- Execution ID: 172
+- Research agent run ID: `c1903673-f2d6-46d6-9ea6-9076514e918d`
+- Failed stage: Validate Research Agent Report
+- Cause: an editorial recommendation contained an empty source_refs array.
+- The validator rejected the report before persistence.
+- The prompt was strengthened to require non-empty, unique,
+  evidence-linked source references.
+- Structural validation requirements were not relaxed.
+- The failed manual execution initially remained running in PostgreSQL.
+- A targeted manual recovery marked only that run as failed after
+  confirming that no report had been saved.
+- Automated stale-run recovery remains planned.
+
+### Verified Full Workflow Re-execution
+
+- Research agent run ID: `8d2277d1-ec98-4910-b3ca-61d9892a058c`
+- Research report ID: `539a5fb8-d7ff-4fec-a799-27a770ad006d`
+- Expected, saved and verified sources: 3
+- Research gaps: 3
+- Editorial recommendations: 3
+- Prompt tokens: 1297
+- Completion tokens: 879
+- Total tokens: 2176
+- Final status: completed
+- Verification status: passed
+- Review status: pending_review
+
+### Verified Controlled Failure
+
+- Execution ID: 170
+- Failed run ID: `6b3e041c-1f75-437f-b093-7b020c77c9b6`
+- Error log ID: `de15a98d-8f95-4e8c-aacb-be4c3f8ad175`
+- Failed stage: Force Controlled Failure
+- Final status: failed
+- PostgreSQL verification confirmed matching execution IDs.
+- Successful execution 160 remained unchanged.
+- Temporary controlled test unpublished after verification.
+
+### Limitations
+
+- Research analysis uses existing curated evidence only.
+- External source discovery and retrieval are not implemented.
+- Validation covers structure and references, not factual accuracy.
+- Generated summaries may overstate claims and require human review.
+- Independent source verification and automated fact-checking are not performed.
+- Manual execution does not change supervisor dispatch status.
+- Human approval enforcement, automatic orchestration and publishing
+  remain planned.
+- n8n execution-data retention and stale-run recovery remain pending.
+
 ## Phase 3 Implementation Status
 
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
-The remaining specialist agents and actual orchestration are planned.
+AGT-02 Research Agent is implemented and tested for manual research analysis.
+AGT-03 through AGT-07 and automatic orchestration remain planned.
 Phase 2 API data retention and production compliance work remain pending.
 
 ## Application Database Migrations
@@ -804,3 +919,4 @@ Phase 2 API data retention and production compliance work remain pending.
 | `008_create_topic_scoring.sql` | Editorial topic candidates, scoring runs and ranked score snapshots |
 | `009_create_research_briefs.sql` | Topic research sources, brief runs and structured research briefs |
 | `010_create_supervisor_agent.sql` | Supervisor agent runs and validated draft task plans |
+| `011_create_research_agent.sql` | Research agent runs and structured research reports |
