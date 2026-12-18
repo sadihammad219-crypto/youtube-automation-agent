@@ -144,5 +144,6 @@ FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
 Profile-linked keyword and recent-video evidence collection has been
 verified through RES-02 and RES-03. Topic-signal derivation remains
-inactive pending API policy review. Topic scoring and research brief
-generation remain planned.
+inactive pending API policy review.
+
+FR-05 is implemented through RES-05 using independent editorial assessments, documented weights, deterministic ranking and verified score persistence. Successful and controlled failure paths have been verified. Research brief generation remains planned.

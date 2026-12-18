@@ -1,0 +1,262 @@
+{
+  "updatedAt": "2026-12-18T11:59:14.471Z",
+  "createdAt": "2026-12-18T03:26:52.818Z",
+  "id": "Pzg8ZH8n9hiVXJTq",
+  "name": "RES-05 | Topic Scoring",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e0cebb2c-d5b8-4006-81a6-a1b8b02151a3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1178184c-10af-4f1b-b019-6b98651228fa",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "758644ad-23fe-402b-928f-271a183c6aee",
+              "name": "max_candidates",
+              "value": "20",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6be242bc-a968-4779-bd91-a1284b71ecc4",
+      "name": "Set Scoring Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.topic_scoring_runs (\n    channel_profile_id,\n    n8n_execution_id,\n    max_candidates\n)\nVALUES (\n    $1::uuid,\n    $2::text,\n    $3::smallint\n)\nRETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [     $json.channel_profile_id,     String($execution.id),     $json.max_candidates ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "db74de15-bcd4-425f-8a2c-b252f8577a16",
+      "name": "Create Topic Scoring Run",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH selected_candidates AS (\n    SELECT\n        c.id AS topic_candidate_id,\n        c.topic_title,\n        c.content_angle,\n        c.content_format,\n        c.source_type,\n        c.source_reference,\n        c.niche_relevance,\n        c.audience_suitability,\n        c.originality,\n        c.educational_value,\n        c.production_feasibility,\n        c.assessment_notes\n    FROM public.topic_candidates c\n    JOIN public.channel_profiles p\n        ON p.id = c.channel_profile_id\n    WHERE c.channel_profile_id = $2::uuid\n      AND c.enabled = TRUE\n      AND c.content_format = ANY(p.content_formats)\n    ORDER BY c.created_at, c.topic_title, c.id\n    LIMIT $3::integer\n)\nSELECT\n    $1::uuid AS scoring_run_id,\n    COUNT(*)::integer AS candidate_count,\n    COALESCE(\n        JSONB_AGG(\n            TO_JSONB(selected_candidates)\n            ORDER BY topic_title\n        ),\n        '[]'::jsonb\n    ) AS candidates\nFROM selected_candidates;",
+        "options": {
+          "queryReplacement": "={{ [     $json.id,     $json.channel_profile_id,     $json.max_candidates ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        672,
+        0
+      ],
+      "id": "0e76cf7b-3dd7-4647-a844-c46b9b522f40",
+      "name": "Load Topic Candidates",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH saved AS (\n    INSERT INTO public.topic_scores (\n        scoring_run_id,\n        topic_candidate_id,\n        topic_title,\n        content_angle,\n        content_format,\n        niche_relevance,\n        audience_suitability,\n        originality,\n        educational_value,\n        production_feasibility,\n        assessment_notes,\n        total_score,\n        rank_position\n    )\n    SELECT x.*\n    FROM jsonb_to_recordset($1::jsonb) AS x(\n        scoring_run_id UUID,\n        topic_candidate_id UUID,\n        topic_title TEXT,\n        content_angle TEXT,\n        content_format TEXT,\n        niche_relevance SMALLINT,\n        audience_suitability SMALLINT,\n        originality SMALLINT,\n        educational_value SMALLINT,\n        production_feasibility SMALLINT,\n        assessment_notes TEXT,\n        total_score NUMERIC(6,2),\n        rank_position INTEGER\n    )\n    JOIN public.topic_scoring_runs r\n        ON r.id = x.scoring_run_id\n    JOIN public.topic_candidates c\n        ON c.id = x.topic_candidate_id\n       AND c.channel_profile_id = r.channel_profile_id\n    WHERE r.id = $2::uuid\n      AND r.status = 'running'\n\n    ON CONFLICT (scoring_run_id, topic_candidate_id)\n    DO NOTHING\n\n    RETURNING id\n)\nSELECT\n    $2::uuid AS scoring_run_id,\n    COUNT(*)::integer AS inserted_count\nFROM saved;",
+        "options": {
+          "queryReplacement": "={{ [     JSON.stringify($json.ranked_topics),     $json.scoring_run_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "3a132f45-3314-49af-ab33-3459df86682a",
+      "name": "Save Ranked Topic Scores",
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH expected AS (\n    SELECT value AS topic\n    FROM jsonb_array_elements($2::jsonb)\n),\nvalidation AS (\n    SELECT\n        (\n            SELECT COUNT(*)::integer\n            FROM expected\n        ) AS expected_count,\n\n        (\n            SELECT COUNT(*)::integer\n            FROM public.topic_scores\n            WHERE scoring_run_id = $1::uuid\n        ) AS saved_count,\n\n        (\n            SELECT COUNT(*)::integer\n            FROM expected e\n            JOIN public.topic_scores s\n                ON s.scoring_run_id = $1::uuid\n               AND s.topic_candidate_id =\n                   (e.topic->>'topic_candidate_id')::uuid\n            WHERE (to_jsonb(s) - 'id' - 'created_at') = e.topic\n        ) AS verified_count\n)\nUPDATE public.topic_scoring_runs r\nSET\n    status = 'completed',\n    completed_at = COALESCE(r.completed_at, NOW()),\n    failed_stage = NULL,\n    failed_at = NULL\nFROM validation v\nWHERE r.id = $1::uuid\n  AND r.status IN ('running', 'completed')\n  AND v.expected_count > 0\n  AND v.saved_count = v.expected_count\n  AND v.verified_count = v.expected_count\nRETURNING\n    r.id,\n    r.status,\n    v.expected_count,\n    v.saved_count,\n    v.verified_count,\n    r.completed_at;",
+        "options": {
+          "queryReplacement": "={{ [     $json.scoring_run_id,     JSON.stringify(         $('Calculate and Rank Topic Scores')             .first().json.ranked_topics     ) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "23e143b5-2ca7-4191-8a62-5a255c38bcea",
+      "name": "Update Topic Scoring Run Metadata",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst run = $('Create Topic Scoring Run').first().json;\n\nconst criteria = [\n  'niche_relevance',\n  'audience_suitability',\n  'originality',\n  'educational_value',\n  'production_feasibility'\n];\n\nconst weights = run.score_weights;\nconst candidates = input.candidates;\n\nif (run.rubric_version !== 'editorial_v1') {\n  throw new Error('Unsupported scoring rubric');\n}\n\nif (\n  !Array.isArray(candidates) ||\n  candidates.length === 0 ||\n  candidates.length !== input.candidate_count\n) {\n  throw new Error('Invalid or empty topic candidate batch');\n}\n\nconst totalWeight = criteria.reduce((sum, key) => {\n  const value = Number(weights?.[key]);\n\n  if (!Number.isFinite(value) || value <= 0) {\n    throw new Error(`Invalid rubric weight: ${key}`);\n  }\n\n  return sum + value;\n}, 0);\n\nif (Math.abs(totalWeight - 100) > 0.000001) {\n  throw new Error('Rubric weights must total 100');\n}\n\nconst rankedTopics = candidates.map(candidate => {\n  if (\n    !['manual_editorial', 'independent_research']\n      .includes(candidate.source_type)\n  ) {\n    throw new Error('Unsupported topic assessment source');\n  }\n\n  const ratings = {};\n  let score = 0;\n\n  for (const key of criteria) {\n    const rating = Number(candidate[key]);\n\n    if (\n      !Number.isInteger(rating) ||\n      rating < 1 ||\n      rating > 5\n    ) {\n      throw new Error(`Invalid rating: ${key}`);\n    }\n\n    ratings[key] = rating;\n    score += (rating / 5) * Number(weights[key]);\n  }\n\n  return {\n    scoring_run_id: run.id,\n    topic_candidate_id: candidate.topic_candidate_id,\n    topic_title: candidate.topic_title,\n    content_angle: candidate.content_angle,\n    content_format: candidate.content_format,\n\n    ...ratings,\n\n    assessment_notes: candidate.assessment_notes,\n    total_score: Number(score.toFixed(2))\n  };\n});\n\nrankedTopics.sort((a, b) =>\n  b.total_score - a.total_score ||\n  b.niche_relevance - a.niche_relevance ||\n  b.originality - a.originality ||\n  a.topic_title.localeCompare(b.topic_title) ||\n  a.topic_candidate_id.localeCompare(b.topic_candidate_id)\n);\n\nrankedTopics.forEach((topic, index) => {\n  topic.rank_position = index + 1;\n});\n\nreturn [{\n  json: {\n    scoring_run_id: run.id,\n    rubric_version: run.rubric_version,\n    candidate_count: rankedTopics.length,\n    top_topic: rankedTopics[0],\n    ranked_topics: rankedTopics\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "8263a3e6-2d63-40df-bbeb-26b957079831",
+      "name": "Calculate and Rank Topic Scores"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first()?.json ?? {};\nconst scoring = $('Calculate and Rank Topic Scores').first().json;\n\nconst expected = scoring.candidate_count;\n\nif (\n  result.id !== scoring.scoring_run_id ||\n  result.status !== 'completed' ||\n  Number(result.expected_count) !== expected ||\n  Number(result.saved_count) !== expected ||\n  Number(result.verified_count) !== expected\n) {\n  throw new Error('Topic scoring completion verification failed');\n}\n\nreturn [{\n  json: {\n    ...result,\n    rubric_version: scoring.rubric_version,\n    top_topic: scoring.top_topic\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "4bc0d9c9-028f-44b0-9847-e62f1a562b37",
+      "name": "Verify Topic Scoring Run Completion"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Scoring Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Scoring Config": {
+      "main": [
+        [
+          {
+            "node": "Create Topic Scoring Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Topic Scoring Run": {
+      "main": [
+        [
+          {
+            "node": "Load Topic Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Topic Candidates": {
+      "main": [
+        [
+          {
+            "node": "Calculate and Rank Topic Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ranked Topic Scores": {
+      "main": [
+        [
+          {
+            "node": "Update Topic Scoring Run Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate and Rank Topic Scores": {
+      "main": [
+        [
+          {
+            "node": "Save Ranked Topic Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Topic Scoring Run Metadata": {
+      "main": [
+        [
+          {
+            "node": "Verify Topic Scoring Run Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "60f4adfb-c184-47b7-b497-8721329db27f",
+  "versionCounter": 43,
+  "sourceWorkflowId": null,
+  "tags": []
+}

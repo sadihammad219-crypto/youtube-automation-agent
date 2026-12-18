@@ -130,8 +130,15 @@ remain pending.
 - Batches video IDs and verifies completion counts.
 - Integrates with SYS-01 failure handling.
 
+### Implemented: RES-05 Topic Scoring
+- n8n JavaScript Code node for weighted editorial scoring.
+- Versioned `editorial_v1` rubric and deterministic ranking.
+- PostgreSQL persistence and completion verification.
+- Parameterized SQL and centralized failure handling.
+- Independent editorial assessments, not derived YouTube metrics.
+
 ### Planned
-- Topic scoring.
+- Automated candidate generation.
 - Research briefs and additional research sources.
 
 ## 8. Media Generation
@@ -262,9 +269,9 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
-keyword, trend and competitor research.
+keyword, trend, competitor research and topic scoring.
 
-Topic scoring, AI, media generation, rendering,
+Research briefs, AI, media generation, rendering,
 publishing and analytics integrations remain planned implementation work.

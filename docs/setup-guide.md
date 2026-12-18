@@ -330,14 +330,14 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–007 create
+the n8n internal database. Application migrations 001–008 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs
-and competitor channel/video snapshots.
+competitor channel/video snapshots, editorial topic candidates, scoring runs and ranked score snapshots.
 
-RES-01, RES-02, RES-03, RES-04 and SYS-01 have been implemented and tested.
-RES-04 successful and controlled failure paths have been verified
+RES-01, RES-02, RES-03, RES-04, RES-05 and SYS-01 have been implemented and tested.
+RES-04 and RES-05 successful and controlled failure paths have been verified
 through PostgreSQL. AI, media production, human approvals, publishing
 and analytics remain under development.
 
@@ -361,5 +361,19 @@ and analytics remain under development.
 6. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID in Set Competitor Config.
 7. Select the imported SYS-01 workflow in Error Workflow settings.
 8. Execute and verify snapshot counts and final status.
+
+### RES-05 Configuration
+
+1. Apply migrations 001–008 in order.
+2. Grant the application role SELECT, INSERT and UPDATE on the three topic scoring tables.
+3. Create or select a channel profile using RES-01.
+4. Insert independently assessed editorial candidates with ratings from 1–5.
+5. Import RES-05 and bind the PostgreSQL credential.
+6. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID in Set Scoring Config.
+7. Configure max_candidates (default: 20).
+8. Select the updated SYS-01 in Error Workflow settings.
+9. Execute and verify expected, saved and verified counts.
+
+RES-05 does not require YouTube API access or an LLM provider.
 
 Current stage: Phase 2 - Niche & Trend Research.

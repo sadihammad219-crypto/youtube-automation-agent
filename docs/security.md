@@ -164,6 +164,7 @@ The following security tasks remain before production deployment:
 - Implement the applicable 30-day refresh or deletion controls for public API data.
 - Review historical derived data and associated execution logs before production use.
 - Automated retention enforcement and compliance cleanup remain pending.
+- RES-05 uses independent editorial assessments rather than YouTube-derived scores.
 - Reference: https://developers.google.com/youtube/terms/developer-policies/
 
 ## 13. Security Status

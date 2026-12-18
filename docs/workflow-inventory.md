@@ -56,7 +56,7 @@ A workflow must not be marked Tested without execution evidence.
 | RES-02 | Keyword Research | Collect YouTube keyword results and persist normalized video evidence | Implemented and Tested |
 | RES-03 | Trend Discovery | Discover recent videos and preserve raw public evidence | Implemented and Tested |
 | RES-04 | Competitor Analysis | Analyze relevant public competitor content | Implemented and Tested |
-| RES-05 | Topic Scoring | Evaluate and rank candidate topics | Planned |
+| RES-05 | Topic Scoring | Rank independently assessed editorial topics | Implemented and Tested |
 | RES-06 | Research Brief | Prepare structured research findings with source references | Planned |
 
 ## 6. AI Agent Workflows
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained seven workflows, including one temporary test workflow. Six production workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01, RES-02, RES-03 and RES-04. The temporary controlled-error test workflow is unpublished and excluded.
+The latest local n8n export contained eight workflows, including one temporary test workflow. Seven production workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01, RES-02, RES-03, RES-04 and RES-05. The temporary controlled-error test workflow is unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -349,7 +349,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs` or `public.competitor_analysis_runs`.
+- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs` or `public.topic_scoring_runs`.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Failure-Handling Tests
@@ -504,6 +504,85 @@ were verified together in PostgreSQL.
 - Only public API statistics are available, not private competitor analytics.
 - Automated API data refresh and retention enforcement remain planned.
 
+## RES-05 | Topic Scoring
+
+**Status:** Implemented and tested
+
+**Export:** `workflows/research/RES-05-topic-scoring.json`
+
+### Nodes (Execution Order)
+
+1. When clicking Execute workflow
+2. Set Scoring Config
+3. Create Topic Scoring Run
+4. Load Topic Candidates
+5. Calculate and Rank Topic Scores
+6. Save Ranked Topic Scores
+7. Update Topic Scoring Run Metadata
+8. Verify Topic Scoring Run Completion
+
+### Database
+
+- `public.topic_candidates`
+- `public.topic_scoring_runs`
+- `public.topic_scores`
+- Migration: `008_create_topic_scoring.sql`
+
+### Editorial Scoring Rubric
+
+Rubric version: `editorial_v1`
+
+| Criterion | Weight |
+|---|---:|
+| Niche relevance | 25% |
+| Audience suitability | 25% |
+| Originality | 20% |
+| Educational value | 20% |
+| Production feasibility | 10% |
+
+Each criterion is independently assessed on a scale of 1–5.
+The weighted total score ranges from 0 to 100.
+
+### Implementation
+
+- Loads enabled editorial candidates for the selected channel profile.
+- Filters candidates by supported content formats.
+- Validates scoring criteria and weights.
+- Calculates weighted scores and deterministic ranking.
+- Persists per-run score snapshots using parameterized SQL.
+- Verifies expected, saved and matching score records before completion.
+- Integrates with SYS-01 automatic failure handling.
+- Uses a portable channel profile UUID placeholder.
+
+### Verified Successful Execution
+
+- Execution ID: 100
+- Scoring run ID: `15312f9b-63a6-4edf-a3f0-c0f2badd63f1`
+- Expected candidates: 10
+- Saved scores: 10
+- Verified scores: 10
+- Final status: completed
+- Top topic: Why AI Can Sound Confident and Still Be Wrong
+- Editorial score: 96/100
+- Content format: shorts
+
+### Verified Controlled Failure
+
+- Execution ID: 109
+- Failed run ID: `b6ba4de5-1ce1-480d-aca4-1c0577db18d8`
+- Error log ID: `073a1dd8-2a58-4b91-8286-b405c38e3a41`
+- Failed stage: Force Controlled Failure
+- Final status: failed
+- Matching execution IDs verified in PostgreSQL.
+- Temporary controlled test workflow unpublished.
+
+### Limitations
+
+- Editorial inputs are manually curated and subjective.
+- Scores are not derived from YouTube API statistics.
+- Scores do not predict views, revenue or audience demand.
+- Automated candidate generation and research briefs remain planned.
+
 ## Application Database Migrations
 
 | Migration | Purpose |
@@ -515,3 +594,4 @@ were verified together in PostgreSQL.
 | `005_create_workflow_error_logs.sql` | Shared workflow error records |
 | `006_create_trend_discovery.sql` | Trend discovery runs, video snapshots and topic signals |
 | `007_create_competitor_analysis.sql` | Competitor registry, analysis runs and channel/video snapshots |
+| `008_create_topic_scoring.sql` | Editorial topic candidates, scoring runs and ranked score snapshots |

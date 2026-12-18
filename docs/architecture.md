@@ -142,7 +142,11 @@ Implemented application tables:
 - `public.competitor_channel_snapshots` — public channel statistics.
 - `public.competitor_video_snapshots` — recent uploaded video evidence.
 
-Migrations 001–007 define the currently implemented application schema.
+- `public.topic_candidates` — independently assessed editorial topics.
+- `public.topic_scoring_runs` — scoring configuration and lifecycle.
+- `public.topic_scores` — per-run scores and rankings.
+
+Migrations 001–008 define the currently implemented application schema.
 Additional entities for scripts, storyboards, media,
 approvals, publishing and analytics remain planned.
 
@@ -207,7 +211,7 @@ independently from the n8n orchestration engine.
 
 The following components are planned but not yet implemented:
 
-- Topic scoring and research briefs.
+- Research briefs and automated candidate generation.
 - AI provider connections and supervisor/specialist agents.
 - Script generation and fact-checking workflows.
 - Image and voice generation integrations.
@@ -226,6 +230,8 @@ RES-04 loads registered competitors and retrieves public channel and
 video data using channels.list, playlistItems.list and videos.list.
 It stores per-run snapshots and verifies persistence before completion.
 Competitor discovery is manual and private analytics are unavailable.
+
+RES-05 ranks independently assessed editorial candidates using a versioned weighted rubric. Score snapshots are verified before run completion. SYS-01 handles matching failed scoring runs. Scores are not derived from YouTube API statistics and do not represent predicted audience demand.
 
 ## 12. Architecture Status
 
