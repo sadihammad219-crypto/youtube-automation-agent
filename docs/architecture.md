@@ -57,7 +57,7 @@ flowchart TD
     SC --> FC["AGT-04 Evidence Assessment"]
     FC --> D{"Revision Required?"}
     D -->|Yes| SR["SCR-04 Script Revision"]
-    SR -.->|Planned reassessment| FC
+    SR -->|Manual V2 reassessment| FC
     D -->|No| FA{"Human Fact-check Approval"}
     FA -->|Approved| A{"Script Approval"}
     FA -->|Revision| SR
@@ -93,7 +93,7 @@ The AI layer consists of a Supervisor Agent and specialist agents.
 AGT-01 is implemented and tested for draft task planning. AGT-02 is
 implemented and tested for manual research analysis. AGT-03 is
 implemented and tested for approved-research draft script generation.
-AGT-04 is implemented and tested for supplied-evidence assessment.
+AGT-04 is implemented and tested for revision-aware supplied-evidence assessment of original and revised scripts.
 SCR-04 Script Revision is implemented and tested for targeted V1-to-V2 Shorts revision.
 
 The current implementation uses Groq and the GPT-OSS 120B model
@@ -118,7 +118,8 @@ Current manually executed sequence:
         -> Persist unverified assessment report
         -> SCR-04 manual targeted script revision
         -> Validate and persist version 2 draft
-        -> Planned revised-script reassessment
+        -> AGT-04 manual version 2 reassessment
+        -> Validate revision-specific report and persist assessment
         -> Planned human fact-check and script approval
         -> Planned AGT-05 and AGT-06 execution
 
@@ -138,6 +139,25 @@ AGT-04 receives a snapshot of the selected draft script and
 the original curated research evidence. It assesses registered
 claims and examines narration and on-screen text for additional
 factual assertions.
+
+#### Revision-aware evidence assessment
+
+- The `original` selector explicitly selects version 1.
+- A matching revision UUID selects the separately stored version 2.
+- Invalid revision selectors are rejected without falling back to
+  the original script.
+- The selected script snapshot, upstream research approval and
+  immutable evidence fields are validated.
+- Revision identity and version metadata are carried through
+  request construction, report validation, database persistence
+  and final completion verification.
+- Existing scripts, revisions and assessment history are preserved.
+- Both version paths and revision-aware error handling have been
+  tested successfully.
+
+Reassessment remains manually initiated. The current implementation
+does not automatically create further script revisions or dispatch
+downstream agents.
 
 The assessment supports five verdict categories:
 
@@ -312,9 +332,10 @@ Implemented application tables:
 - `public.script_revision_reports` — linked fact-check reports and preserved assessment snapshots.
 - `public.script_revisions` — versioned script payloads, change history and review restrictions.
 
-Migration 014 also introduces an optional revision reference
-on `public.fact_check_agent_runs` for future revision-aware
-assessment.
+Migration 014 introduces an optional revision reference
+on `public.fact_check_agent_runs` for revision-aware assessment.
+Original script assessments retain a null revision reference;
+revised assessments reference the matching versioned script.
 
 Migrations 001–014 define the currently implemented application schema.
 Additional entities for independent verification, storyboards, media,
@@ -362,8 +383,8 @@ findings. Revision completion does not grant factual approval.
 Every revised script requires fresh assessment and explicit
 human approval before downstream production can proceed.
 
-Revision-aware AGT-04 execution and human fact-check approval
-remain pending implementation.
+Revision-aware AGT-04 execution is implemented and tested.
+Explicit human fact-check approval remains pending implementation.
 Review decisions are recorded with an identifier, notes, timestamp
 and an immutable-in-workflow report snapshot. The application role
 can read review records but cannot create or modify them.
@@ -406,7 +427,6 @@ The following components are planned but not yet implemented:
 - Automated recovery of stale manual workflow runs.
 - Specialist agents AGT-05 through AGT-07, automatic task dispatch and remaining approval enforcement.
 - Independent external source verification and human fact-check approval workflows.
-- Revision-aware AGT-04 reassessment.
 - Additional script revision cycles beyond V1-to-V2.
 - Audio-based narration timing verification.
 - Revision concurrency hardening and complete retry accounting.
@@ -435,7 +455,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.

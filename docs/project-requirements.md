@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
+Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -213,8 +213,26 @@ or publication-approved content asset.
 The tested implementation supports five evidence verdict categories
 and three deterministic recommendations.
 
+AGT-04 supports reassessment of separately stored V2 scripts while
+maintaining backward compatibility with original V1 drafts.
+
+| Revision-aware acceptance criterion | Status |
+|---|---|
+| Original script backward compatibility | Passed |
+| Revised-script reassessment | Passed |
+| Version-specific snapshot integrity | Passed |
+| Report version linkage | Passed |
+| Invalid revision selection rejection | Passed |
+| Revision-aware controlled failure | Passed |
+| Review and publication restrictions | Preserved |
+
+Technical assessment completion does not satisfy the outstanding
+requirements for independent factual verification, human approval
+or downstream authorization.
+
 Executions 191 and 202 produced different additional claim counts
-for the same input script. Complete factual claim detection and
+for the same original script. Executions 226 and 243 also produced
+different findings for the same version 2 revision. Complete factual claim detection and
 independent source verification remain unresolved quality requirements.
 
 ### SCR-04 Script Revision Implementation Status
@@ -253,7 +271,6 @@ validation, approval and execution tracking requirements.
 
 #### Outstanding Requirements
 
-- Revised-script reassessment through AGT-04.
 - Explicit human factual approval.
 - Explicit human script approval.
 - Database-enforced downstream approval eligibility.

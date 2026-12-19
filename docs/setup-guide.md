@@ -397,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -512,7 +512,8 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–013 in order.
+1. Apply migrations 001–014 in order, including the revision
+   reference and application-role permissions described below.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -520,8 +521,16 @@ and human script review. A completed run is not publication approval.
 5. Select a completed scriptwriter run with a pending-review script.
 6. Import `workflows/agents/AGT-04-fact-checking-agent.json`.
 7. Bind the local PostgreSQL and Groq Bearer Auth credentials.
-8. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID and
-   REPLACE_WITH_SCRIPTWRITER_SCRIPT_UUID in Set Fact Check Config.
+8. Replace the portable configuration placeholders in
+   Set Fact Check Config:
+
+   - `REPLACE_WITH_CHANNEL_PROFILE_UUID`
+   - `REPLACE_WITH_SCRIPTWRITER_SCRIPT_UUID`
+   - `REPLACE_WITH_SCRIPT_REVISION_UUID`
+
+   For `script_revision_id`, use the exact string `original`
+   to assess version 1, or an eligible revision UUID to assess
+   version 2. Keep the configuration field type as String.
 9. Set provider to groq and model_id to openai/gpt-oss-120b.
 10. Set prompt_version to fact_check_agent_v1.
 11. Select the updated SYS-01 workflow as Error Workflow.
@@ -531,7 +540,22 @@ and human script review. A completed run is not publication approval.
     verdict counts, recommendation and provider token metadata.
 
 AGT-04 runs manually using supplied curated research evidence.
-The original script snapshot must match the selected script.
+The stored assessment snapshot must match the selected
+original or revised script.
+
+For revised assessment, the revision must belong to the original
+script and its revision run must be completed. The approved
+research snapshot and original evidence must remain consistent.
+
+Expected version metadata:
+
+| Input | Version | Revision reference |
+|---|---|---|
+| original | 1 | null |
+| Matching revision UUID | 2 | Selected UUID |
+
+Completion verification must confirm matching script snapshots,
+report version linkage and preserved review restrictions.
 The upstream research approval must remain valid.
 
 A completed report retains pending_review status and does not
@@ -540,6 +564,12 @@ authorize publication or subsequent production stages.
 ### AGT-04 Troubleshooting
 
 - Verify the selected script UUID and channel profile association.
+- Confirm that `script_revision_id` is `original` or a matching
+  revision UUID, not an unresolved placeholder.
+- Invalid or unmatched revision selectors must return no eligible
+  run. They must not silently select the original script.
+- Preserve text-based selection before UUID conversion.
+- Confirm version identity, selected snapshot and report linkage.
 - Confirm that the scriptwriter run is completed.
 - Confirm that research approval and report snapshots match.
 - Check PostgreSQL JSON extraction operators when comparing text.
@@ -656,6 +686,24 @@ Keep environment-specific UUIDs out of repository exports.
 - Revised claims require fresh fact-checking.
 - Review status remains pending_review.
 - Downstream dispatch and publication remain unauthorized.
+
+#### Revised-script Reassessment
+
+After SCR-04 completes, configure AGT-04 with the same original
+script UUID and the newly saved revision UUID.
+
+Execute AGT-04 manually and confirm:
+
+- script_version_number is 2.
+- script_input_type is revised.
+- The revision reference matches the selected revision.
+- Verification status is passed.
+- Review status remains pending_review.
+- Fact-check approval, downstream dispatch authorization and
+  publication authorization remain false.
+
+Additional revision cycles and human approval workflows
+remain pending implementation.
 
 #### Troubleshooting
 

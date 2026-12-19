@@ -88,7 +88,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor, topic scoring, research brief, supervisor agent, research agent, scriptwriter agent and fact-check agent runs.
+- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor, topic scoring, research brief, supervisor agent, research agent, scriptwriter agent fact-check agent and script revision runs.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
@@ -98,7 +98,7 @@ Implemented and verified:
 - `AGT-01 | Supervisor Agent`, including Groq structured output, validated draft task plans, token tracking and persistence verification.
 - `AGT-02 | Research Agent`, including source-linked research analysis, research gaps, editorial recommendations and verified report persistence.
 - `AGT-03 | Scriptwriter Agent`, including recorded human research approval, structured scripts, timed segments, source-linked claims and verified draft persistence.
-- `AGT-04 | Fact-checking Agent`, including supplied-evidence assessment, unregistered claim detection, verdict reconciliation and verified report persistence.
+- `AGT-04 | Fact-checking Agent`, including revision-aware supplied-evidence assessment of original and revised scripts, unregistered claim detection, verdict reconciliation and verified report persistence.
 - `SCR-04 | Script Revision`, including targeted segment revision, deterministic reconstruction, versioned draft persistence and fact-check finding traceability.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
@@ -114,19 +114,19 @@ AGT-02 manually consumes the supervisor research task and original curated resea
 
 AGT-03 requires an explicit human-approved research report and verifies the approved snapshot before generating a script. It produces timed narration, on-screen text and source-linked factual claim records through Groq structured output. Scripts remain unverified drafts requiring downstream fact-checking and human script review. Research approval does not authorize publication.
 
-AGT-04 assesses complete script narration, on-screen text and registered claims against supplied curated evidence. It preserves the script snapshot, identifies additional factual assertions, validates evidence references and independently recalculates verdict counts and recommendations in PostgreSQL.
+AGT-04 assesses complete script narration, on-screen text and registered claims against supplied curated evidence. It supports original version 1 scripts and separately persisted version 2 revisions through the same workflow. It preserves the selected script snapshot and version identity, identifies additional factual assertions, validates evidence references and independently recalculates verdict counts and recommendations in PostgreSQL.
 
 AGT-04 reports remain unverified AI assessments requiring human review. Repeated executions demonstrated variability in additional claim detection. Independent external source verification, fact-check approval and downstream dispatch authorization remain pending.
 
 SCR-04 creates a separate version 2 Shorts draft from the original script and linked AGT-04 assessment reports. It reconciles findings across reports, requests targeted revisions through Groq and reconstructs the complete script while preserving unchanged segments, original timing and source evidence.
 
-The revision workflow records change history, finding coverage, claim references, normalization events and estimated narration pacing. Revised scripts remain unverified drafts requiring fresh factual assessment and human review. Downstream dispatch and publication remain unauthorized.
+The revision workflow records change history, finding coverage, claim references, normalization events and estimated narration pacing. Revised scripts can be reassessed through AGT-04. Version 1 backward compatibility, version 2 reassessment, database snapshot linkage and revision-aware failure handling have been verified. Model findings remain unverified and require human resolution. Downstream dispatch and publication remain unauthorized.
 
 Not yet implemented:
 - Automated external source discovery and candidate generation.
 - Specialist agents AGT-05 through AGT-07 and automatic task dispatch.
 - Automated stale-run recovery.
-- Independent external source verification, revised-script reassessment, additional revision cycles and human fact-check approval.
+- Independent external source verification, additional revision cycles and human fact-check approval.
 - Media generation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.

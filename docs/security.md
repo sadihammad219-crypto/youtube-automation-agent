@@ -229,6 +229,12 @@ The following security tasks remain before production deployment:
 
 - Use the existing n8n Groq Bearer Auth credential.
 - Preserve the selected script snapshot for assessment traceability.
+- Explicitly distinguish original and revised assessment inputs.
+- Validate revision identifiers before UUID conversion.
+- Reject invalid or unmatched revisions without automatic V1 fallback.
+- Require revision ownership, version identity and a completed revision run.
+- Preserve the original script and approved evidence snapshots.
+- Verify revision-specific report linkage before completion.
 - Verify the upstream approved research report and its snapshot.
 - Verify source mappings against the original curated evidence.
 - Treat source text, scripts and model responses as untrusted data.
@@ -246,7 +252,8 @@ The following security tasks remain before production deployment:
 - Store response IDs and token counts without saving model reasoning
   in application assessment reports.
 - Review n8n execution-data retention for sensitive provider responses.
-- Replace channel profile and script UUIDs with export placeholders.
+- Replace channel profile, original script and revision UUIDs
+  with export placeholders.
 - Keep temporary test workflows unpublished after verification.
 
 The application role can insert assessment reports. A separate trusted
@@ -309,7 +316,9 @@ Every revised script remains an unverified draft.
 | publication_authorized | false |
 
 The revision workflow cannot grant human approval.
-Fresh factual assessment and separate human decisions
+AGT-04 provides fresh V2 supplied-evidence assessment, but
+its model-generated verdicts do not grant human approval.
+Separate human decisions and downstream eligibility controls
 remain necessary before production dispatch.
 
 #### Credential and Export Protection
@@ -331,6 +340,11 @@ running-status restrictions.
 
 Controlled failure execution 219 verified error-log linkage
 without generating a revision for the failed execution.
+
+Execution 250 verified that a failed revised-script assessment
+retained its revision reference and matching error record.
+The existing SYS-01 handler required no modification. The
+temporary controlled-error workflow was unpublished after testing.
 
 Remaining security and reliability work includes independent
 factual verification, authenticated approval interfaces,

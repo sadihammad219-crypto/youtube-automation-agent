@@ -66,7 +66,7 @@ A workflow must not be marked Tested without execution evidence.
 | AGT-01 | Supervisor Agent | Generate and validate draft specialist-agent task plans | Implemented and Tested |
 | AGT-02 | Research Agent | Analyze curated evidence, research gaps and editorial recommendations | Implemented and Tested |
 | AGT-03 | Scriptwriter Agent | Generate structured scripts from human-approved research | Implemented and Tested |
-| AGT-04 | Fact-checking Agent | Assess script claims against supplied curated evidence | Implemented and Tested |
+| AGT-04 | Fact-checking Agent | Assess original and revised script claims against supplied curated evidence | Implemented and Tested |
 | AGT-05 | Creative Agent | Develop visual concepts and storyboards | Planned |
 | AGT-06 | SEO Agent | Prepare metadata and optimization recommendations | Planned |
 | AGT-07 | Analytics Agent | Analyze channel performance and recommend improvements | Planned |
@@ -1077,7 +1077,7 @@ enforcement and automatic specialist-agent dispatch remain planned.
 
 - Selects a completed scriptwriter run with a pending-review script.
 - Verifies the upstream human research approval and report snapshot.
-- Preserves the original script payload snapshot for each assessment run.
+- Preserves the selected original or revised script payload snapshot for each assessment run.
 - Loads the AGT-04 assignment from the supervisor plan.
 - Verifies source IDs, URLs, original claims, summaries and limitations.
 - Uses original curated evidence separately from generated interpretations.
@@ -1202,6 +1202,96 @@ These recommendations do not constitute human fact-check approval.
 - Downstream dispatch authorized: false
 - Publication authorized: false
 
+### Revision-aware Integration
+
+AGT-04 supports both the original version 1 script and the
+separately persisted SCR-04 version 2 revision through the same
+ten-node workflow.
+
+Configuration:
+
+- `script_revision_id = original` selects version 1.
+- A matching revision UUID selects version 2.
+- Invalid or unmatched revision selectors cannot fall back to
+  the original script.
+- The revision UUID is represented by
+  `REPLACE_WITH_SCRIPT_REVISION_UUID` in repository exports.
+- Migration `014_create_script_revision.sql` provides the
+  revision reference. No additional migration is required.
+- Existing fact-check reports and original script snapshots
+  remain unchanged.
+- The selected script snapshot, revision identity, research
+  lineage and approval restrictions are checked throughout
+  the workflow.
+- Version identity is propagated into the assessment report
+  and verified during persistence and completion.
+- The prompt and report version remain `fact_check_agent_v1`.
+
+#### Revision-aware execution evidence
+
+| Execution | Script version | Verified segments | Registered claims | Unregistered claims | Supported | Unsupported | Not verifiable | Recommendation | Total tokens |
+|---|---|---|---|---|---|---|---|---|---|
+| 226 | 2 | 4 | 3 | 2 | 3 | 2 | 0 | additional_research_required | 3063 |
+| 235 | 1 | 4 | 3 | 2 | 3 | 0 | 2 | additional_research_required | 3287 |
+| 243 | 2 | 4 | 3 | 1 | 4 | 0 | 0 | revision_required | 3100 |
+
+- All three executions completed with final verification passed.
+- The same original script was assessed independently of its
+  separately persisted revision.
+- Database checks confirmed matching script snapshots, report
+  version linkage and preserved safety gates for all three runs.
+- The V1 regression test identified a UUID casting issue.
+  Selection was corrected by validating the text selector
+  before UUID conversion.
+- Subsequent V1 and V2 executions completed successfully.
+- Invalid revision selection returned no eligible run
+  (`[{}]` with Always Output Data enabled).
+- The individual invalid-selector outputs were not separately
+  retained in the supplied execution evidence.
+
+#### Revision-aware controlled failure
+
+- Execution ID: 250
+- Failed run ID: `f6ec6807-c296-48b1-8b43-976dfa2d6ba9`
+- Error log ID: `2a0fb274-a01e-481a-9fdb-0c6796bb1c5d`
+- Failed stage: Force Controlled Failure
+- Final status: failed
+- Database verification confirmed the failed run retained
+  its version 2 revision reference.
+- The central error handler required no modification.
+- The controlled-error workflow was subsequently unpublished.
+
+#### Assessment limitations and approval restrictions
+
+Repeated assessments of the same version 2 script produced
+different findings. Execution 226 flagged statements within
+a fictional illustrative example as unsupported, indicating
+possible semantic false positives. Execution 243 classified
+all assessed claims as supported but retained an unregistered
+claim, editorial warnings and a segment revision requirement.
+
+These results demonstrate technical workflow completion,
+not independent factual verification or editorial approval.
+
+All revised-script reports remain pending human review.
+Fact-check approval, downstream dispatch authorization and
+publication authorization remain false.
+
+Additional revision cycles and explicit human fact-check
+approval are not yet implemented.
+
+#### Integration export verification
+
+- Ten workflow nodes and connections verified.
+- Revision-aware database and JavaScript guards checked.
+- Original and revision selector portability verified.
+- UUID casting correction verified.
+- Groq credential reference and secret pattern scan passed.
+- SCR-04 configuration isolation verified.
+- Central error handler confirmed unchanged.
+- Temporary test workflows remain excluded.
+- Export JSON readback passed.
+
 ### Export Verification
 
 - Ten nodes and expected workflow connections verified.
@@ -1225,8 +1315,8 @@ These recommendations do not constitute human fact-check approval.
   guarantee discovery of all additional factual statements.
 - Deterministic verdict recounting does not establish factual correctness.
 - Semantic inconsistencies may remain in generated explanations.
-- The current recommendation requires additional research.
-- SCR-04 provides draft revision. Revised-script reassessment and explicit human fact-check approval remain pending.
+- Assessment recommendations remain sensitive to model output variability.
+- SCR-04 provides draft revision and AGT-04 supports revised-script reassessment. Explicit human fact-check approval remains pending.
 - Downstream authorization flags must be enforced by future workflows.
 - Automatic specialist-agent dispatch remains unavailable.
 - Long-form assessment remains untested.
@@ -1275,8 +1365,8 @@ approval lineage, evidence references and review restrictions.
 - `public.script_revisions`
 
 Migration 014 also adds a nullable `script_revision_id`
-reference to `public.fact_check_agent_runs` for future
-revision-aware fact-checking.
+reference to `public.fact_check_agent_runs`, now used by
+AGT-04 for revision-aware fact-checking.
 
 ### Input Eligibility
 
@@ -1421,7 +1511,7 @@ or grant editorial approval.
 
 - Current implementation supports V1-to-V2 Shorts revision.
 - Additional revision cycles remain pending.
-- Revised-script reassessment through AGT-04 remains pending.
+- Revised-script reassessment through AGT-04 is implemented and tested; findings still require human resolution.
 - Independent source verification remains pending.
 - Explicit human fact-check and script approval remain pending.
 - The preserved hook has an estimated pace of 105 WPM.
@@ -1439,10 +1529,10 @@ or grant editorial approval.
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
 AGT-02 Research Agent is implemented and tested for manual research analysis.
 AGT-03 Scriptwriter Agent is implemented and tested with a human research approval gate.
-AGT-04 Fact-checking Agent is implemented and tested for supplied-evidence assessment.
+AGT-04 Fact-checking Agent is implemented and tested for revision-aware supplied-evidence assessment of original and revised scripts.
 AGT-05 through AGT-07 and automatic orchestration remain planned.
 SCR-04 Script Revision is implemented and tested for targeted V1-to-V2 draft revision.
-Independent source verification, revised-script reassessment and human fact-check approval remain pending.
+Independent source verification, further revision cycles and human fact-check approval remain pending.
 Phase 2 API data retention and production compliance work remain pending.
 
 ## Application Database Migrations

@@ -101,7 +101,9 @@ A structured-output smoke test completed successfully using 202 tokens.
 AGT-01 successful runs recorded 1768 and 1695 total tokens respectively.
 AGT-02 successful runs recorded 2120 and 2176 total tokens.
 AGT-03 successful runs recorded 2684 and 2490 total tokens.
-AGT-04 successful runs recorded 3120 and 2910 total tokens.
+AGT-04 initial successful runs recorded 3120 and 2910 total tokens.
+Revision-aware executions 226, 235 and 243 recorded 3063, 3287
+and 3100 total tokens respectively.
 SCR-04 recorded 2534 tokens for its successfully validated revision response.
 Earlier rejected responses are excluded from this figure.
 
@@ -115,7 +117,18 @@ snapshots and versioned script payloads. Local JavaScript validates
 segment timing, claim-text matching and source references.
 These checks do not establish factual accuracy or measured audio duration.
 
-AGT-04 uses Groq structured output for supplied-evidence assessment.
+AGT-04 uses Groq structured output for revision-aware
+supplied-evidence assessment of V1 and V2 scripts.
+
+The same workflow supports explicit original-script selection
+or a matching revision UUID. PostgreSQL validates the text
+selector before UUID conversion and stores the selected JSONB
+script snapshot. JavaScript and PostgreSQL verify version identity
+and report linkage throughout the assessment lifecycle.
+
+Migration 014 supplies the revision foreign-key reference.
+No additional provider, database migration or paid service
+is required for this integration.
 JavaScript validates claim references, registered claim coverage,
 segment coverage and exact claim-text membership.
 PostgreSQL preserves input snapshots, recalculates verdict counts
@@ -189,8 +202,9 @@ These measurements describe one development execution.
 Production throughput, complete retry accounting and actual
 recorded audio duration remain unverified.
 
-The current implementation requires fresh factual assessment
-and human review before downstream production.
+The current implementation supports fresh V2 assessment through
+AGT-04. Independent verification and explicit human approval
+remain required before downstream production.
 
 ## 7. Research and Trend Discovery
 
