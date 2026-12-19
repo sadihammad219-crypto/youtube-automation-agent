@@ -100,11 +100,12 @@ Implemented and verified:
 - `AGT-03 | Scriptwriter Agent`, including recorded human research approval, structured scripts, timed segments, source-linked claims and verified draft persistence.
 - `AGT-04 | Fact-checking Agent`, including revision-aware supplied-evidence assessment of original and revised scripts, unregistered claim detection, verdict reconciliation and verified report persistence.
 - `SCR-04 | Script Revision`, including targeted segment revision, deterministic reconstruction, versioned draft persistence and fact-check finding traceability.
+- `APR-02 | Script Approval`, including recorded human editorial approval, exact snapshot validation and a read-only creative planning authorization gate.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failure tracking across ten application run tables.
-- Database migrations 001–016.
-- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-04, and SCR-04.
+- Database migrations 001–017.
+- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-04, SCR-04 and APR-02.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -116,7 +117,7 @@ AGT-03 requires an explicit human-approved research report and verifies the appr
 
 AGT-04 assesses complete script narration, on-screen text and registered claims against supplied curated evidence. It supports original V1 scripts and separately persisted V2/V3 revisions through the same workflow. It preserves the selected script snapshot and version identity, identifies additional factual assertions, validates evidence references and independently recalculates verdict counts and recommendations in PostgreSQL.
 
-AGT-04 reports remain unverified AI assessments requiring human review. Repeated executions demonstrated variability in additional claim detection. V3 supplied-evidence human fact-check approval is recorded separately from AI assessment reports. Independent external source verification, separate script approval and downstream authorization remain pending.
+AGT-04 reports remain unverified AI assessments requiring human review. Repeated executions demonstrated variability in additional claim detection. V3 supplied-evidence human fact-check approval is recorded separately from AI assessment reports. Separate V3 human script approval is implemented through APR-02. Independent external source verification, downstream agent execution and publication authorization remain pending.
 
 SCR-04 creates a separate V2 Shorts draft from the original script and linked AGT-04 assessments, and a V3 draft from V2 plus a recorded human revision-required decision. It reconciles findings across reports, requests targeted revisions through Groq and reconstructs the complete script while preserving unchanged segments, original timing and source evidence.
 
@@ -126,7 +127,7 @@ Not yet implemented:
 - Automated external source discovery and candidate generation.
 - Specialist agents AGT-05 through AGT-07 and automatic task dispatch.
 - Automated stale-run recovery.
-- Independent external source verification, V4+ revision cycles, separate script approval and downstream fact-check approval enforcement.
+- Independent external source verification, V4+ revision cycles, approval revocation and supersession, and AGT-05 enforcement of the creative approval gate.
 - Media generation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.
@@ -165,4 +166,20 @@ record. The original AI assessment remains unchanged.
 This approval does not constitute independent external verification,
 final script approval, production authorization or permission to publish.
 
-Separate script approval and AGT-05 Creative Agent remain planned.
+## Human Script Approval
+
+APR-02 provides a separate, read-only script approval workflow.
+Migration 017 introduces human editorial approval decisions,
+eligible script candidates and the creative approval gate.
+
+The V3 Shorts draft has a recorded human editorial approval.
+Pre-approval and post-approval execution tests passed.
+
+The approved scope is creative planning only. The application
+role has SELECT-only access to approval objects.
+
+Actual audio timing and visual readability remain unverified.
+Independent external source verification has not been performed.
+
+AGT-05 Creative Agent, automatic dispatch, media production and
+YouTube publication remain outside the implemented scope.

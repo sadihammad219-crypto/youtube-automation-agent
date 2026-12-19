@@ -1,0 +1,159 @@
+{
+  "updatedAt": "2026-12-19T18:31:17.614Z",
+  "createdAt": "2026-12-19T18:23:22.659Z",
+  "id": "iaPFzPVNUfEvbukF",
+  "name": "APR-02 | Script Approval",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b0a50072-df5c-43e3-8fb4-87727a2b38a0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1dbda5e1-4f9f-4329-96c0-aa02070ca8e1",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "07047b68-cffd-489d-8ef9-170c7c32cda1",
+              "name": "scriptwriter_script_id",
+              "value": "REPLACE_WITH_SCRIPTWRITER_SCRIPT_UUID",
+              "type": "string"
+            },
+            {
+              "id": "7d878da9-21db-4cac-8570-25aa7337caba",
+              "name": "fact_check_review_id",
+              "value": "REPLACE_WITH_FACT_CHECK_REVIEW_UUID",
+              "type": "string"
+            },
+            {
+              "id": "1b44cb76-6e9b-4c72-afb8-bc89a1b48b17",
+              "name": "script_version_number",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "221b37a9-c320-4300-820e-f8de962de95a",
+              "name": "approval_version",
+              "value": "script_approval_v1",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d6743bbd-9a3c-42a5-b5e7-471664cd0a5e",
+      "name": "Set Script Approval Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    c.channel_profile_id,\n    c.scriptwriter_script_id,\n    c.script_revision_id,\n    c.script_version_number,\n    c.fact_check_review_id,\n\n    $5::TEXT AS approval_version,\n\n    c.script_title,\n    c.content_format,\n    c.estimated_duration_seconds,\n    c.segment_count,\n    c.claim_count,\n\n    c.script_payload_snapshot,\n    c.fact_check_review_payload_snapshot,\n\n    c.reviewed_report_count,\n    c.reviewed_report_ids,\n    c.fact_check_reviewed_at,\n\n    a.id AS script_approval_id,\n    a.reviewer_identifier,\n    a.review_notes,\n    a.editorial_checklist,\n    a.required_changes,\n    a.approval_scope,\n    a.reviewed_at AS script_reviewed_at,\n\n    COALESCE(\n        a.decision,\n        'pending_review'\n    ) AS script_approval_decision,\n\n    COALESCE(\n        a.script_payload_snapshot\n            = c.script_payload_snapshot\n\n        AND a.fact_check_review_payload_snapshot\n            = c.fact_check_review_payload_snapshot\n\n        AND a.reviewed_report_ids\n            = c.reviewed_report_ids,\n        FALSE\n    ) AS approval_snapshot_matches,\n\n    TRUE AS fact_check_approved,\n\n    COALESCE(\n        g.script_approved,\n        FALSE\n    ) AS script_approved,\n\n    COALESCE(\n        g.creative_planning_authorized,\n        FALSE\n    ) AS creative_planning_authorized,\n\n    COALESCE(\n        g.automatic_dispatch_authorized,\n        FALSE\n    ) AS automatic_dispatch_authorized,\n\n    COALESCE(\n        g.publication_authorized,\n        FALSE\n    ) AS publication_authorized\n\nFROM public.script_approval_candidates c\n\nLEFT JOIN public.script_approval_decisions a\n    ON a.fact_check_review_id = c.fact_check_review_id\n\nLEFT JOIN public.script_creative_approval_gate g\n    ON g.script_approval_id = a.id\n\nWHERE c.channel_profile_id = $1::UUID\n\n    AND c.scriptwriter_script_id = $2::UUID\n\n    AND c.fact_check_review_id = $3::UUID\n\n    AND c.script_version_number = $4::INTEGER\n\n    AND $5::TEXT = 'script_approval_v1';",
+        "options": {
+          "queryReplacement": "={{ [   $json.channel_profile_id,   $json.scriptwriter_script_id,   $json.fact_check_review_id,   $json.script_version_number,   $json.approval_version ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "1b8c0dfc-d51f-4012-a4dc-ff666ef6cba5",
+      "name": "Load Script Approval Context",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const check = (ok, message) => {\n  if (!ok) throw new Error(message);\n};\n\nconst rows = $input.all();\n\ncheck(\n  rows.length === 1,\n  'Expected exactly one script approval context'\n);\n\nconst c = rows[0].json;\nconst s = c.script_payload_snapshot;\nconst r = c.fact_check_review_payload_snapshot;\n\nconst isUUID = value =>\n  typeof value === 'string' &&\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);\n\ncheck(\n  isUUID(c.channel_profile_id) &&\n  isUUID(c.scriptwriter_script_id) &&\n  isUUID(c.fact_check_review_id) &&\n  Number.isInteger(c.script_version_number) &&\n  c.script_version_number >= 1 &&\n  c.approval_version === 'script_approval_v1',\n  'Invalid or ineligible script approval context'\n);\n\ncheck(\n  s && r,\n  'Missing required approval snapshots'\n);\n\ncheck(\n  s.channel_profile_id === c.channel_profile_id &&\n  s.script_title === c.script_title &&\n  s.topic.content_format === c.content_format &&\n  s.estimated_duration_seconds === c.estimated_duration_seconds &&\n  s.segments.length === c.segment_count &&\n  s.claims.length === c.claim_count,\n  'Script snapshot mismatch'\n);\n\nif (c.script_version_number === 1) {\n  check(\n    c.script_revision_id === null &&\n    s.agent_code === 'AGT-03',\n    'Invalid original script identity'\n  );\n} else {\n  check(\n    isUUID(c.script_revision_id) &&\n    s.agent_code === 'SCR-04' &&\n    s.original_script_id === c.scriptwriter_script_id &&\n    s.version_number === c.script_version_number,\n    'Invalid revised script identity'\n  );\n}\n\ncheck(\n  s.research_review_decision === 'approved' &&\n  s.review_status === 'pending_review' &&\n  s.script_status === 'unverified_draft' &&\n  s.human_review_required === true &&\n  s.publication_authorized === false,\n  'Invalid script draft state'\n);\n\ncheck(\n  r.decision === 'approved' &&\n  r.review_version === 'human_fact_check_v1' &&\n  r.script_version_number === c.script_version_number &&\n  r.review_scope === 'supplied_evidence_only' &&\n  r.fact_check_approved === true &&\n  r.script_approval_required === true &&\n  r.independent_source_verification === false &&\n  r.publication_authorized === false &&\n  Array.isArray(r.required_changes) &&\n  r.required_changes.length === 0 &&\n  c.fact_check_approved === true,\n  'Human fact-check approval validation failed'\n);\n\ncheck(\n  Number.isInteger(c.reviewed_report_count) &&\n  c.reviewed_report_count > 0 &&\n  Array.isArray(c.reviewed_report_ids) &&\n  c.reviewed_report_ids.length === c.reviewed_report_count &&\n  c.reviewed_report_ids.every(isUUID) &&\n  new Set(c.reviewed_report_ids).size === c.reviewed_report_count,\n  'Invalid reviewed report linkage'\n);\n\ncheck(\n  c.automatic_dispatch_authorized === false &&\n  c.publication_authorized === false,\n  'Unauthorized dispatch or publication state'\n);\n\nconst decision = c.script_approval_decision;\n\nconst allowedDecisions = [\n  'pending_review',\n  'approved',\n  'revision_required',\n  'rejected'\n];\n\ncheck(\n  allowedDecisions.includes(decision),\n  'Invalid script approval decision'\n);\n\nlet gateStatus;\n\nif (decision === 'pending_review') {\n\n  check(\n    c.script_approval_id === null &&\n    c.approval_snapshot_matches === false &&\n    c.script_approved === false &&\n    c.creative_planning_authorized === false,\n    'Unexpected approval before human review'\n  );\n\n  gateStatus = 'pending_human_approval';\n\n} else {\n\n  check(\n    isUUID(c.script_approval_id) &&\n    c.approval_snapshot_matches === true &&\n    c.approval_scope === 'creative_planning_only',\n    'Script approval snapshot or scope mismatch'\n  );\n\n  if (decision === 'approved') {\n\n    const checklist = [\n      'narration_reviewed',\n      'on_screen_text_reviewed',\n      'audience_alignment_reviewed',\n      'source_limitations_reviewed',\n      'examples_reviewed',\n      'estimated_pacing_reviewed'\n    ];\n\n    check(\n      c.editorial_checklist &&\n      checklist.every(\n        key => c.editorial_checklist[key] === true\n      ) &&\n      Array.isArray(c.required_changes) &&\n      c.required_changes.length === 0 &&\n      c.script_approved === true &&\n      c.creative_planning_authorized === true,\n      'Approved script failed creative approval gate'\n    );\n\n    gateStatus = 'approved_for_creative_planning';\n\n  } else {\n\n    check(\n      c.script_approved === false &&\n      c.creative_planning_authorized === false,\n      'Non-approved script has creative authorization'\n    );\n\n    if (decision === 'revision_required') {\n\n      check(\n        Array.isArray(c.required_changes) &&\n        c.required_changes.length > 0,\n        'Required revision instructions missing'\n      );\n\n      gateStatus = 'blocked_revision_required';\n\n    } else {\n\n      gateStatus = 'blocked_rejected';\n\n    }\n  }\n}\n\nreturn [{\n  json: {\n    workflow_code: 'APR-02',\n    verification_status: 'passed',\n    gate_status: gateStatus,\n\n    channel_profile_id: c.channel_profile_id,\n    scriptwriter_script_id: c.scriptwriter_script_id,\n    script_revision_id: c.script_revision_id,\n    script_version_number: c.script_version_number,\n\n    fact_check_review_id: c.fact_check_review_id,\n    script_approval_id: c.script_approval_id,\n    approval_version: c.approval_version,\n    approval_scope: c.approval_scope,\n\n    script_title: c.script_title,\n    content_format: c.content_format,\n    estimated_duration_seconds: c.estimated_duration_seconds,\n    segment_count: c.segment_count,\n    claim_count: c.claim_count,\n\n    reviewed_report_count: c.reviewed_report_count,\n    reviewed_report_ids: c.reviewed_report_ids,\n\n    script_approval_decision: decision,\n    approval_snapshot_matches: c.approval_snapshot_matches,\n    fact_check_approved: c.fact_check_approved,\n    script_approved: c.script_approved,\n\n    creative_planning_authorized: c.creative_planning_authorized,\n    automatic_dispatch_authorized: false,\n    publication_authorized: false,\n\n    reviewer_identifier: c.reviewer_identifier,\n    script_reviewed_at: c.script_reviewed_at,\n\n    pacing_warning_count:\n      s.revision_audit?.pacing_warnings?.length ?? 0,\n\n    independent_source_verification: false,\n    actual_audio_timing_verified: false,\n    execution_mode: 'read_only_approval_gate'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "9d5fa59a-dd8a-4133-b3f6-bb38e0dfac04",
+      "name": "Verify Script Approval Gate"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Script Approval Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Script Approval Config": {
+      "main": [
+        [
+          {
+            "node": "Load Script Approval Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Script Approval Context": {
+      "main": [
+        [
+          {
+            "node": "Verify Script Approval Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "258ba48f-a773-44e6-af77-077d504e1269",
+  "versionCounter": 29,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

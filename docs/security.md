@@ -318,7 +318,7 @@ Every revised script remains an unverified draft.
 The revision workflow cannot grant human approval.
 AGT-04 provides fresh V2/V3 supplied-evidence assessment, but
 its model-generated verdicts do not grant human approval.
-Separate human decisions are recorded in administrator-written review tables. Downstream eligibility controls and script approval remain necessary before production dispatch.
+Separate human decisions are recorded in administrator-written review tables. APR-02 implements a read-only creative planning approval gate. Production dispatch requires additional downstream enforcement and authorization.
 
 #### Credential and Export Protection
 
@@ -347,7 +347,7 @@ temporary controlled-error workflow was unpublished after testing.
 
 Remaining security and reliability work includes independent
 factual verification, authenticated approval interfaces,
-database-enforced downstream eligibility, execution-data
+production-stage enforcement of approval eligibility, execution-data
 retention controls, concurrent-run protection and automated
 recovery of stale manual executions.
 
@@ -376,5 +376,24 @@ Database verification confirmed the intended application permissions
 and exact V2/V3 snapshot integrity.
 
 V3 human approval covers supplied-evidence fact-check review only.
-Authenticated reviewers, separate script approval, automated retention,
-production hardening and post-approval reassessment controls remain pending.
+Separate editorial approval is implemented through APR-02. Authenticated review interfaces, automated retention, production hardening, approval revocation and post-approval reassessment controls remain pending.
+
+### APR-02 Script Approval Security
+
+- Store human editorial decisions separately from scripts and AI reports.
+- Require an approved human fact-check review.
+- Validate exact script, review and report snapshots.
+- Restrict approval scope to creative planning only.
+- Grant SELECT-only permissions to youtube_app on approval objects.
+- Deny application-role creation or modification of approval decisions.
+- Keep the approval workflow read-only and inactive.
+- Preserve source references, evidence limitations and fictional labels.
+- Never authorize automatic dispatch or publication through APR-02.
+- Replace live application UUIDs with portable export placeholders.
+
+Migration 017 implements the approval decision table, candidate view,
+creative approval gate and insertion validation.
+
+Pre-approval blocking and post-approval eligibility were verified.
+Rejected and revision-required branches, invalid selection execution,
+revocation and supersession require further testing or implementation.

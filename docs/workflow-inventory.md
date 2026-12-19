@@ -98,7 +98,7 @@ A workflow must not be marked Tested without execution evidence.
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
 | APR-01 | Topic Approval | Obtain human approval for selected topics | Planned |
-| APR-02 | Script Approval | Obtain script review and approval | Planned |
+| APR-02 | Script Approval | Verify human editorial approval and creative planning eligibility | Implemented and Tested |
 | APR-03 | Final Video Approval | Review the final rendered video | Planned |
 | APR-04 | Publishing Approval | Record explicit publication authorization | Planned |
 
@@ -1697,7 +1697,7 @@ application permissions on the human review tables.
 
 - V3 approval covers supplied-evidence fact-check review only.
 - Independent external source verification remains pending.
-- Separate script approval and production authorization remain pending.
+- Separate script approval was pending at this stage and is now recorded through APR-02. Production authorization remains pending.
 - Automatic specialist-agent dispatch remains disabled.
 - V4 and later revision cycles are not implemented.
 - SEG-03 estimated narration pacing is 185 WPM and requires audio testing.
@@ -1710,6 +1710,97 @@ application permissions on the human review tables.
   regression across all three versions were not performed after
   this integration.
 
+## APR-02 — Script Approval
+
+**Status:** Implemented and tested for the recorded V3 Shorts draft.
+
+**Export:** `workflows/approvals/APR-02-script-approval.json`
+
+**Workflow ID:** `iaPFzPVNUfEvbukF`
+
+**Execution mode:** Manual, read-only approval gate.
+
+**Activation:** Inactive.
+
+### Responsibilities
+
+- Load a script candidate with an approved human fact-check review.
+- Verify the selected script version and stored approval snapshots.
+- Preserve the historical script and AI assessment records.
+- Report the current human editorial approval decision.
+- Authorize creative planning only after separate human script approval.
+- Keep automatic dispatch and publication authorization disabled.
+
+### Workflow Nodes
+
+1. Manual Trigger
+2. Set Script Approval Config
+3. Load Script Approval Context
+4. Verify Script Approval Gate
+
+### Database Integration
+
+Migration `017_create_script_approval.sql` introduces:
+
+- `script_approval_decisions`
+- `script_approval_candidates`
+- `script_creative_approval_gate`
+- Database validation of version-specific approval snapshots.
+
+The application role has SELECT-only access to all three objects.
+Human editorial decisions are recorded through a separate privileged
+database transaction. The workflow cannot create its own approval.
+
+The approval gate checks the exact script, human fact-check review
+and linked report identities. It does not authorize publication.
+
+### Recorded V3 Execution Evidence
+
+| Verification | Result |
+|---|---|
+| Script version | 3 |
+| Content format | shorts |
+| Estimated duration | 45 seconds |
+| Narration words | 101 |
+| Segments | 4 |
+| Registered claims | 3 |
+| Linked fact-check reports | 1 |
+| Pre-approval gate status | pending_human_approval |
+| Pre-approval creative planning | false |
+| Human editorial decision | approved |
+| Approval scope | creative_planning_only |
+| Approval snapshot matches | true |
+| Post-approval gate status | approved_for_creative_planning |
+| Post-approval verification | passed |
+| Creative planning authorized | true |
+| Automatic dispatch authorized | false |
+| Publication authorized | false |
+
+### Export Verification
+
+- Four workflow nodes and their connections validated.
+- Central Error Handler reference validated.
+- Parameterized read-only database query validated.
+- PostgreSQL credential reference validated.
+- Portable application UUID placeholders applied.
+- Secret pattern scan and live application UUID scan passed.
+- Export JSON readback passed.
+- Temporary Controlled Error Test remains unpublished.
+
+### Restrictions and Testing Limitations
+
+- Approval permits creative planning only.
+- AGT-05 Creative Agent is not yet implemented.
+- Independent external source verification has not been performed.
+- Actual narration duration has not been measured.
+- SEG-03 estimated narration pacing is 185 WPM.
+- Source limitations and fictional example labels must be preserved.
+- On-screen text readability requires further production review.
+- Rejected, revision-required and mismatched-ID branches have not
+  been separately exercised through live executions.
+- Approval supersession, revocation and automatic dispatch remain
+  outside the implemented scope.
+
 ## Phase 3 Implementation Status
 
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
@@ -1719,7 +1810,7 @@ AGT-04 Fact-checking Agent supports revision-aware supplied-evidence assessment 
 AGT-05 through AGT-07 and automatic orchestration remain planned.
 SCR-04 Script Revision supports targeted V1-to-V2 and human-directed V2-to-V3 draft revision.
 V3 supplied-evidence human fact-check approval is recorded.
-Independent source verification, separate script approval, V4+ revision cycles and automatic dispatch remain pending.
+APR-02 Script Approval is implemented and tested for the recorded V3 draft. Independent source verification, V4+ revision cycles, AGT-05 execution and automatic dispatch remain pending.
 Phase 2 API data retention and production compliance work remain pending.
 
 ## Application Database Migrations
@@ -1742,3 +1833,4 @@ Phase 2 API data retention and production compliance work remain pending.
 | `014_create_script_revision.sql` | Revision runs, linked fact-check snapshots, versioned scripts and revision references |
 | `015_create_script_fact_check_reviews.sql` | Human decisions, reviewed script snapshots, linked report snapshots and deferred validation |
 | `016_add_human_review_revision_linkage.sql` | Parent revision and human review references for subsequent script revisions |
+| `017_create_script_approval.sql` | Version-specific human editorial decisions, approval candidates and creative planning authorization |

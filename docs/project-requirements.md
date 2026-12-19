@@ -189,7 +189,7 @@ Automated stale-run reconciliation remains planned.
   remain open requirements. AGT-04 provides initial evidence assessment.
 - FR-13 is partially implemented through recorded human research-report
   decisions and approved snapshot verification. Authenticated review
-  interfaces, script approval and publication approval remain pending.
+  interfaces and publication approval remain pending. Separate V3 script approval is implemented through APR-02.
 - FR-18 includes scriptwriter run status, provider response identifiers,
   token metadata, persistence verification and controlled failure evidence.
 
@@ -271,8 +271,8 @@ validation, approval and execution tracking requirements.
 #### Outstanding Requirements
 
 - Authenticated human factual approval interfaces; manual supplied-evidence V3 approval is recorded.
-- Explicit human script approval.
-- Database-enforced downstream approval eligibility.
+- AGT-05 enforcement of the implemented human script approval gate.
+- Remaining downstream production and publication approval gates.
 - Independent evidence verification.
 - Additional revision cycles beyond version 3.
 - Complete retry token accounting.
@@ -307,8 +307,27 @@ FR-18 includes human revision provenance and V3 execution metadata.
 | Human review tables application-read-only | Passed |
 | Publication authorization remains false | Passed |
 
-Independent verification, separate script approval, authenticated
-review interfaces and downstream authorization remain open requirements.
+Independent verification, authenticated review interfaces and downstream agent enforcement remain open requirements. APR-02 separately records and verifies V3 editorial approval.
 
 Clean all-version live regression and a new V3-specific controlled
 failure test remain outstanding.
+
+### Script Approval Requirements Status
+
+FR-13 includes separate human editorial approval linked to the exact
+script version and human fact-check review.
+
+| Acceptance criterion | Status |
+|---|---|
+| Pre-approval creative planning blocked | Passed |
+| Separate human editorial decision recorded | Passed |
+| Approved script snapshot verified | Passed |
+| Post-approval creative planning authorized | Passed |
+| Application approval objects read-only | Passed |
+| Automatic dispatch blocked | Passed |
+| Publication authorization blocked | Passed |
+
+APR-02 implements creative planning eligibility only.
+AGT-05 gate consumption, independent factual verification,
+actual audio timing verification and final publication approval
+remain outstanding.

@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–016 create
+the n8n internal database. Application migrations 001–017 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -340,9 +340,9 @@ supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
-linked assessment snapshots and versioned script drafts.
+linked assessment snapshots, versioned script drafts, human fact-check reviews and script approval records.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, SCR-04 and SYS-01 have been implemented and tested.
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. Remaining specialist agents, media production,
 authenticated review interfaces, remaining human approval gates,
@@ -512,7 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–016 in order, including revision and human review references and the required application-role permissions.
+1. Apply migrations 001–017 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -707,7 +707,7 @@ Execute AGT-04 manually and confirm:
 - Fact-check approval, downstream dispatch authorization and
   publication authorization remain false.
 
-Manual V3 supplied-evidence human approval is implemented. V4+ cycles, authenticated review interfaces and downstream script approval remain pending.
+Manual V3 supplied-evidence human approval is implemented. Separate script approval is implemented through APR-02. V4+ cycles, authenticated review interfaces and downstream agent-side enforcement remain pending.
 
 #### Troubleshooting
 
@@ -779,4 +779,57 @@ using the updated exports remains pending.
 
 Do not treat provider recommendations as human approval.
 Do not automatically reassess already approved scripts.
-Separate script approval and downstream authorization remain necessary.
+Separate script approval is implemented through APR-02. Downstream execution and publication authorization remain separate requirements.
+
+
+### APR-02 Script Approval Configuration
+
+Apply Migration 017 only if it has not already been applied.
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/017_create_script_approval.sql
+~~~
+
+Configure application permissions through the trusted database
+administrator account.
+
+~~~sql
+REVOKE ALL
+ON public.script_approval_decisions,
+   public.script_approval_candidates,
+   public.script_creative_approval_gate
+FROM youtube_app;
+
+GRANT SELECT
+ON public.script_approval_decisions,
+   public.script_approval_candidates,
+   public.script_creative_approval_gate
+TO youtube_app;
+~~~
+
+Confirm that SELECT is granted and INSERT, UPDATE and DELETE are
+denied for the application role.
+
+Import the APR-02 workflow from:
+
+workflows/approvals/APR-02-script-approval.json
+
+Configure the PostgreSQL credential and SYS-01 error workflow reference.
+
+Replace the portable profile, script and human fact-check review UUIDs.
+Set the corresponding script version number.
+
+Execute manually and verify:
+
+1. The candidate matches the recorded human fact-check approval.
+2. Creative planning remains blocked before editorial approval.
+3. Obtain an explicit human editorial decision.
+4. Persist the decision through an administrator transaction.
+5. Preserve exact script, review and report references.
+6. Execute APR-02 again and confirm the resulting approval gate.
+
+For approved scripts, creative_planning_authorized must be true.
+Automatic dispatch and publication authorization must remain false.
+
+The recorded V3 path passed pre-approval and post-approval tests.
+Keep the APR-02 workflow inactive for manual execution.

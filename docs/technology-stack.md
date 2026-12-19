@@ -200,7 +200,7 @@ These measurements describe one development execution.
 Production throughput, complete retry accounting and actual
 recorded audio duration remain unverified.
 
-The current implementation supports fresh V2/V3 assessment through AGT-04. V3 supplied-evidence human fact-check approval has been recorded separately. Independent source verification, separate script approval and downstream authorization remain outstanding.
+The current implementation supports fresh V2/V3 assessment through AGT-04. V3 supplied-evidence human fact-check approval has been recorded separately. APR-02 implements separate editorial approval and creative planning eligibility. Independent source verification and downstream agent execution remain outstanding.
 
 ## 7. Research and Trend Discovery
 
@@ -384,7 +384,7 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, SCR-04 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment and script revision.
 
@@ -417,3 +417,26 @@ Observed successful provider responses:
 These token totals exclude rejected responses and retries.
 Complete retry accounting, production throughput and recorded
 audio duration remain unverified.
+
+
+## Script Approval Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n manual workflow |
+| Approval storage | PostgreSQL |
+| Snapshot storage | JSONB |
+| Integrity validation | PostgreSQL trigger |
+| Candidate eligibility | PostgreSQL security-invoker views |
+| Gate validation | JavaScript |
+| Application permissions | SELECT-only |
+| Human decision persistence | Administrator transaction |
+| External API calls | None |
+| Approval scope | Creative planning only |
+
+Migration 017 introduces the script approval database objects.
+APR-02 requires no additional provider, API key or LLM token usage.
+
+Pre-approval and post-approval tests passed for the selected V3 script.
+Actual audio timing and independent source verification remain
+outside the tested implementation.

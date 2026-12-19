@@ -122,13 +122,16 @@ Current manually executed sequence:
         -> SCR-04 human-directed V3 revision
         -> AGT-04 manual V3 reassessment
         -> Recorded V3 supplied-evidence human fact-check approval
-        -> Planned separate script approval
+        -> APR-02 separate human editorial approval
+        -> Verify exact approved script and review snapshots
+        -> Creative planning eligibility confirmed
         -> Planned AGT-05 and AGT-06 execution
 
 The research and fact-check approval requirements are represented
 in the plan. AGT-03 enforces the recorded research approval gate.
-Automatic dispatch and downstream fact-check approval enforcement
-remain planned.
+APR-02 verifies recorded human fact-check and editorial approval
+before allowing creative planning eligibility.
+Automatic dispatch and specialist-agent execution remain planned.
 AGT-02 uses the selected supervisor plan and original research brief.
 Its structured report preserves original source evidence separately
 from generated interpretations and identifies gaps and recommendations.
@@ -371,7 +374,7 @@ Human approval is required at five important stages:
 
 1. Topic approval.
 2. Research-report approval before script generation.
-3. Human fact-check and script approval after evidence assessment.
+3. Separate human fact-check and editorial script approvals after evidence assessment.
 4. Final video approval.
 5. Publishing approval.
 
@@ -392,8 +395,22 @@ Separate human fact-check review records are implemented; V3 has a recorded supp
 Review decisions are recorded with an identifier, notes, timestamp
 and an immutable-in-workflow report snapshot. The application role
 can read review records but cannot create or modify them.
-An authenticated review interface and subsequent approval gates
-remain planned.
+APR-02 implements the separate editorial approval gate through
+Migration 017.
+
+The approval decision is linked to the exact script version,
+human fact-check review snapshot and reviewed report identifiers.
+
+The n8n application role can query approval candidates, decisions
+and the creative planning gate, but cannot write approval records.
+
+APR-02 performs no external API requests and creates no agent runs.
+
+An approved decision authorizes creative planning eligibility only.
+AGT-05 must enforce the gate before performing future creative work.
+
+Authenticated review interfaces and subsequent media and publication
+approval gates remain planned.
 
 An automated process must not publish a video merely because
 content generation has completed.
@@ -459,7 +476,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision and APR-02 script approval are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.
@@ -479,7 +496,12 @@ database and JavaScript processing stages.
 Human approval is stored separately from the AI report and draft.
 The application role has SELECT-only access to human review tables.
 
-Independent verification, authenticated review interfaces, separate
-script approval and automatic production authorization remain pending.
+V3 has a separate human editorial approval recorded through APR-02.
+
+Independent verification, authenticated review interfaces, approval
+supersession and automatic production authorization remain pending.
+
+The creative planning gate does not authorize automatic dispatch,
+media production or publication.
 
 V4 and later revision cycles are not implemented.
