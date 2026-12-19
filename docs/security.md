@@ -256,6 +256,88 @@ downstream authorization.
 Independent verification, authenticated reviewer identity, automated
 stale-run recovery and production security hardening remain pending.
 
+### SCR-04 Script Revision Security
+
+#### Research and Evidence Integrity
+
+- Validate the approved human research decision.
+- Compare approved report snapshots against stored research.
+- Preserve original scripts and curated evidence references.
+- Validate linked fact-check report snapshots.
+- Require completed assessments matching the selected script.
+- Treat model-generated assessments as unverified review signals.
+
+#### Model Input and Output Protection
+
+- Submit targeted segments and necessary curated evidence.
+- Treat embedded source instructions as untrusted data.
+- Restrict structured output to the expected JSON schema.
+- Restrict returned segment identifiers to revision targets.
+- Validate registered claims and supplied source references.
+- Reject unknown or duplicate segment identifiers.
+- Preserve unchanged segments through deterministic reconstruction.
+- Record normalization operations and pacing warnings.
+
+Prompt instructions and schema restrictions reduce certain
+output risks. Complete factual coverage and prompt-injection
+protection require additional controls.
+
+#### Database Protection
+
+- Use parameterized PostgreSQL queries.
+- Preserve original scripts through separate revision records.
+- Enforce unique version numbers per original script.
+- Compare persisted revision payloads with validated input.
+- Retain linked assessment snapshots for traceability.
+- Restrict completion updates to running records.
+- Keep publication authorization disabled.
+- Limit revision and linked-report application permissions
+  to SELECT and INSERT.
+
+#### Human Approval Protection
+
+Every revised script remains an unverified draft.
+
+| Control | Required state |
+|---|---|
+| review_status | pending_review |
+| fact_check_required | true |
+| human_review_required | true |
+| automated_fact_checking | false |
+| fact_check_approved | false |
+| downstream_dispatch_authorized | false |
+| publication_authorized | false |
+
+The revision workflow cannot grant human approval.
+Fresh factual assessment and separate human decisions
+remain necessary before production dispatch.
+
+#### Credential and Export Protection
+
+- Store Groq authentication in n8n credentials.
+- Keep raw API keys outside workflow parameters.
+- Replace local profile and script UUIDs with portable placeholders.
+- Exclude pinned data and workflow sharing metadata.
+- Scan exported workflows for known secret patterns.
+- Exclude temporary Groq and controlled failure test workflows.
+- Keep the controlled production webhook unpublished
+  outside authorized testing.
+
+#### Failure Handling and Residual Risks
+
+SYS-01 supports failure recording across ten application
+run tables using matching n8n execution identifiers and
+running-status restrictions.
+
+Controlled failure execution 219 verified error-log linkage
+without generating a revision for the failed execution.
+
+Remaining security and reliability work includes independent
+factual verification, authenticated approval interfaces,
+database-enforced downstream eligibility, execution-data
+retention controls, concurrent-run protection and automated
+recovery of stale manual executions.
+
 ## 13. Security Status
 
 Current project stage: Phase 3 - AI Agent Development. Production security hardening remains pending.

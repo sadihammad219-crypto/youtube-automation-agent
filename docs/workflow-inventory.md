@@ -78,7 +78,7 @@ A workflow must not be marked Tested without execution evidence.
 | SCR-01 | Script Generation | Generate structured video scripts | Planned |
 | SCR-02 | Script Validation | Validate script structure and required fields | Planned |
 | SCR-03 | Fact-checking | Review claims and record supporting sources | Planned |
-| SCR-04 | Script Revision | Apply approved editorial feedback | Planned |
+| SCR-04 | Script Revision | Revise draft scripts using linked fact-check findings | Implemented and Tested |
 
 ## 8. Media Workflows
 
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained fourteen workflows. Twelve repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, and AGT-01 through AGT-04. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained fifteen workflows. Thirteen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-04, and SCR-04. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -349,7 +349,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs`, `public.supervisor_agent_runs`, `public.research_agent_runs`, `public.scriptwriter_agent_runs` and `public.fact_check_agent_runs`.
+- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs`, `public.supervisor_agent_runs`, `public.research_agent_runs`, `public.scriptwriter_agent_runs`, `public.fact_check_agent_runs` and `public.script_revision_runs`.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Failure-Handling Tests
@@ -1210,7 +1210,7 @@ These recommendations do not constitute human fact-check approval.
 - Claim assessment and verdict reconciliation configuration checked.
 - Groq Bearer Auth credential reference verified.
 - SYS-01 error-handler reference verified.
-- All nine supported run-table updates present in SYS-01.
+- All nine run-table updates supported at the AGT-04 milestone were verified in SYS-01.
 - Profile and script UUID placeholders verified.
 - Known secret pattern scan passed.
 - Temporary test workflows unpublished and excluded.
@@ -1226,11 +1226,213 @@ These recommendations do not constitute human fact-check approval.
 - Deterministic verdict recounting does not establish factual correctness.
 - Semantic inconsistencies may remain in generated explanations.
 - The current recommendation requires additional research.
-- Script revision and explicit human fact-check approval remain pending.
+- SCR-04 provides draft revision. Revised-script reassessment and explicit human fact-check approval remain pending.
 - Downstream authorization flags must be enforced by future workflows.
 - Automatic specialist-agent dispatch remains unavailable.
 - Long-form assessment remains untested.
 - Automated stale-run recovery and execution-data retention remain pending.
+
+## SCR-04 | Script Revision
+
+**Status:** Implemented and Tested
+
+**Export:** `workflows/scripts/SCR-04-script-revision.json`
+
+**Trigger:** Manual
+
+**Error Workflow:** SYS-01 Central Error Handler
+
+**Provider:** Groq
+
+**Model:** `openai/gpt-oss-120b`
+
+**Prompt Version:** `script_revision_v1`
+
+### Purpose
+
+Create a new draft script version using linked fact-check
+findings while preserving the original script, research
+approval lineage, evidence references and review restrictions.
+
+### Nodes (Execution Order)
+
+1. Manual Trigger
+2. Set Script Revision Config
+3. Create Script Revision Run
+4. Load Script Revision Context
+5. Build Script Revision Request
+6. Request Revised Script
+7. Validate Revised Script
+8. Save Script Revision
+9. Update Script Revision Run Metadata
+10. Verify Script Revision Completion
+
+### Database
+
+- Migration: `014_create_script_revision.sql`
+- `public.script_revision_runs`
+- `public.script_revision_reports`
+- `public.script_revisions`
+
+Migration 014 also adds a nullable `script_revision_id`
+reference to `public.fact_check_agent_runs` for future
+revision-aware fact-checking.
+
+### Input Eligibility
+
+- Completed original scriptwriter run.
+- Approved human research review.
+- Matching research-report snapshot.
+- Original script awaiting review.
+- Completed fact-check reports matching the input snapshot.
+- Eligible revision or additional-research recommendations.
+- Original script version 1.
+- No existing version 2 for the same original script.
+
+### Revision Processing
+
+- Captures the original script snapshot.
+- Links eligible fact-check report snapshots.
+- Reconciles repeated claim assessments across reports.
+- Assigns finding identifiers to actionable statements.
+- Detects conflicting verdicts for identical statements.
+- Sends targeted segments and curated evidence to Groq.
+- Uses strict structured JSON output.
+- Restricts registered claim text to supplied evidence claims.
+- Preserves unchanged segments through deterministic merging.
+- Retains original segment order, timing and roles.
+- Rebuilds claim identifiers for the revised script.
+- Records finding coverage and segment-level changes.
+- Records Unicode normalization and pacing warnings.
+- Requires a fresh fact-check for revised claims.
+
+### Persistence and Integrity
+
+- Stores version 2 separately from the original script.
+- Preserves the original script and linked evidence.
+- Enforces unique script version numbers.
+- Checks saved payload and change-log equality.
+- Revalidates research approval and report snapshots.
+- Reconciles segment, claim, finding and report counts.
+- Checks provider response metadata and token totals.
+- Restricts completion updates to running records.
+- Requires successful final verification.
+
+### Verified Revision Execution
+
+| Property | Result |
+|---|---|
+| n8n execution ID | 205 |
+| Run status | completed |
+| Verification status | passed |
+| Input version | 1 |
+| Output version | 2 |
+| Content format | Shorts |
+| Linked fact-check reports | 2 |
+| Source references | 3 |
+| Claim assessments examined | 9 |
+| Distinct assessed statements | 6 |
+| Revision findings | 3 |
+| Findings covered | 3 |
+| Revised segments | SEG-02, SEG-04 |
+| Preserved segments | SEG-01, SEG-03 |
+| Saved segments | 4 |
+| Verified segments | 4 |
+| Saved claims | 3 |
+| Verified claims | 3 |
+| Change-log entries | 2 |
+| Narration words | 113 |
+| Estimated duration | 45 seconds |
+| Estimated words per minute | 151 |
+| Pacing warnings | 2 |
+| Normalization entries | 0 |
+| Prompt tokens | 1,914 |
+| Completion tokens | 620 |
+| Total tokens | 2,534 |
+| Review status | pending_review |
+| Publication authorized | false |
+
+The successful execution was verified during stepwise
+workflow development. Token metadata represents the successful
+provider response and excludes earlier rejected responses.
+
+### Validation and Recovery Evidence
+
+Initial model responses returned only the affected segments,
+while the initial validator expected every original segment.
+
+The revision design was updated to request targeted changes
+and reconstruct the complete script deterministically from
+the original snapshot.
+
+A subsequent validation rejected unsupported frequency
+wording. The request prompt and structured output schema
+were strengthened to restrict factual wording and require
+a purely advisory takeaway.
+
+The final response passed structural validation, source
+reference checks and finding coverage reconciliation.
+
+### Verified Controlled Failure
+
+| Property | Result |
+|---|---|
+| n8n execution ID | 219 |
+| Controlled test workflow | Failed as expected |
+| Central Error Handler | Successful |
+| Failed stage | Force Controlled Failure |
+| Database run status | failed |
+| Error log linkage | Verified |
+| Revision created during failure | No |
+| Existing completed revision | Preserved |
+
+SYS-01 now supports failure updates across ten application
+run tables, including `public.script_revision_runs`.
+
+### Export Verification
+
+- Ten connected SCR-04 nodes verified.
+- Three connected SYS-01 nodes verified.
+- Error workflow reference verified.
+- PostgreSQL completion guard configuration checked.
+- Groq Bearer Auth credential reference checked.
+- Channel profile UUID replaced with a portable placeholder.
+- Original script UUID replaced with a portable placeholder.
+- Secret pattern scan passed.
+- JSON readback verification passed.
+- Controlled error test unpublished.
+- Temporary test workflows excluded from repository exports.
+
+### Review and Publication Restrictions
+
+The revised script remains an unverified draft.
+
+- `fact_check_required`: true
+- `automated_fact_checking`: false
+- `human_review_required`: true
+- `fact_check_approved`: false
+- `downstream_dispatch_authorized`: false
+- `publication_authorized`: false
+
+Structural verification does not establish factual accuracy
+or grant editorial approval.
+
+### Known Limitations
+
+- Current implementation supports V1-to-V2 Shorts revision.
+- Additional revision cycles remain pending.
+- Revised-script reassessment through AGT-04 remains pending.
+- Independent source verification remains pending.
+- Explicit human fact-check and script approval remain pending.
+- The preserved hook has an estimated pace of 105 WPM.
+- The preserved illustrative example has an estimated pace
+  of 215 WPM.
+- An additional explanatory sentence in SEG-02 requires
+  renewed factual assessment.
+- Actual narration duration requires audio production testing.
+- Automatic downstream dispatch remains disabled.
+- Production retry accounting and concurrency hardening
+  remain pending.
 
 ## Phase 3 Implementation Status
 
@@ -1239,7 +1441,8 @@ AGT-02 Research Agent is implemented and tested for manual research analysis.
 AGT-03 Scriptwriter Agent is implemented and tested with a human research approval gate.
 AGT-04 Fact-checking Agent is implemented and tested for supplied-evidence assessment.
 AGT-05 through AGT-07 and automatic orchestration remain planned.
-Independent source verification, script revision and human fact-check approval remain pending.
+SCR-04 Script Revision is implemented and tested for targeted V1-to-V2 draft revision.
+Independent source verification, revised-script reassessment and human fact-check approval remain pending.
 Phase 2 API data retention and production compliance work remain pending.
 
 ## Application Database Migrations
@@ -1259,3 +1462,4 @@ Phase 2 API data retention and production compliance work remain pending.
 | `011_create_research_agent.sql` | Research agent runs and structured research reports |
 | `012_create_scriptwriter_agent.sql` | Human research reviews, scriptwriter runs and draft scripts |
 | `013_create_fact_check_agent.sql` | Fact-check runs, script snapshots and evidence assessment reports |
+| `014_create_script_revision.sql` | Revision runs, linked fact-check snapshots, versioned scripts and revision references |

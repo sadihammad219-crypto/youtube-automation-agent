@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–013 create
+the n8n internal database. Application migrations 001–014 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -339,10 +339,11 @@ ranked score snapshots, research sources, brief runs, structured briefs,
 supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
-agent runs and evidence assessment reports.
+agent runs, evidence assessment reports, revision runs,
+linked assessment snapshots and versioned script drafts.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04 and SYS-01 have been implemented and tested.
-RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03 and AGT-04 successful and controlled failure paths
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, SCR-04 and SYS-01 have been implemented and tested.
+RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. Remaining specialist agents, media production,
 authenticated review interfaces, remaining human approval gates,
 publishing and analytics remain under development.
@@ -396,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting and AGT-04 supplied-evidence assessment are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -547,7 +548,7 @@ authorize publication or subsequent production stages.
   recovering an added terminal period.
 - Investigate inconsistent model verdicts through human review.
 - Do not interpret successful structural validation as factual approval.
-- Confirm that all nine run-table updates are present in SYS-01.
+- Confirm that all ten run-table updates are present in SYS-01 after migration 014.
 - Inspect the exact execution and persisted report before manually
   recovering a stale run.
 - Keep temporary controlled-error workflows unpublished after testing.
@@ -562,3 +563,115 @@ authorize publication or subsequent production stages.
 All recommendations require human oversight.
 Independent source retrieval and downstream approval enforcement
 remain pending.
+
+### SCR-04 Script Revision Configuration
+
+#### Database Prerequisites
+
+Apply application migrations 001 through 014 in order.
+
+Migration file:
+
+`database/migrations/014_create_script_revision.sql`
+
+For an existing installation with migrations 001 through 013
+already applied, execute migration 014 from the repository root.
+
+```bash
+docker compose exec -T postgres sh -c \
+'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' \
+< database/migrations/014_create_script_revision.sql
+```
+
+Grant the application role the required permissions.
+
+```sql
+GRANT SELECT, INSERT, UPDATE
+ON public.script_revision_runs
+TO youtube_app;
+
+GRANT SELECT, INSERT
+ON public.script_revision_reports
+TO youtube_app;
+
+GRANT SELECT, INSERT
+ON public.script_revisions
+TO youtube_app;
+```
+
+Confirm that the application role retains the required
+read permissions on upstream research, scriptwriter
+and fact-check tables.
+
+#### Workflow Import
+
+1. Apply migration 014 and required permissions.
+2. Import the updated SYS-01 Central Error Handler.
+3. Import `workflows/scripts/SCR-04-script-revision.json`.
+4. Reconnect the PostgreSQL application credential.
+5. Reconnect the Groq Bearer Auth credential.
+6. Select SYS-01 as the error workflow.
+7. Configure local channel profile and original script UUIDs.
+8. Keep the Controlled Error Test workflow unpublished.
+
+Apply migration 014 before activating the updated SYS-01
+because its shared SQL references the revision run table.
+
+#### Configuration Values
+
+| Parameter | Required value |
+|---|---|
+| channel_profile_id | Existing channel profile UUID |
+| scriptwriter_script_id | Eligible original script UUID |
+| input_version | 1 |
+| provider | groq |
+| model_id | openai/gpt-oss-120b |
+| prompt_version | script_revision_v1 |
+
+Replace the portable placeholders locally.
+
+- `REPLACE_WITH_CHANNEL_PROFILE_UUID`
+- `REPLACE_WITH_SCRIPTWRITER_SCRIPT_UUID`
+
+Keep environment-specific UUIDs out of repository exports.
+
+#### Execution Prerequisites
+
+- Completed AGT-03 scriptwriter run.
+- Explicitly approved human research report.
+- Matching approved research snapshot.
+- Original Shorts draft awaiting review.
+- Completed AGT-04 reports matching the original script.
+- Eligible revision or additional-research findings.
+- No existing version 2 for the selected original script.
+- No unfinished revision run for the same input version.
+
+#### Expected Successful Result
+
+- Revision run status is completed.
+- Verification status is passed.
+- Separate version 2 record exists.
+- Original version 1 remains unchanged.
+- Finding coverage is reconciled.
+- Revised claims require fresh fact-checking.
+- Review status remains pending_review.
+- Downstream dispatch and publication remain unauthorized.
+
+#### Troubleshooting
+
+- An empty run-creation result may indicate an ineligible
+  script, an existing revision or an unfinished run.
+- Confirm that the approved research snapshot still matches.
+- Confirm that linked fact-check reports match the original script.
+- Verify that every required revision segment is returned.
+- Inspect registered claim text and source references.
+- Review rejected frequency wording and unsupported claims.
+- Inspect pacing warnings independently of structural success.
+- Check Always Output Data on all four Postgres nodes.
+- Confirm the revision failure update in SYS-01.
+
+Use another eligible original script for an independent
+end-to-end execution. Preserve existing revision history.
+
+For failed manual executions, inspect the n8n execution,
+database run and saved revision records before recovery.

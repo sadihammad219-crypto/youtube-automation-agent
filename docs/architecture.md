@@ -55,9 +55,14 @@ flowchart TD
     RR -->|Approved| SC["Scriptwriter Agent"]
     RR -->|Revision| RA
     SC --> FC["AGT-04 Evidence Assessment"]
-    FC --> A{"Script Approval"}
+    FC --> D{"Revision Required?"}
+    D -->|Yes| SR["SCR-04 Script Revision"]
+    SR -.->|Planned reassessment| FC
+    D -->|No| FA{"Human Fact-check Approval"}
+    FA -->|Approved| A{"Script Approval"}
+    FA -->|Revision| SR
     A -->|Approved| M["Media Production"]
-    A -->|Revision| SC
+    A -->|Revision| SR
     M --> V["Video Rendering Worker"]
     V --> Q["Quality Assurance"]
     Q --> B{"Final Approval"}
@@ -89,6 +94,7 @@ AGT-01 is implemented and tested for draft task planning. AGT-02 is
 implemented and tested for manual research analysis. AGT-03 is
 implemented and tested for approved-research draft script generation.
 AGT-04 is implemented and tested for supplied-evidence assessment.
+SCR-04 Script Revision is implemented and tested for targeted V1-to-V2 Shorts revision.
 
 The current implementation uses Groq and the GPT-OSS 120B model
 through an n8n HTTP Request node with strict JSON Schema output.
@@ -110,7 +116,10 @@ Current manually executed sequence:
         -> Validate claim coverage and evidence references
         -> Recalculate verdict counts and recommendation
         -> Persist unverified assessment report
-        -> Planned revision and human fact-check approval
+        -> SCR-04 manual targeted script revision
+        -> Validate and persist version 2 draft
+        -> Planned revised-script reassessment
+        -> Planned human fact-check and script approval
         -> Planned AGT-05 and AGT-06 execution
 
 The research and fact-check approval requirements are represented
@@ -190,6 +199,72 @@ Responsibilities include:
 - Retrieve available channel and video analytics.
 
 
+### Script Revision Workflow (SCR-04)
+
+SCR-04 accepts an eligible original script and its linked
+fact-check assessment reports. The current implementation
+supports manual revision of version 1 Shorts scripts into
+version 2 drafts.
+
+#### Input and Evidence Integrity
+
+- Validates the approved research-report snapshot.
+- Checks original script and channel-profile lineage.
+- Captures the original script and linked assessment snapshots.
+- Requires completed fact-check runs matching the input script.
+- Preserves original curated evidence and source limitations.
+- Reconciles findings across multiple assessment reports.
+
+#### Targeted Revision
+
+The workflow identifies segments requiring editorial changes
+and sends the selected segments, evidence and findings to Groq
+using strict structured JSON output.
+
+The model receives instructions to preserve factual uncertainty,
+avoid unsupported frequency wording, remove unsupported causal
+explanations and register factual statements against supplied
+source evidence.
+
+The application reconstructs the complete script using the
+original snapshot for unchanged segments. Original segment order,
+duration and timing boundaries are retained.
+
+#### Validation and Persistence
+
+- Validates segment identifiers and revision coverage.
+- Rejects unauthorized changes to preserved segments.
+- Checks claim text and source-reference membership.
+- Records permitted Unicode normalization events.
+- Rebuilds claim identifiers with pending fact-check status.
+- Calculates narration word counts and estimated speaking pace.
+- Records pacing warnings for editorial review.
+- Validates change-log coverage against revision findings.
+- Stores a separate revision without replacing the original script.
+- Reconciles persisted JSON payloads and completion metadata.
+
+#### Revision Lifecycle
+
+The initial implementation supports V1-to-V2 revision.
+
+The database enforces unique version numbers per original
+script and preserves linked assessment snapshots.
+
+A completed revision remains an unverified draft requiring
+fresh factual assessment and human review.
+
+The workflow cannot approve its own revisions, dispatch
+downstream production agents or authorize publication.
+
+#### Failure Handling
+
+SYS-01 Central Error Handler records workflow failures and
+updates matching running revision records using the n8n
+execution identifier.
+
+A controlled failure verified error-log linkage, failed-stage
+recording and preservation of the existing completed revision.
+
 ## 6. Database Architecture
 
 The project uses a separate logical application database:
@@ -233,8 +308,16 @@ Implemented application tables:
 - `public.fact_check_agent_runs` — fact-check lifecycle, script snapshots and provider metadata.
 - `public.fact_check_agent_reports` — structured assessments, verdict counts, recommendations and review status.
 
-Migrations 001–013 define the currently implemented application schema.
-Additional entities for independent verification, script revisions, storyboards, media,
+- `public.script_revision_runs` — revision lifecycle, original script snapshots and provider metadata.
+- `public.script_revision_reports` — linked fact-check reports and preserved assessment snapshots.
+- `public.script_revisions` — versioned script payloads, change history and review restrictions.
+
+Migration 014 also introduces an optional revision reference
+on `public.fact_check_agent_runs` for future revision-aware
+assessment.
+
+Migrations 001–014 define the currently implemented application schema.
+Additional entities for independent verification, storyboards, media,
 downstream approvals, publishing and analytics remain planned.
 
 The application role `youtube_app` uses explicitly granted table and
@@ -272,6 +355,15 @@ AGT-04 produces evidence assessment reports with pending review
 status. It cannot authorize downstream execution or publication.
 A completed assessment requires a separate human approval decision
 before subsequent production stages.
+
+SCR-04 may produce a revised draft from eligible assessment
+findings. Revision completion does not grant factual approval.
+
+Every revised script requires fresh assessment and explicit
+human approval before downstream production can proceed.
+
+Revision-aware AGT-04 execution and human fact-check approval
+remain pending implementation.
 Review decisions are recorded with an identifier, notes, timestamp
 and an immutable-in-workflow report snapshot. The application role
 can read review records but cannot create or modify them.
@@ -313,7 +405,11 @@ The following components are planned but not yet implemented:
 - Automated external source discovery and candidate generation.
 - Automated recovery of stale manual workflow runs.
 - Specialist agents AGT-05 through AGT-07, automatic task dispatch and remaining approval enforcement.
-- Independent external source verification, script revision and human fact-check approval workflows.
+- Independent external source verification and human fact-check approval workflows.
+- Revision-aware AGT-04 reassessment.
+- Additional script revision cycles beyond V1-to-V2.
+- Audio-based narration timing verification.
+- Revision concurrency hardening and complete retry accounting.
 - Image and voice generation integrations.
 - Video rendering worker and media storage.
 - Authenticated human review interfaces and downstream approval workflows.
@@ -339,7 +435,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation and AGT-04 supplied-evidence assessment are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.

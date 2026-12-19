@@ -102,6 +102,8 @@ AGT-01 successful runs recorded 1768 and 1695 total tokens respectively.
 AGT-02 successful runs recorded 2120 and 2176 total tokens.
 AGT-03 successful runs recorded 2684 and 2490 total tokens.
 AGT-04 successful runs recorded 3120 and 2910 total tokens.
+SCR-04 recorded 2534 tokens for its successfully validated revision response.
+Earlier rejected responses are excluded from this figure.
 
 AGT-02 uses strict JSON Schema for research summaries, source assessments,
 research gaps and editorial recommendations. Local validation rejects
@@ -136,6 +138,59 @@ Provider references:
 The n8n onboarding model connection is separate from the
 AI credentials used by project workflows.
 
+
+### SCR-04 Script Revision
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n |
+| Provider | Groq |
+| Model | openai/gpt-oss-120b |
+| Prompt version | script_revision_v1 |
+| Response format | Strict JSON Schema |
+| Validation | JavaScript Code nodes |
+| Persistence | PostgreSQL JSONB |
+| Revision strategy | Targeted segment revision |
+| Reconstruction | Deterministic segment merge |
+| Version support | V1-to-V2 Shorts drafts |
+| Failure handling | SYS-01 Central Error Handler |
+
+#### Revision Processing
+
+- Reconcile findings across linked assessment reports.
+- Validate research approval and source evidence snapshots.
+- Restrict revision requests to affected segments.
+- Preserve unchanged segments through application logic.
+- Validate registered claim text and source references.
+- Record normalization events and pacing warnings.
+- Preserve revision history through separate version records.
+- Verify saved payloads and completion metadata.
+
+#### Observed Development Execution
+
+| Metric | Result |
+|---|---|
+| n8n execution ID | 205 |
+| Prompt tokens | 1914 |
+| Completion tokens | 620 |
+| Successful response tokens | 2534 |
+| Original segments | 4 |
+| Revised segments | 2 |
+| Preserved segments | 2 |
+| Linked assessment reports | 2 |
+| Covered findings | 3 |
+| Registered claims | 3 |
+| Estimated narration duration | 45 seconds |
+| Estimated speaking rate | 151 WPM |
+| Pacing warnings | 2 |
+| Normalization entries | 0 |
+
+These measurements describe one development execution.
+Production throughput, complete retry accounting and actual
+recorded audio duration remain unverified.
+
+The current implementation requires fresh factual assessment
+and human review before downstream production.
 
 ## 7. Research and Trend Discovery
 
@@ -319,9 +374,9 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, SCR-04 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
-keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution and evidence assessment.
+keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment and script revision.
 
 Automated source discovery, AGT-05 through AGT-07, automatic task dispatch,
 stale-run recovery, media generation,

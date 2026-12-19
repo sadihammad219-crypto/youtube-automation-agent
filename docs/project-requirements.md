@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting and AGT-04 supplied-evidence assessment are implemented and tested.
+Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -216,3 +216,54 @@ and three deterministic recommendations.
 Executions 191 and 202 produced different additional claim counts
 for the same input script. Complete factual claim detection and
 independent source verification remain unresolved quality requirements.
+
+### SCR-04 Script Revision Implementation Status
+
+SCR-04 extends existing script generation, factual assessment,
+validation, approval and execution tracking requirements.
+
+#### Implemented Requirements
+
+- FR-06 supports separate revised drafts derived from eligible
+  original scripts and linked assessment findings.
+- FR-07 includes assessment finding reconciliation and
+  preservation of original source references.
+- FR-12 includes structural validation, timing preservation,
+  claim registration, change-log coverage and persistence checks.
+- FR-13 preserves human review requirements and prevents automatic
+  factual approval, production dispatch and publication.
+- FR-18 includes revision run tracking, linked report snapshots,
+  response metadata, successful token usage and failure logging.
+
+#### Verified Acceptance Evidence
+
+| Acceptance criterion | Status |
+|---|---|
+| Original script preserved | Passed |
+| Separate version 2 persisted | Passed |
+| Linked assessment snapshots retained | Passed |
+| Targeted segment reconstruction | Passed |
+| Three findings covered | Passed |
+| Four segments reconciled | Passed |
+| Three registered claims reconciled | Passed |
+| Research approval state checked | Passed |
+| Review restrictions preserved | Passed |
+| Controlled failure recorded | Passed |
+| Failed run created no revision | Passed |
+
+#### Outstanding Requirements
+
+- Revised-script reassessment through AGT-04.
+- Explicit human factual approval.
+- Explicit human script approval.
+- Database-enforced downstream approval eligibility.
+- Independent evidence verification.
+- Additional revision cycles beyond version 2.
+- Complete retry token accounting.
+- Concurrent revision-run protection.
+- Narration timing verification using generated audio.
+- Independent end-to-end execution on another eligible script.
+
+Structural validation is limited to the implemented checks.
+Factual accuracy, editorial quality and publication readiness
+require additional assessment and human review.

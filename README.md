@@ -99,11 +99,12 @@ Implemented and verified:
 - `AGT-02 | Research Agent`, including source-linked research analysis, research gaps, editorial recommendations and verified report persistence.
 - `AGT-03 | Scriptwriter Agent`, including recorded human research approval, structured scripts, timed segments, source-linked claims and verified draft persistence.
 - `AGT-04 | Fact-checking Agent`, including supplied-evidence assessment, unregistered claim detection, verdict reconciliation and verified report persistence.
+- `SCR-04 | Script Revision`, including targeted segment revision, deterministic reconstruction, versioned draft persistence and fact-check finding traceability.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
-- Shared workflow error logging and failed research run tracking.
-- Database migrations 001–013.
-- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, and AGT-01 through AGT-04.
+- Shared workflow error logging and failure tracking across ten application run tables.
+- Database migrations 001–014.
+- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-04, and SCR-04.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -117,11 +118,15 @@ AGT-04 assesses complete script narration, on-screen text and registered claims 
 
 AGT-04 reports remain unverified AI assessments requiring human review. Repeated executions demonstrated variability in additional claim detection. Independent external source verification, fact-check approval and downstream dispatch authorization remain pending.
 
+SCR-04 creates a separate version 2 Shorts draft from the original script and linked AGT-04 assessment reports. It reconciles findings across reports, requests targeted revisions through Groq and reconstructs the complete script while preserving unchanged segments, original timing and source evidence.
+
+The revision workflow records change history, finding coverage, claim references, normalization events and estimated narration pacing. Revised scripts remain unverified drafts requiring fresh factual assessment and human review. Downstream dispatch and publication remain unauthorized.
+
 Not yet implemented:
 - Automated external source discovery and candidate generation.
 - Specialist agents AGT-05 through AGT-07 and automatic task dispatch.
 - Automated stale-run recovery.
-- Independent external source verification, script revision and human fact-check approval.
+- Independent external source verification, revised-script reassessment, additional revision cycles and human fact-check approval.
 - Media generation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.
