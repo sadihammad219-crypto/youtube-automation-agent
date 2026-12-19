@@ -316,16 +316,15 @@ Every revised script remains an unverified draft.
 | publication_authorized | false |
 
 The revision workflow cannot grant human approval.
-AGT-04 provides fresh V2 supplied-evidence assessment, but
+AGT-04 provides fresh V2/V3 supplied-evidence assessment, but
 its model-generated verdicts do not grant human approval.
-Separate human decisions and downstream eligibility controls
-remain necessary before production dispatch.
+Separate human decisions are recorded in administrator-written review tables. Downstream eligibility controls and script approval remain necessary before production dispatch.
 
 #### Credential and Export Protection
 
 - Store Groq authentication in n8n credentials.
 - Keep raw API keys outside workflow parameters.
-- Replace local profile and script UUIDs with portable placeholders.
+- Replace local profile, original script, parent revision and human review UUIDs with portable placeholders.
 - Exclude pinned data and workflow sharing metadata.
 - Scan exported workflows for known secret patterns.
 - Exclude temporary Groq and controlled failure test workflows.
@@ -358,3 +357,24 @@ Current project stage: Phase 3 - AI Agent Development. Production security harde
 
 Local secret handling and network restrictions are configured.
 Production security hardening has not yet been completed.
+
+### Human Fact-Check Review Security
+
+- Preserve human decisions separately from AI reports.
+- Preserve exact reviewed script and report snapshots.
+- Validate linkage through deferred PostgreSQL constraint triggers.
+- Enforce one human review per original script version.
+- Reject new reviews of superseded versions.
+- Require a matching human revision-required decision for V2-to-V3.
+- Grant SELECT-only access to the application role on review tables.
+- Deny application-role INSERT, UPDATE and DELETE on review tables.
+- Keep administrator credentials separate from application credentials.
+- Replace parent revision and human review UUIDs with export placeholders.
+- Preserve source limitations and publication restrictions.
+
+Database verification confirmed the intended application permissions
+and exact V2/V3 snapshot integrity.
+
+V3 human approval covers supplied-evidence fact-check review only.
+Authenticated reviewers, separate script approval, automated retention,
+production hardening and post-approval reassessment controls remain pending.

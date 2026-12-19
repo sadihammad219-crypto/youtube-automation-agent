@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-19
+**Last Updated:** 2026-12-20
 
 ## 1. Technology Selection Principles
 
@@ -118,7 +118,7 @@ segment timing, claim-text matching and source references.
 These checks do not establish factual accuracy or measured audio duration.
 
 AGT-04 uses Groq structured output for revision-aware
-supplied-evidence assessment of V1 and V2 scripts.
+supplied-evidence assessment of V1, V2 and V3 scripts.
 
 The same workflow supports explicit original-script selection
 or a matching revision UUID. PostgreSQL validates the text
@@ -126,9 +126,7 @@ selector before UUID conversion and stores the selected JSONB
 script snapshot. JavaScript and PostgreSQL verify version identity
 and report linkage throughout the assessment lifecycle.
 
-Migration 014 supplies the revision foreign-key reference.
-No additional provider, database migration or paid service
-is required for this integration.
+Migration 014 supplies the revision foreign-key reference. Migrations 015 and 016 add separate human review records and parent-review linkage. No additional provider or paid service is required for this integration.
 JavaScript validates claim references, registered claim coverage,
 segment coverage and exact claim-text membership.
 PostgreSQL preserves input snapshots, recalculates verdict counts
@@ -165,7 +163,7 @@ AI credentials used by project workflows.
 | Persistence | PostgreSQL JSONB |
 | Revision strategy | Targeted segment revision |
 | Reconstruction | Deterministic segment merge |
-| Version support | V1-to-V2 Shorts drafts |
+| Version support | V1-to-V2 and human-directed V2-to-V3 Shorts drafts |
 | Failure handling | SYS-01 Central Error Handler |
 
 #### Revision Processing
@@ -202,9 +200,7 @@ These measurements describe one development execution.
 Production throughput, complete retry accounting and actual
 recorded audio duration remain unverified.
 
-The current implementation supports fresh V2 assessment through
-AGT-04. Independent verification and explicit human approval
-remain required before downstream production.
+The current implementation supports fresh V2/V3 assessment through AGT-04. V3 supplied-evidence human fact-check approval has been recorded separately. Independent source verification, separate script approval and downstream authorization remain outstanding.
 
 ## 7. Research and Trend Discovery
 
@@ -395,3 +391,29 @@ keyword, trend, competitor research, topic scoring, research briefs, supervisor 
 Automated source discovery, AGT-05 through AGT-07, automatic task dispatch,
 stale-run recovery, media generation,
 rendering, publishing and analytics remain planned implementation work.
+
+## Human Review and V3 Integration Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n |
+| LLM provider | Groq |
+| Model | openai/gpt-oss-120b |
+| Structured output | Strict JSON Schema |
+| Validation | JavaScript |
+| Persistence | PostgreSQL JSONB |
+| Human review | Administrator-recorded decisions |
+| Review integrity | Deferred constraint triggers |
+| Access control | SELECT-only application permissions |
+| Version support | V1, V2 and V3 |
+
+Observed successful provider responses:
+
+| Workflow | Execution | Prompt tokens | Completion tokens | Total |
+|---|---|---|---|---|
+| SCR-04 V3 revision | 253 | 2001 | 648 | 2649 |
+| AGT-04 V3 reassessment | 264 | 1905 | 1171 | 3076 |
+
+These token totals exclude rejected responses and retries.
+Complete retry accounting, production throughput and recorded
+audio duration remain unverified.

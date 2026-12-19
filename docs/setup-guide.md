@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-19
+**Last Updated:** 2026-12-20
 
 ## 1. Overview
 
@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–014 create
+the n8n internal database. Application migrations 001–016 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -512,8 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–014 in order, including the revision
-   reference and application-role permissions described below.
+1. Apply migrations 001–016 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -530,7 +529,7 @@ and human script review. A completed run is not publication approval.
 
    For `script_revision_id`, use the exact string `original`
    to assess version 1, or an eligible revision UUID to assess
-   version 2. Keep the configuration field type as String.
+   version 2 or 3. Keep the configuration field type as String.
 9. Set provider to groq and model_id to openai/gpt-oss-120b.
 10. Set prompt_version to fact_check_agent_v1.
 11. Select the updated SYS-01 workflow as Error Workflow.
@@ -552,7 +551,8 @@ Expected version metadata:
 | Input | Version | Revision reference |
 |---|---|---|
 | original | 1 | null |
-| Matching revision UUID | 2 | Selected UUID |
+| Matching V2 revision UUID | 2 | Selected UUID |
+| Matching V3 revision UUID | 3 | Selected UUID |
 
 Completion verification must confirm matching script snapshots,
 report version linkage and preserved review restrictions.
@@ -598,7 +598,7 @@ remain pending.
 
 #### Database Prerequisites
 
-Apply application migrations 001 through 014 in order.
+Apply application migrations 001 through 016 in order.
 
 Migration file:
 
@@ -635,7 +635,7 @@ and fact-check tables.
 
 #### Workflow Import
 
-1. Apply migration 014 and required permissions.
+1. Apply migrations 014 through 016 and required permissions.
 2. Import the updated SYS-01 Central Error Handler.
 3. Import `workflows/scripts/SCR-04-script-revision.json`.
 4. Reconnect the PostgreSQL application credential.
@@ -653,7 +653,9 @@ because its shared SQL references the revision run table.
 |---|---|
 | channel_profile_id | Existing channel profile UUID |
 | scriptwriter_script_id | Eligible original script UUID |
-| input_version | 1 |
+| input_version | 2 for human-directed V2-to-V3 revision |
+| input_script_revision_id | Eligible V2 revision UUID |
+| human_review_id | Recorded V2 revision-required human review UUID |
 | provider | groq |
 | model_id | openai/gpt-oss-120b |
 | prompt_version | script_revision_v1 |
@@ -662,6 +664,8 @@ Replace the portable placeholders locally.
 
 - `REPLACE_WITH_CHANNEL_PROFILE_UUID`
 - `REPLACE_WITH_SCRIPTWRITER_SCRIPT_UUID`
+- `REPLACE_WITH_INPUT_SCRIPT_REVISION_UUID`
+- `REPLACE_WITH_HUMAN_REVIEW_UUID`
 
 Keep environment-specific UUIDs out of repository exports.
 
@@ -673,14 +677,15 @@ Keep environment-specific UUIDs out of repository exports.
 - Original Shorts draft awaiting review.
 - Completed AGT-04 reports matching the original script.
 - Eligible revision or additional-research findings.
-- No existing version 2 for the selected original script.
+- For V1-to-V2, no existing V2 for the selected original script.
+- For V2-to-V3, an exact V2 snapshot and matching human revision-required decision, with no existing V3.
 - No unfinished revision run for the same input version.
 
 #### Expected Successful Result
 
 - Revision run status is completed.
 - Verification status is passed.
-- Separate version 2 record exists.
+- Separate V2 or V3 record exists.
 - Original version 1 remains unchanged.
 - Finding coverage is reconciled.
 - Revised claims require fresh fact-checking.
@@ -694,7 +699,7 @@ script UUID and the newly saved revision UUID.
 
 Execute AGT-04 manually and confirm:
 
-- script_version_number is 2.
+- script_version_number is 2 or 3, matching the selected revision.
 - script_input_type is revised.
 - The revision reference matches the selected revision.
 - Verification status is passed.
@@ -702,8 +707,7 @@ Execute AGT-04 manually and confirm:
 - Fact-check approval, downstream dispatch authorization and
   publication authorization remain false.
 
-Additional revision cycles and human approval workflows
-remain pending implementation.
+Manual V3 supplied-evidence human approval is implemented. V4+ cycles, authenticated review interfaces and downstream script approval remain pending.
 
 #### Troubleshooting
 
@@ -723,3 +727,56 @@ end-to-end execution. Preserve existing revision history.
 
 For failed manual executions, inspect the n8n execution,
 database run and saved revision records before recovery.
+
+### Human Fact-Check Review Database Configuration
+
+Apply the remaining unapplied migrations in order using the trusted
+database administrator account.
+
+- database/migrations/015_create_script_fact_check_reviews.sql
+- database/migrations/016_add_human_review_revision_linkage.sql
+
+Do not reapply already applied migrations.
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/015_create_script_fact_check_reviews.sql
+~~~
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/016_add_human_review_revision_linkage.sql
+~~~
+
+Configure the application role using the administrator account.
+
+~~~sql
+REVOKE ALL
+ON public.script_fact_check_reviews,
+   public.script_fact_check_review_reports
+FROM youtube_app;
+
+GRANT SELECT
+ON public.script_fact_check_reviews,
+   public.script_fact_check_review_reports
+TO youtube_app;
+~~~
+
+Confirm SELECT is permitted and INSERT, UPDATE and DELETE are denied.
+
+#### Tested V2-to-V3 Workflow
+
+1. Select completed V2 and matching fact-check reports.
+2. Record the human revision-required decision and required changes.
+3. Configure SCR-04 with input_version 2, V2 UUID and human review UUID.
+4. Execute SCR-04 and verify the separate V3 snapshot.
+5. Configure AGT-04 with the original script and V3 revision UUID.
+6. Execute AGT-04 and verify report persistence and lineage.
+7. Obtain an explicit human fact-check decision.
+8. Record the decision and report snapshot using an administrator transaction.
+9. Verify snapshot integrity and SELECT-only application permissions.
+
+V1-to-V2 was tested before the V3 integration. A clean live regression
+using the updated exports remains pending.
+
+Do not treat provider recommendations as human approval.
+Do not automatically reassess already approved scripts.
+Separate script approval and downstream authorization remain necessary.

@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Status:** Phase 3 — AI agent development
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 ## 1. Project Overview
 
@@ -206,15 +206,14 @@ or publication-approved content asset.
 - FR-12 includes structural report checks, verdict count reconciliation,
   segment coverage checks and deterministic recommendation calculation.
 - FR-13 preserves pending human review and blocks automatic publication
-  authorization. Explicit fact-check approval enforcement remains pending.
+  authorization. V3 human fact-check approval is recorded separately; downstream enforcement remains pending.
 - FR-18 includes assessment run tracking, input snapshots, provider
   response identifiers, token usage and controlled failure evidence.
 
 The tested implementation supports five evidence verdict categories
 and three deterministic recommendations.
 
-AGT-04 supports reassessment of separately stored V2 scripts while
-maintaining backward compatibility with original V1 drafts.
+AGT-04 supports V1, V2 and V3 assessment. Live V1/V2 evidence predates V3 integration; V3 stepwise completion was verified.
 
 | Revision-aware acceptance criterion | Status |
 |---|---|
@@ -271,11 +270,11 @@ validation, approval and execution tracking requirements.
 
 #### Outstanding Requirements
 
-- Explicit human factual approval.
+- Authenticated human factual approval interfaces; manual supplied-evidence V3 approval is recorded.
 - Explicit human script approval.
 - Database-enforced downstream approval eligibility.
 - Independent evidence verification.
-- Additional revision cycles beyond version 2.
+- Additional revision cycles beyond version 3.
 - Complete retry token accounting.
 - Concurrent revision-run protection.
 - Narration timing verification using generated audio.
@@ -284,3 +283,32 @@ validation, approval and execution tracking requirements.
 Structural validation is limited to the implemented checks.
 Factual accuracy, editorial quality and publication readiness
 require additional assessment and human review.
+
+### Human Fact-Check Review and V3 Acceptance Evidence
+
+FR-13 now includes administrator-recorded version-specific human
+fact-check decisions and exact script/report snapshots.
+
+FR-07 and FR-12 include human finding resolution, parent revision
+integrity and preservation of original AI assessments.
+
+FR-18 includes human revision provenance and V3 execution metadata.
+
+| Acceptance criterion | Status |
+|---|---|
+| Recorded V2 revision-required decision | Passed |
+| V2 script and report snapshot integrity | Passed |
+| Human-directed V3 revision | Passed |
+| Four V3 segments verified | Passed |
+| Three registered claims verified | Passed |
+| V3 fact-check reassessment | Passed |
+| Separate V3 human approval | Passed |
+| Historical AI findings preserved | Passed |
+| Human review tables application-read-only | Passed |
+| Publication authorization remains false | Passed |
+
+Independent verification, separate script approval, authenticated
+review interfaces and downstream authorization remain open requirements.
+
+Clean all-version live regression and a new V3-specific controlled
+failure test remain outstanding.

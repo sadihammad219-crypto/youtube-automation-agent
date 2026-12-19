@@ -103,7 +103,7 @@ Implemented and verified:
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failure tracking across ten application run tables.
-- Database migrations 001–014.
+- Database migrations 001–016.
 - Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-04, and SCR-04.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
@@ -114,19 +114,19 @@ AGT-02 manually consumes the supervisor research task and original curated resea
 
 AGT-03 requires an explicit human-approved research report and verifies the approved snapshot before generating a script. It produces timed narration, on-screen text and source-linked factual claim records through Groq structured output. Scripts remain unverified drafts requiring downstream fact-checking and human script review. Research approval does not authorize publication.
 
-AGT-04 assesses complete script narration, on-screen text and registered claims against supplied curated evidence. It supports original version 1 scripts and separately persisted version 2 revisions through the same workflow. It preserves the selected script snapshot and version identity, identifies additional factual assertions, validates evidence references and independently recalculates verdict counts and recommendations in PostgreSQL.
+AGT-04 assesses complete script narration, on-screen text and registered claims against supplied curated evidence. It supports original V1 scripts and separately persisted V2/V3 revisions through the same workflow. It preserves the selected script snapshot and version identity, identifies additional factual assertions, validates evidence references and independently recalculates verdict counts and recommendations in PostgreSQL.
 
-AGT-04 reports remain unverified AI assessments requiring human review. Repeated executions demonstrated variability in additional claim detection. Independent external source verification, fact-check approval and downstream dispatch authorization remain pending.
+AGT-04 reports remain unverified AI assessments requiring human review. Repeated executions demonstrated variability in additional claim detection. V3 supplied-evidence human fact-check approval is recorded separately from AI assessment reports. Independent external source verification, separate script approval and downstream authorization remain pending.
 
-SCR-04 creates a separate version 2 Shorts draft from the original script and linked AGT-04 assessment reports. It reconciles findings across reports, requests targeted revisions through Groq and reconstructs the complete script while preserving unchanged segments, original timing and source evidence.
+SCR-04 creates a separate V2 Shorts draft from the original script and linked AGT-04 assessments, and a V3 draft from V2 plus a recorded human revision-required decision. It reconciles findings across reports, requests targeted revisions through Groq and reconstructs the complete script while preserving unchanged segments, original timing and source evidence.
 
-The revision workflow records change history, finding coverage, claim references, normalization events and estimated narration pacing. Revised scripts can be reassessed through AGT-04. Version 1 backward compatibility, version 2 reassessment, database snapshot linkage and revision-aware failure handling have been verified. Model findings remain unverified and require human resolution. Downstream dispatch and publication remain unauthorized.
+The revision workflow records change history, finding coverage, claim references, normalization events and estimated narration pacing. Revised scripts can be reassessed through AGT-04. V1/V2 execution and controlled failure evidence predates the V3 integration. V3 revision (253), reassessment (264), snapshot linkage and separate human fact-check approval were verified during stepwise development. New V3-specific controlled failure and clean all-version live regression remain pending. Downstream dispatch and publication remain unauthorized.
 
 Not yet implemented:
 - Automated external source discovery and candidate generation.
 - Specialist agents AGT-05 through AGT-07 and automatic task dispatch.
 - Automated stale-run recovery.
-- Independent external source verification, additional revision cycles and human fact-check approval.
+- Independent external source verification, V4+ revision cycles, separate script approval and downstream fact-check approval enforcement.
 - Media generation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.
@@ -148,3 +148,21 @@ Not yet implemented:
 - Keep secrets out of workflow exports and logs.
 - Document implemented features separately from planned features.
 - Prefer reliable, original and useful content over mass production.
+
+## Human Fact-Check Review
+
+The implemented V3 Shorts path includes administrator-recorded human
+fact-check decisions, exact script and report snapshots, and a
+human-review-directed revision cycle.
+
+Migration 015 introduces human review records and linked report
+snapshots. Migration 016 adds parent revision and human review
+references to script revision runs.
+
+The tested V3 draft has a separate human supplied-evidence approval
+record. The original AI assessment remains unchanged.
+
+This approval does not constitute independent external verification,
+final script approval, production authorization or permission to publish.
+
+Separate script approval and AGT-05 Creative Agent remain planned.

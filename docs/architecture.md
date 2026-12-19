@@ -55,10 +55,8 @@ flowchart TD
     RR -->|Approved| SC["Scriptwriter Agent"]
     RR -->|Revision| RA
     SC --> FC["AGT-04 Evidence Assessment"]
-    FC --> D{"Revision Required?"}
-    D -->|Yes| SR["SCR-04 Script Revision"]
-    SR -->|Manual V2 reassessment| FC
-    D -->|No| FA{"Human Fact-check Approval"}
+    FC --> FA{"Human Fact-check Review"}
+    SR["SCR-04 Script Revision"] -->|Reassess selected version| FC
     FA -->|Approved| A{"Script Approval"}
     FA -->|Revision| SR
     A -->|Approved| M["Media Production"]
@@ -94,7 +92,7 @@ AGT-01 is implemented and tested for draft task planning. AGT-02 is
 implemented and tested for manual research analysis. AGT-03 is
 implemented and tested for approved-research draft script generation.
 AGT-04 is implemented and tested for revision-aware supplied-evidence assessment of original and revised scripts.
-SCR-04 Script Revision is implemented and tested for targeted V1-to-V2 Shorts revision.
+SCR-04 supports tested V1-to-V2 and human-review-directed V2-to-V3 Shorts revision.
 
 The current implementation uses Groq and the GPT-OSS 120B model
 through an n8n HTTP Request node with strict JSON Schema output.
@@ -120,7 +118,11 @@ Current manually executed sequence:
         -> Validate and persist version 2 draft
         -> AGT-04 manual version 2 reassessment
         -> Validate revision-specific report and persist assessment
-        -> Planned human fact-check and script approval
+        -> Recorded V2 human revision-required decision
+        -> SCR-04 human-directed V3 revision
+        -> AGT-04 manual V3 reassessment
+        -> Recorded V3 supplied-evidence human fact-check approval
+        -> Planned separate script approval
         -> Planned AGT-05 and AGT-06 execution
 
 The research and fact-check approval requirements are represented
@@ -143,7 +145,7 @@ factual assertions.
 #### Revision-aware evidence assessment
 
 - The `original` selector explicitly selects version 1.
-- A matching revision UUID selects the separately stored version 2.
+- A matching revision UUID selects a separately stored V2 or V3.
 - Invalid revision selectors are rejected without falling back to
   the original script.
 - The selected script snapshot, upstream research approval and
@@ -152,8 +154,8 @@ factual assertions.
   request construction, report validation, database persistence
   and final completion verification.
 - Existing scripts, revisions and assessment history are preserved.
-- Both version paths and revision-aware error handling have been
-  tested successfully.
+- V1/V2 execution and revision-aware error handling were verified before V3 integration.
+- Stepwise V3 execution and human review lineage verification passed.
 
 Reassessment remains manually initiated. The current implementation
 does not automatically create further script revisions or dispatch
@@ -221,16 +223,15 @@ Responsibilities include:
 
 ### Script Revision Workflow (SCR-04)
 
-SCR-04 accepts an eligible original script and its linked
-fact-check assessment reports. The current implementation
-supports manual revision of version 1 Shorts scripts into
-version 2 drafts.
+SCR-04 accepts eligible original or revised Shorts scripts and linked
+assessment reports. It supports V1-to-V2 and human-review-directed
+V2-to-V3 drafts.
 
 #### Input and Evidence Integrity
 
 - Validates the approved research-report snapshot.
 - Checks original script and channel-profile lineage.
-- Captures the original script and linked assessment snapshots.
+- Captures the selected input script and linked assessment snapshots.
 - Requires completed fact-check runs matching the input script.
 - Preserves original curated evidence and source limitations.
 - Reconciles findings across multiple assessment reports.
@@ -265,7 +266,7 @@ duration and timing boundaries are retained.
 
 #### Revision Lifecycle
 
-The initial implementation supports V1-to-V2 revision.
+The current implementation supports V1-to-V2 and V2-to-V3 revision. V3 requires an exact previous-script snapshot and a recorded human revision-required decision.
 
 The database enforces unique version numbers per original
 script and preserves linked assessment snapshots.
@@ -337,7 +338,10 @@ on `public.fact_check_agent_runs` for revision-aware assessment.
 Original script assessments retain a null revision reference;
 revised assessments reference the matching versioned script.
 
-Migrations 001–014 define the currently implemented application schema.
+- `public.script_fact_check_reviews` — human decisions and reviewed script snapshots.
+- `public.script_fact_check_review_reports` — linked AI report snapshots.
+
+Migrations 001–016 define the currently implemented application schema.
 Additional entities for independent verification, storyboards, media,
 downstream approvals, publishing and analytics remain planned.
 
@@ -384,7 +388,7 @@ Every revised script requires fresh assessment and explicit
 human approval before downstream production can proceed.
 
 Revision-aware AGT-04 execution is implemented and tested.
-Explicit human fact-check approval remains pending implementation.
+Separate human fact-check review records are implemented; V3 has a recorded supplied-evidence approval.
 Review decisions are recorded with an identifier, notes, timestamp
 and an immutable-in-workflow report snapshot. The application role
 can read review records but cannot create or modify them.
@@ -426,8 +430,8 @@ The following components are planned but not yet implemented:
 - Automated external source discovery and candidate generation.
 - Automated recovery of stale manual workflow runs.
 - Specialist agents AGT-05 through AGT-07, automatic task dispatch and remaining approval enforcement.
-- Independent external source verification and human fact-check approval workflows.
-- Additional script revision cycles beyond V1-to-V2.
+- Independent external source verification and authenticated fact-check review workflows.
+- Additional script revision cycles beyond V3.
 - Audio-based narration timing verification.
 - Revision concurrency hardening and complete retry accounting.
 - Image and voice generation integrations.
@@ -461,3 +465,21 @@ The architecture will be updated as individual components are
 implemented, tested and verified.
 
 Planned features must not be represented as completed features.
+
+## Human-Directed Revision and Approval Boundary
+
+V1, V2 and V3 remain separate script versions.
+
+A recorded V2 human revision-required decision authorizes SCR-04
+to create V3 using the exact V2 snapshot and linked assessments.
+
+AGT-04 validates V3 parent-revision and human-review lineage across
+database and JavaScript processing stages.
+
+Human approval is stored separately from the AI report and draft.
+The application role has SELECT-only access to human review tables.
+
+Independent verification, authenticated review interfaces, separate
+script approval and automatic production authorization remain pending.
+
+V4 and later revision cycles are not implemented.

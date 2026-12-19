@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-19
+**Last Updated:** 2026-12-20
 
 ## 1. Purpose
 
@@ -66,7 +66,7 @@ A workflow must not be marked Tested without execution evidence.
 | AGT-01 | Supervisor Agent | Generate and validate draft specialist-agent task plans | Implemented and Tested |
 | AGT-02 | Research Agent | Analyze curated evidence, research gaps and editorial recommendations | Implemented and Tested |
 | AGT-03 | Scriptwriter Agent | Generate structured scripts from human-approved research | Implemented and Tested |
-| AGT-04 | Fact-checking Agent | Assess original and revised script claims against supplied curated evidence | Implemented and Tested |
+| AGT-04 | Fact-checking Agent | Assess original V1 and revised V2/V3 script claims against supplied curated evidence | Implemented and Tested |
 | AGT-05 | Creative Agent | Develop visual concepts and storyboards | Planned |
 | AGT-06 | SEO Agent | Prepare metadata and optimization recommendations | Planned |
 | AGT-07 | Analytics Agent | Analyze channel performance and recommend improvements | Planned |
@@ -78,7 +78,7 @@ A workflow must not be marked Tested without execution evidence.
 | SCR-01 | Script Generation | Generate structured video scripts | Planned |
 | SCR-02 | Script Validation | Validate script structure and required fields | Planned |
 | SCR-03 | Fact-checking | Review claims and record supporting sources | Planned |
-| SCR-04 | Script Revision | Revise draft scripts using linked fact-check findings | Implemented and Tested |
+| SCR-04 | Script Revision | Revise draft scripts using linked fact-check findings and human review directives | Implemented and Tested |
 
 ## 8. Media Workflows
 
@@ -1204,20 +1204,19 @@ These recommendations do not constitute human fact-check approval.
 
 ### Revision-aware Integration
 
-AGT-04 supports both the original version 1 script and the
-separately persisted SCR-04 version 2 revision through the same
-ten-node workflow.
+AGT-04 supports the original V1 script and separately persisted
+V2 and V3 revisions through the same ten-node workflow.
 
 Configuration:
 
 - `script_revision_id = original` selects version 1.
-- A matching revision UUID selects version 2.
+- A matching revision UUID selects version 2 or version 3.
 - Invalid or unmatched revision selectors cannot fall back to
   the original script.
 - The revision UUID is represented by
   `REPLACE_WITH_SCRIPT_REVISION_UUID` in repository exports.
-- Migration `014_create_script_revision.sql` provides the
-  revision reference. No additional migration is required.
+- Migration `014_create_script_revision.sql` provides the revision
+  reference. Migrations 015 and 016 provide human review and V3 lineage.
 - Existing fact-check reports and original script snapshots
   remain unchanged.
 - The selected script snapshot, revision identity, research
@@ -1273,12 +1272,12 @@ claim, editorial warnings and a segment revision requirement.
 These results demonstrate technical workflow completion,
 not independent factual verification or editorial approval.
 
-All revised-script reports remain pending human review.
-Fact-check approval, downstream dispatch authorization and
-publication authorization remain false.
+AI assessment reports retain pending-review status and false
+approval flags. Human decisions are stored separately from AI reports.
+Downstream dispatch and publication remain unauthorized.
 
-Additional revision cycles and explicit human fact-check
-approval are not yet implemented.
+At the V1/V2 milestone, further revisions and human fact-check
+approval were pending. See the V3 integration section below.
 
 #### Integration export verification
 
@@ -1316,7 +1315,9 @@ approval are not yet implemented.
 - Deterministic verdict recounting does not establish factual correctness.
 - Semantic inconsistencies may remain in generated explanations.
 - Assessment recommendations remain sensitive to model output variability.
-- SCR-04 provides draft revision and AGT-04 supports revised-script reassessment. Explicit human fact-check approval remains pending.
+- Supplied-evidence human fact-check approval is recorded separately
+  from AI assessments. Independent verification and script approval
+  remain pending.
 - Downstream authorization flags must be enforced by future workflows.
 - Automatic specialist-agent dispatch remains unavailable.
 - Long-form assessment remains untested.
@@ -1376,12 +1377,13 @@ AGT-04 for revision-aware fact-checking.
 - Original script awaiting review.
 - Completed fact-check reports matching the input snapshot.
 - Eligible revision or additional-research recommendations.
-- Original script version 1.
-- No existing version 2 for the same original script.
+- For V1-to-V2: original version 1 with no existing version 2.
+- For V2-to-V3: completed V2, exact parent snapshot, a linked
+  human revision-required decision and no existing version 3.
 
 ### Revision Processing
 
-- Captures the original script snapshot.
+- Captures the selected input script snapshot (V1 or V2).
 - Links eligible fact-check report snapshots.
 - Reconciles repeated claim assessments across reports.
 - Assigns finding identifiers to actionable statements.
@@ -1398,7 +1400,7 @@ AGT-04 for revision-aware fact-checking.
 
 ### Persistence and Integrity
 
-- Stores version 2 separately from the original script.
+- Stores V2 and V3 separately from the original script.
 - Preserves the original script and linked evidence.
 - Enforces unique script version numbers.
 - Checks saved payload and change-log equality.
@@ -1509,30 +1511,215 @@ or grant editorial approval.
 
 ### Known Limitations
 
-- Current implementation supports V1-to-V2 Shorts revision.
-- Additional revision cycles remain pending.
+- Current implementation supports V1-to-V2 and human-directed
+  V2-to-V3 Shorts revision. V4 and later cycles remain pending.
 - Revised-script reassessment through AGT-04 is implemented and tested; findings still require human resolution.
 - Independent source verification remains pending.
-- Explicit human fact-check and script approval remain pending.
+- V3 human fact-check approval is recorded; separate script
+  approval remains pending.
 - The preserved hook has an estimated pace of 105 WPM.
-- The preserved illustrative example has an estimated pace
-  of 215 WPM.
-- An additional explanatory sentence in SEG-02 requires
-  renewed factual assessment.
+- The redundant SEG-02 statement was removed in V3.
+- V3 SEG-03 pacing improved from the preserved V2 example's
+  estimated 215 WPM to 185 WPM, but still requires audio testing.
 - Actual narration duration requires audio production testing.
 - Automatic downstream dispatch remains disabled.
 - Production retry accounting and concurrency hardening
   remain pending.
+
+## Human Review and V3 Integration
+
+**Status:** Implemented and tested for the recorded V3 Shorts path
+
+### Database and Review Architecture
+
+Migration 015 introduces:
+
+- `public.script_fact_check_reviews`.
+- `public.script_fact_check_review_reports`.
+- Version-specific human review decisions.
+- Exact reviewed-script and AI-report snapshots.
+- Deferred constraint triggers validating review and report linkage.
+- Unique review records for each original script and version.
+- Superseded-version review protection.
+- Read-only application-role access to human review tables.
+
+Migration 016 extends script revision runs with:
+
+- `input_script_revision_id`.
+- `human_review_id`.
+- `human_review_decision`.
+- Parent revision snapshot and review linkage validation.
+
+Human decisions are recorded separately from AI assessments.
+The application role cannot insert, update or delete human review records.
+
+### V2 Human Review
+
+The human reviewer requested revision after reviewing two completed
+V2 fact-check reports.
+
+| Property | Result |
+|---|---|
+| Reviewed script version | 2 |
+| Decision | revision_required |
+| Linked reports | 2 |
+| Required changes | 2 |
+| Script snapshot matches | true |
+| Report snapshot integrity | verified |
+| Publication authorized | false |
+
+Required changes:
+
+- Remove the redundant statement in SEG-02 while preserving the
+  two original supported claims.
+- Clarify the fictional example in SEG-03 and preserve its
+  hypothetical context.
+
+### SCR-04 Human-Review-Directed Revision
+
+The revision request uses the recorded V2 human review and its exact
+linked AI-report snapshots.
+
+The workflow supports targeted changes, exact original claim wording
+where required, deterministic segment merging and version-specific
+persistence.
+
+| Property | Result |
+|---|---|
+| n8n execution ID | 253 |
+| Input version | 2 |
+| Output version | 3 |
+| Revision mode | human_review_directed |
+| Run status | completed |
+| Verification status | passed |
+| Linked fact-check reports | 2 |
+| Human-required changes | 2 |
+| Verified changes | 2 |
+| AI findings considered | 3 |
+| Revised segments | SEG-02, SEG-03 |
+| Preserved segments | SEG-01, SEG-04 |
+| Exact original claim segment | SEG-02 |
+| Verified segments | 4 |
+| Verified registered claims | 3 |
+| Narration words | 101 |
+| Estimated duration | 45 seconds |
+| Estimated words per minute | 135 |
+| Pacing warnings | 3 |
+| Normalization entries | 0 |
+| Prompt tokens | 2001 |
+| Completion tokens | 648 |
+| Total tokens | 2649 |
+
+Earlier rejected model responses demonstrated unsupported frequency
+wording and unwanted extra causal wording. The exact-claim restriction
+was strengthened before the successful response.
+
+Token totals represent the accepted provider response, not all
+earlier attempts.
+
+### AGT-04 V3 Reassessment
+
+The same AGT-04 workflow was extended to verify V3 lineage across
+database and JavaScript nodes. The previous human review is linked
+as revision provenance; it does not approve the new version.
+
+| Property | Result |
+|---|---|
+| n8n execution ID | 264 |
+| Script version | 3 |
+| Run status | completed |
+| Verification status | passed |
+| Verified segments | 4 |
+| Registered claims | 3 |
+| Unregistered claims | 1 |
+| Total assessed claims | 4 |
+| Supported claims | 3 |
+| Unsupported claims | 1 |
+| Not-verifiable claims | 0 |
+| Segments requiring revision | 1 |
+| Normalization entries | 0 |
+| Prompt tokens | 1905 |
+| Completion tokens | 1171 |
+| Total tokens | 3076 |
+| AI recommendation | additional_research_required |
+| AI report review status | pending_review |
+| Independent source verification | false |
+
+The AI flagged a hypothetical statement within the clearly labeled
+fictional SEG-03 illustration as unsupported. The original model
+verdict and recommendation were preserved for human adjudication.
+
+### V3 Human Fact-Check Approval
+
+The human reviewer accepted the three registered claims subject
+to their existing evidence limitations and resolved U1 as a
+hypothetical-context false positive.
+
+Source assessments from the earlier human review were retained
+because the source evidence snapshot was unchanged.
+
+| Property | Result |
+|---|---|
+| Reviewed version | 3 |
+| Decision | approved |
+| Expected linked reports | 1 |
+| Saved linked reports | 1 |
+| Script snapshot matches | true |
+| Report snapshot matches | true |
+| Required changes | 0 |
+| Fact-check approved in human decision | true |
+| Independent source verification | false |
+| Separate script approval required | true |
+| Downstream dispatch authorized | false |
+| Publication authorized | false |
+
+The approval was stored in a separate human review record.
+The historical AI assessment remains unchanged.
+
+Database verification confirmed both V2 and V3 decisions,
+their exact script and report snapshots, and SELECT-only
+application permissions on the human review tables.
+
+### Export Verification
+
+- SCR-04 and AGT-04 retain ten connected nodes each.
+- Human review and parent revision database guards verified.
+- Version-aware JavaScript configuration verified.
+- Groq Bearer Auth credential references verified.
+- Portable configuration placeholders applied.
+- Embedded-secret pattern and live application UUID scans passed.
+- Export JSON validation and readback passed.
+- Central Error Handler confirmed unchanged.
+- Controlled Error Test and temporary Groq test remain unpublished
+  and excluded from repository exports.
+
+### Remaining Restrictions and Limitations
+
+- V3 approval covers supplied-evidence fact-check review only.
+- Independent external source verification remains pending.
+- Separate script approval and production authorization remain pending.
+- Automatic specialist-agent dispatch remains disabled.
+- V4 and later revision cycles are not implemented.
+- SEG-03 estimated narration pacing is 185 WPM and requires audio testing.
+- Do not automatically reassess the approved V3 script; post-approval
+  reassessment and approval-supersession policy remain to be designed.
+- Existing live V1/V2 execution and controlled-failure evidence predates
+  the V3 integration.
+- V3 success was verified during stepwise workflow development.
+- A new V3-specific controlled failure and clean full-workflow
+  regression across all three versions were not performed after
+  this integration.
 
 ## Phase 3 Implementation Status
 
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
 AGT-02 Research Agent is implemented and tested for manual research analysis.
 AGT-03 Scriptwriter Agent is implemented and tested with a human research approval gate.
-AGT-04 Fact-checking Agent is implemented and tested for revision-aware supplied-evidence assessment of original and revised scripts.
+AGT-04 Fact-checking Agent supports revision-aware supplied-evidence assessment of original V1 and revised V2/V3 scripts.
 AGT-05 through AGT-07 and automatic orchestration remain planned.
-SCR-04 Script Revision is implemented and tested for targeted V1-to-V2 draft revision.
-Independent source verification, further revision cycles and human fact-check approval remain pending.
+SCR-04 Script Revision supports targeted V1-to-V2 and human-directed V2-to-V3 draft revision.
+V3 supplied-evidence human fact-check approval is recorded.
+Independent source verification, separate script approval, V4+ revision cycles and automatic dispatch remain pending.
 Phase 2 API data retention and production compliance work remain pending.
 
 ## Application Database Migrations
@@ -1553,3 +1740,5 @@ Phase 2 API data retention and production compliance work remain pending.
 | `012_create_scriptwriter_agent.sql` | Human research reviews, scriptwriter runs and draft scripts |
 | `013_create_fact_check_agent.sql` | Fact-check runs, script snapshots and evidence assessment reports |
 | `014_create_script_revision.sql` | Revision runs, linked fact-check snapshots, versioned scripts and revision references |
+| `015_create_script_fact_check_reviews.sql` | Human decisions, reviewed script snapshots, linked report snapshots and deferred validation |
+| `016_add_human_review_revision_linkage.sql` | Parent revision and human review references for subsequent script revisions |
