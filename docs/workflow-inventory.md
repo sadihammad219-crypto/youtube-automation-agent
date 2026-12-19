@@ -66,7 +66,7 @@ A workflow must not be marked Tested without execution evidence.
 | AGT-01 | Supervisor Agent | Generate and validate draft specialist-agent task plans | Implemented and Tested |
 | AGT-02 | Research Agent | Analyze curated evidence, research gaps and editorial recommendations | Implemented and Tested |
 | AGT-03 | Scriptwriter Agent | Generate structured scripts from human-approved research | Implemented and Tested |
-| AGT-04 | Fact-checking Agent | Identify unsupported claims and verify references | Planned |
+| AGT-04 | Fact-checking Agent | Assess script claims against supplied curated evidence | Implemented and Tested |
 | AGT-05 | Creative Agent | Develop visual concepts and storyboards | Planned |
 | AGT-06 | SEO Agent | Prepare metadata and optimization recommendations | Planned |
 | AGT-07 | Analytics Agent | Analyze channel performance and recommend improvements | Planned |
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained thirteen workflows. Eleven repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, and AGT-01 through AGT-03. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained fourteen workflows. Twelve repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, and AGT-01 through AGT-04. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -349,7 +349,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs`, `public.supervisor_agent_runs`, `public.research_agent_runs` and `public.scriptwriter_agent_runs`.
+- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs`, `public.supervisor_agent_runs`, `public.research_agent_runs`, `public.scriptwriter_agent_runs` and `public.fact_check_agent_runs`.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Failure-Handling Tests
@@ -656,7 +656,7 @@ The weighted total score ranges from 0 to 100.
 - Source URL diversity is validated; source independence and factual accuracy
   are not automatically verified.
 - Suggested outlines are rule-based, not AI-generated scripts.
-- External research automation and fact-checking remain planned. A separate human research-report approval gate is implemented for AGT-03.
+- External research automation and independent source verification remain planned. AGT-04 provides supplied-evidence assessment. A separate human research-report approval gate is implemented for AGT-03.
 - Research brief completion does not authorize publishing.
 
 ## Phase 2 Implementation Status
@@ -778,7 +778,7 @@ enforcement and automatic specialist-agent dispatch remain planned.
 - Structural validation does not establish factual correctness.
 - Research brief review and research-report approval are distinct.
 - AGT-02 and AGT-03 support manual specialist-agent execution.
-- AGT-04 through AGT-07 remain planned.
+- AGT-04 supports manual evidence assessment. AGT-05 through AGT-07 remain planned.
 - The supervisor itself does not dispatch tasks or generate scripts.
 - The plan does not authorize publication.
 - Provider reasoning is not persisted in application plan records;
@@ -1035,8 +1035,8 @@ enforcement and automatic specialist-agent dispatch remain planned.
 - Validation covers structure, timing and source references only.
 - Factually unsupported narration and incomplete claim extraction
   can remain in a structurally valid draft.
-- AGT-04 must examine complete narration and on-screen text,
-  not only registered claims.
+- AGT-04 receives complete narration, on-screen text and registered
+  claims for assessment. Complete factual claim detection is not guaranteed.
 - Human research approval does not constitute script approval.
 - Estimated duration is not measured voiceover duration.
 - The final test exceeded the requested narration word range but
@@ -1046,12 +1046,200 @@ enforcement and automatic specialist-agent dispatch remain planned.
   and publication remain pending.
 - Automated stale-run recovery and execution-data retention remain pending.
 
+## AGT-04 | Fact-checking Agent
+
+**Status:** Implemented and tested
+
+**Export:** `workflows/agents/AGT-04-fact-checking-agent.json`
+
+**Workflow ID:** `S9Hjb7UKLhIf6t7q`
+
+### Nodes (Execution Order)
+
+1. When clicking Execute workflow
+2. Set Fact Check Config
+3. Create Fact Check Agent Run
+4. Load Fact Check Context
+5. Build Fact Check Request
+6. Request Fact Check Report
+7. Validate Fact Check Report
+8. Save Fact Check Report
+9. Update Fact Check Run Metadata
+10. Verify Fact Check Run Completion
+
+### Database
+
+- `public.fact_check_agent_runs`
+- `public.fact_check_agent_reports`
+- Migration: `013_create_fact_check_agent.sql`
+
+### Implementation
+
+- Selects a completed scriptwriter run with a pending-review script.
+- Verifies the upstream human research approval and report snapshot.
+- Preserves the original script payload snapshot for each assessment run.
+- Loads the AGT-04 assignment from the supervisor plan.
+- Verifies source IDs, URLs, original claims, summaries and limitations.
+- Uses original curated evidence separately from generated interpretations.
+- Uses Groq with `openai/gpt-oss-120b`.
+- Uses strict JSON Schema structured output.
+- Prompt and report version: `fact_check_agent_v1`.
+- Reviews registered claims, full narration and on-screen text.
+- Requests detection of additional unregistered factual assertions.
+- Validates registered claim coverage and segment review coverage.
+- Assigns deterministic identifiers to detected unregistered claims.
+- Records limited terminal-period normalization in an audit log.
+- Calculates verdict counts and recommendations deterministically.
+- Recalculates verdict counts and recommendations in PostgreSQL.
+- Persists one assessment report per fact-check run.
+- Verifies saved payload, segment counts, claim counts and token usage.
+- Integrates with SYS-01 automatic failure handling.
+
+### Evidence Assessment Scope
+
+The assessment scope is `supplied_evidence_only`.
+
+The agent compares draft script statements with supplied source
+evidence. It does not independently retrieve or inspect external
+source documents.
+
+### Claim Verdicts
+
+| Verdict | Meaning |
+|---|---|
+| supported | Supplied evidence directly supports the statement |
+| partially_supported | Evidence supports only part of the statement or requires qualification |
+| unsupported | Supplied evidence does not support the assertion |
+| contradicted | Supplied evidence explicitly conflicts with the assertion |
+| not_verifiable | Available evidence cannot resolve the assertion |
+
+### Deterministic Recommendations
+
+- `additional_research_required` when unsupported or not-verifiable
+  claims exist.
+- `revision_required` when unresolved contradictions, partial support,
+  unregistered claims, normalization records, editorial warnings or
+  segment revisions remain, subject to the preceding rule.
+- `ready_for_human_review` when neither preceding condition applies.
+
+These recommendations do not constitute human fact-check approval.
+
+### Verified Initial Execution
+
+- Execution ID: 191
+- Fact-check run ID: `ced0019a-7ed8-44b2-9913-736fa5b41da7`
+- Report ID: `6d5cec37-bd74-4bbb-994f-64961a5c0381`
+- Script ID: `b64a8234-d89e-47f4-90e5-c1c91472e661`
+- Research sources: 3
+- Expected, saved and verified segments: 4
+- Registered claims: 3
+- Detected unregistered claims: 2
+- Expected, saved and verified assessment records: 5
+- Model-supported claims: 3
+- Not-verifiable claims: 2
+- Normalization records: 1
+- Editorial warnings: 2
+- Segments requiring revision: 1
+- Prompt tokens: 1830
+- Completion tokens: 1290
+- Total tokens: 3120
+- Recommendation: additional_research_required
+- Final status: completed
+- Verification status: passed
+- Review status: pending_review
+
+### Validation and Recovery Evidence
+
+- A PostgreSQL JSON extraction operator mismatch was encountered
+  during context loading.
+- Text extraction was corrected before continuing the same run.
+- The initial model response added a terminal period to one extracted
+  unregistered claim.
+- The validator accepted the claim only after removing the added
+  terminal period and confirming exact substring membership.
+- Original and normalized claim text were preserved in the audit log.
+- A model verdict appeared inconsistent with supplied S3 evidence.
+- A segment narrative review also contained an inconsistent claim count.
+- These semantic issues require human review.
+
+### Verified Controlled Failure
+
+- Execution ID: 200
+- Failed run ID: `b6b266c4-cc8d-44c3-83ef-f4b30dd1f2e6`
+- Error log ID: `dc7d4ac0-597a-482c-a872-9b3247bd1e0c`
+- Failed stage: Force Controlled Failure
+- Final status: failed
+- PostgreSQL verification confirmed matching execution IDs.
+- The successful execution 191 report remained unchanged.
+- The temporary controlled-error workflow was unpublished.
+
+### Verified Full Workflow Re-execution
+
+- Execution ID: 202
+- Fact-check run ID: `4c6b47dd-5905-4d1f-bfc6-ad9c0d95c51f`
+- Report ID: `7acaa6c1-5701-4af2-8b30-509add2dc1b9`
+- Script ID: `b64a8234-d89e-47f4-90e5-c1c91472e661`
+- Research sources: 3
+- Expected, saved and verified segments: 4
+- Registered claims: 3
+- Detected unregistered claims: 1
+- Expected, saved and verified assessment records: 4
+- Model-supported claims: 3
+- Not-verifiable claims: 1
+- Normalization records: 0
+- Editorial warnings: 0
+- Segments requiring revision: 1
+- Prompt tokens: 1830
+- Completion tokens: 1080
+- Total tokens: 2910
+- Recommendation: additional_research_required
+- Final status: completed
+- Verification status: passed
+- Assessment status: unverified_ai_assessment
+- Review status: pending_review
+- Independent source verification: false
+- Fact-check approved: false
+- Downstream dispatch authorized: false
+- Publication authorized: false
+
+### Export Verification
+
+- Ten nodes and expected workflow connections verified.
+- Database completion guard configuration verified.
+- Research approval and script snapshot checks verified.
+- Claim assessment and verdict reconciliation configuration checked.
+- Groq Bearer Auth credential reference verified.
+- SYS-01 error-handler reference verified.
+- All nine supported run-table updates present in SYS-01.
+- Profile and script UUID placeholders verified.
+- Known secret pattern scan passed.
+- Temporary test workflows unpublished and excluded.
+
+### Limitations
+
+- Model-generated factual assessments remain subject to human review.
+- Independent external source retrieval is not implemented.
+- The same input script produced different unregistered claim counts
+  across executions 191 and 202.
+- Structural validation ensures registered claim coverage but cannot
+  guarantee discovery of all additional factual statements.
+- Deterministic verdict recounting does not establish factual correctness.
+- Semantic inconsistencies may remain in generated explanations.
+- The current recommendation requires additional research.
+- Script revision and explicit human fact-check approval remain pending.
+- Downstream authorization flags must be enforced by future workflows.
+- Automatic specialist-agent dispatch remains unavailable.
+- Long-form assessment remains untested.
+- Automated stale-run recovery and execution-data retention remain pending.
+
 ## Phase 3 Implementation Status
 
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
 AGT-02 Research Agent is implemented and tested for manual research analysis.
 AGT-03 Scriptwriter Agent is implemented and tested with a human research approval gate.
-AGT-04 through AGT-07 and automatic orchestration remain planned.
+AGT-04 Fact-checking Agent is implemented and tested for supplied-evidence assessment.
+AGT-05 through AGT-07 and automatic orchestration remain planned.
+Independent source verification, script revision and human fact-check approval remain pending.
 Phase 2 API data retention and production compliance work remain pending.
 
 ## Application Database Migrations
@@ -1070,3 +1258,4 @@ Phase 2 API data retention and production compliance work remain pending.
 | `010_create_supervisor_agent.sql` | Supervisor agent runs and validated draft task plans |
 | `011_create_research_agent.sql` | Research agent runs and structured research reports |
 | `012_create_scriptwriter_agent.sql` | Human research reviews, scriptwriter runs and draft scripts |
+| `013_create_fact_check_agent.sql` | Fact-check runs, script snapshots and evidence assessment reports |

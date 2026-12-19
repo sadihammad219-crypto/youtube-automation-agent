@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis and AGT-03 approved-research draft scriptwriting are implemented and tested.
+Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting and AGT-04 supplied-evidence assessment are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -147,18 +147,18 @@ Profile-linked keyword and recent-video evidence collection has been
 verified through RES-02 and RES-03. Topic-signal derivation remains
 inactive pending API policy review.
 
-FR-05 is implemented through RES-05 using independent editorial assessments, documented weights, deterministic ranking and verified score persistence. Successful and controlled failure paths have been verified. RES-06 implements structured research brief generation using curated source evidence. Source references, limitations and full payload persistence have been verified. Automated fact-checking remains planned. A separate research-report approval gate is implemented for AGT-03.
+FR-05 is implemented through RES-05 using independent editorial assessments, documented weights, deterministic ranking and verified score persistence. Successful and controlled failure paths have been verified. RES-06 implements structured research brief generation using curated source evidence. Source references, limitations and full payload persistence have been verified. AGT-04 provides supplied-evidence assessment. Independent external verification remains planned. A separate research-report approval gate is implemented for AGT-03.
 
 ### Supervisor Planning Requirements Status
 
 AGT-01 generates a structured five-agent task plan from curated
 research briefs and validates references, dependencies and persistence.
 
-FR-18 is partially implemented for supervisor, research agent and scriptwriter execution tracking,
+FR-18 is partially implemented for supervisor, research agent, scriptwriter and fact-check agent execution tracking,
 including provider response identifiers, token usage and failure records.
 
-Automatic specialist-agent dispatch, AGT-04 through AGT-07,
-remaining human approval enforcement, automated fact-checking
+Automatic specialist-agent dispatch, AGT-05 through AGT-07,
+remaining human approval enforcement, independent external verification
 and publication remain planned.
 
 ### Research Agent Requirements Status
@@ -186,7 +186,7 @@ Automated stale-run reconciliation remains planned.
   Long-form generation remains untested.
 - FR-07 is partially implemented through claim-level source traceability.
   Independent factual verification and complete claim-coverage checks
-  remain pending for AGT-04.
+  remain open requirements. AGT-04 provides initial evidence assessment.
 - FR-13 is partially implemented through recorded human research-report
   decisions and approved snapshot verification. Authenticated review
   interfaces, script approval and publication approval remain pending.
@@ -195,3 +195,24 @@ Automated stale-run reconciliation remains planned.
 
 The generated script is an unverified draft, not a fact-checked
 or publication-approved content asset.
+
+
+### Fact-checking Agent Requirements Status
+
+- FR-07 is partially implemented through AGT-04.
+  The agent assesses registered claims, examines complete narration
+  and on-screen text, identifies additional assertions and preserves
+  supplied source references.
+- FR-12 includes structural report checks, verdict count reconciliation,
+  segment coverage checks and deterministic recommendation calculation.
+- FR-13 preserves pending human review and blocks automatic publication
+  authorization. Explicit fact-check approval enforcement remains pending.
+- FR-18 includes assessment run tracking, input snapshots, provider
+  response identifiers, token usage and controlled failure evidence.
+
+The tested implementation supports five evidence verdict categories
+and three deterministic recommendations.
+
+Executions 191 and 202 produced different additional claim counts
+for the same input script. Complete factual claim detection and
+independent source verification remain unresolved quality requirements.

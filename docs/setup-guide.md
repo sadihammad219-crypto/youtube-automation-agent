@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–012 create
+the n8n internal database. Application migrations 001–013 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -338,10 +338,11 @@ competitor channel/video snapshots, editorial topic candidates, scoring runs,
 ranked score snapshots, research sources, brief runs, structured briefs,
 supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
-scriptwriter agent runs and structured draft scripts.
+scriptwriter agent runs, structured draft scripts, fact-check
+agent runs and evidence assessment reports.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03 and SYS-01 have been implemented and tested.
-RES-04, RES-05, RES-06, AGT-01, AGT-02 and AGT-03 successful and controlled failure paths
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04 and SYS-01 have been implemented and tested.
+RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03 and AGT-04 successful and controlled failure paths
 have been verified through PostgreSQL. Remaining specialist agents, media production,
 authenticated review interfaces, remaining human approval gates,
 publishing and analytics remain under development.
@@ -395,7 +396,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning, AGT-02 manual research analysis and AGT-03 approved-research scriptwriting are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting and AGT-04 supplied-evidence assessment are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -506,3 +507,58 @@ and human script review. A completed run is not publication approval.
 - Actual voiceover duration and independent factual accuracy
   require downstream verification.
 - Long-form script generation remains untested.
+
+
+### AGT-04 Configuration
+
+1. Apply migrations 001–013 in order.
+2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
+   to the application role.
+3. Grant SELECT and INSERT on `fact_check_agent_reports`.
+4. Complete AGT-03 using a valid approved research report.
+5. Select a completed scriptwriter run with a pending-review script.
+6. Import `workflows/agents/AGT-04-fact-checking-agent.json`.
+7. Bind the local PostgreSQL and Groq Bearer Auth credentials.
+8. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID and
+   REPLACE_WITH_SCRIPTWRITER_SCRIPT_UUID in Set Fact Check Config.
+9. Set provider to groq and model_id to openai/gpt-oss-120b.
+10. Set prompt_version to fact_check_agent_v1.
+11. Select the updated SYS-01 workflow as Error Workflow.
+12. Enable Always Output Data on the run creation, context loading,
+    report persistence and run completion database nodes.
+13. Execute and verify segment coverage, registered claim coverage,
+    verdict counts, recommendation and provider token metadata.
+
+AGT-04 runs manually using supplied curated research evidence.
+The original script snapshot must match the selected script.
+The upstream research approval must remain valid.
+
+A completed report retains pending_review status and does not
+authorize publication or subsequent production stages.
+
+### AGT-04 Troubleshooting
+
+- Verify the selected script UUID and channel profile association.
+- Confirm that the scriptwriter run is completed.
+- Confirm that research approval and report snapshots match.
+- Check PostgreSQL JSON extraction operators when comparing text.
+- Reject unknown source references and missing registered assessments.
+- Preserve the original text and normalization audit record when
+  recovering an added terminal period.
+- Investigate inconsistent model verdicts through human review.
+- Do not interpret successful structural validation as factual approval.
+- Confirm that all nine run-table updates are present in SYS-01.
+- Inspect the exact execution and persisted report before manually
+  recovering a stale run.
+- Keep temporary controlled-error workflows unpublished after testing.
+- Long-form evidence assessment remains untested.
+
+### AGT-04 Recommendation Handling
+
+- additional_research_required indicates evidence gaps requiring review.
+- revision_required indicates unresolved editorial or assessment issues.
+- ready_for_human_review indicates eligibility for human review only.
+
+All recommendations require human oversight.
+Independent source retrieval and downstream approval enforcement
+remain pending.

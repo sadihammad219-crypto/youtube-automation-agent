@@ -88,7 +88,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor, topic scoring, research brief, supervisor agent, research agent and scriptwriter agent runs.
+- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor, topic scoring, research brief, supervisor agent, research agent, scriptwriter agent and fact-check agent runs.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
@@ -98,11 +98,12 @@ Implemented and verified:
 - `AGT-01 | Supervisor Agent`, including Groq structured output, validated draft task plans, token tracking and persistence verification.
 - `AGT-02 | Research Agent`, including source-linked research analysis, research gaps, editorial recommendations and verified report persistence.
 - `AGT-03 | Scriptwriter Agent`, including recorded human research approval, structured scripts, timed segments, source-linked claims and verified draft persistence.
+- `AGT-04 | Fact-checking Agent`, including supplied-evidence assessment, unregistered claim detection, verdict reconciliation and verified report persistence.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failed research run tracking.
-- Database migrations 001–012.
-- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, and AGT-01 through AGT-03.
+- Database migrations 001–013.
+- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, and AGT-01 through AGT-04.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -112,11 +113,15 @@ AGT-02 manually consumes the supervisor research task and original curated resea
 
 AGT-03 requires an explicit human-approved research report and verifies the approved snapshot before generating a script. It produces timed narration, on-screen text and source-linked factual claim records through Groq structured output. Scripts remain unverified drafts requiring downstream fact-checking and human script review. Research approval does not authorize publication.
 
+AGT-04 assesses complete script narration, on-screen text and registered claims against supplied curated evidence. It preserves the script snapshot, identifies additional factual assertions, validates evidence references and independently recalculates verdict counts and recommendations in PostgreSQL.
+
+AGT-04 reports remain unverified AI assessments requiring human review. Repeated executions demonstrated variability in additional claim detection. Independent external source verification, fact-check approval and downstream dispatch authorization remain pending.
+
 Not yet implemented:
 - Automated external source discovery and candidate generation.
-- Specialist agents AGT-04 through AGT-07 and automatic task dispatch.
+- Specialist agents AGT-05 through AGT-07 and automatic task dispatch.
 - Automated stale-run recovery.
-- Automated fact-checking, script revision and verified script approval.
+- Independent external source verification, script revision and human fact-check approval.
 - Media generation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.

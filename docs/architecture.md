@@ -54,7 +54,7 @@ flowchart TD
     RA --> RR{"Research Approval"}
     RR -->|Approved| SC["Scriptwriter Agent"]
     RR -->|Revision| RA
-    SC --> FC["Fact Checking"]
+    SC --> FC["AGT-04 Evidence Assessment"]
     FC --> A{"Script Approval"}
     A -->|Approved| M["Media Production"]
     A -->|Revision| SC
@@ -88,6 +88,7 @@ The AI layer consists of a Supervisor Agent and specialist agents.
 AGT-01 is implemented and tested for draft task planning. AGT-02 is
 implemented and tested for manual research analysis. AGT-03 is
 implemented and tested for approved-research draft script generation.
+AGT-04 is implemented and tested for supplied-evidence assessment.
 
 The current implementation uses Groq and the GPT-OSS 120B model
 through an n8n HTTP Request node with strict JSON Schema output.
@@ -105,7 +106,11 @@ Current manually executed sequence:
         -> Verify approved research snapshot
         -> AGT-03 manual script generation
         -> Validate and persist unverified draft script
-        -> Planned AGT-04 fact-checking and human script approval
+        -> AGT-04 manual evidence assessment
+        -> Validate claim coverage and evidence references
+        -> Recalculate verdict counts and recommendation
+        -> Persist unverified assessment report
+        -> Planned revision and human fact-check approval
         -> Planned AGT-05 and AGT-06 execution
 
 The research and fact-check approval requirements are represented
@@ -120,6 +125,33 @@ AGT-03 uses original curated source evidence and a separately recorded
 human research-report approval. The approved snapshot must match the
 current report. The script is validated for structure, timing and source
 references, but remains factually unverified and pending human review.
+AGT-04 receives a snapshot of the selected draft script and
+the original curated research evidence. It assesses registered
+claims and examines narration and on-screen text for additional
+factual assertions.
+
+The assessment supports five verdict categories:
+
+- supported
+- partially_supported
+- unsupported
+- contradicted
+- not_verifiable
+
+JavaScript and PostgreSQL independently calculate verdict counts
+and reconcile the resulting recommendation.
+
+Possible recommendations are:
+
+- ready_for_human_review
+- revision_required
+- additional_research_required
+
+The assessment scope is supplied_evidence_only. Source documents
+are not independently retrieved. Model-generated verdicts can
+contain semantic inconsistencies and incomplete claim detection.
+Human review and explicit downstream approval remain required.
+
 AGT-07 is reserved for post-publication analytics.
 
 Responsibilities include:
@@ -198,8 +230,11 @@ Implemented application tables:
 - `public.scriptwriter_agent_runs` — approval-linked scriptwriter lifecycle and provider metadata.
 - `public.scriptwriter_agent_scripts` — versioned draft scripts, timed segments and source-linked claims.
 
-Migrations 001–012 define the currently implemented application schema.
-Additional entities for fact-checking, storyboards, media,
+- `public.fact_check_agent_runs` — fact-check lifecycle, script snapshots and provider metadata.
+- `public.fact_check_agent_reports` — structured assessments, verdict counts, recommendations and review status.
+
+Migrations 001–013 define the currently implemented application schema.
+Additional entities for independent verification, script revisions, storyboards, media,
 downstream approvals, publishing and analytics remain planned.
 
 The application role `youtube_app` uses explicitly granted table and
@@ -228,11 +263,15 @@ Human approval is required at five important stages:
 
 1. Topic approval.
 2. Research-report approval before script generation.
-3. Script approval after fact-checking.
+3. Human fact-check and script approval after evidence assessment.
 4. Final video approval.
 5. Publishing approval.
 
 The research-report approval gate is implemented in AGT-03.
+AGT-04 produces evidence assessment reports with pending review
+status. It cannot authorize downstream execution or publication.
+A completed assessment requires a separate human approval decision
+before subsequent production stages.
 Review decisions are recorded with an identifier, notes, timestamp
 and an immutable-in-workflow report snapshot. The application role
 can read review records but cannot create or modify them.
@@ -273,8 +312,8 @@ The following components are planned but not yet implemented:
 
 - Automated external source discovery and candidate generation.
 - Automated recovery of stale manual workflow runs.
-- Specialist agents AGT-04 through AGT-07, automatic task dispatch and remaining approval enforcement.
-- Independent fact-checking, script revision and final script approval workflows.
+- Specialist agents AGT-05 through AGT-07, automatic task dispatch and remaining approval enforcement.
+- Independent external source verification, script revision and human fact-check approval workflows.
 - Image and voice generation integrations.
 - Video rendering worker and media storage.
 - Authenticated human review interfaces and downstream approval workflows.
@@ -300,7 +339,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis and AGT-03 approved-research script generation are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation and AGT-04 supplied-evidence assessment are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.

@@ -101,6 +101,7 @@ A structured-output smoke test completed successfully using 202 tokens.
 AGT-01 successful runs recorded 1768 and 1695 total tokens respectively.
 AGT-02 successful runs recorded 2120 and 2176 total tokens.
 AGT-03 successful runs recorded 2684 and 2490 total tokens.
+AGT-04 successful runs recorded 3120 and 2910 total tokens.
 
 AGT-02 uses strict JSON Schema for research summaries, source assessments,
 research gaps and editorial recommendations. Local validation rejects
@@ -111,6 +112,15 @@ PostgreSQL stores human research approval decisions, approved report
 snapshots and versioned script payloads. Local JavaScript validates
 segment timing, claim-text matching and source references.
 These checks do not establish factual accuracy or measured audio duration.
+
+AGT-04 uses Groq structured output for supplied-evidence assessment.
+JavaScript validates claim references, registered claim coverage,
+segment coverage and exact claim-text membership.
+PostgreSQL preserves input snapshots, recalculates verdict counts
+and verifies recommendation consistency before report persistence.
+
+Repeated executions demonstrated variability in additional factual
+claim detection. Independent factual verification remains pending.
 
 Free-tier limits and model availability must be checked against the
 actual provider account. No paid usage is authorized automatically.
@@ -309,10 +319,10 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
-keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis and scriptwriter execution.
+keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution and evidence assessment.
 
-Automated source discovery, AGT-04 through AGT-07, automatic task dispatch,
+Automated source discovery, AGT-05 through AGT-07, automatic task dispatch,
 stale-run recovery, media generation,
 rendering, publishing and analytics remain planned implementation work.

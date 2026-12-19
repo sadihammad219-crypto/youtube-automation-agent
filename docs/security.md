@@ -225,6 +225,37 @@ The following security tasks remain before production deployment:
 - Authenticated reviewer identity, automated stale-run recovery,
   execution-data retention and downstream approval enforcement remain pending.
 
+### AGT-04 Fact-checking Agent Security
+
+- Use the existing n8n Groq Bearer Auth credential.
+- Preserve the selected script snapshot for assessment traceability.
+- Verify the upstream approved research report and its snapshot.
+- Verify source mappings against the original curated evidence.
+- Treat source text, scripts and model responses as untrusted data.
+- Exclude internal database identifiers from the model context.
+- Reject unknown references and malformed assessment records.
+- Require complete coverage of registered claims and script segments.
+- Preserve an audit log for permitted punctuation normalization.
+- Recalculate verdict counts and recommendations before persistence.
+- Limit the application role to SELECT and INSERT on assessment reports.
+- Preserve independent_source_verification and publication_authorized
+  as false through database constraints.
+- Keep generated assessments pending human review.
+- Do not use a model recommendation as publishing authorization.
+- Enforce human fact-check approval in downstream production workflows.
+- Store response IDs and token counts without saving model reasoning
+  in application assessment reports.
+- Review n8n execution-data retention for sensitive provider responses.
+- Replace channel profile and script UUIDs with export placeholders.
+- Keep temporary test workflows unpublished after verification.
+
+The application role can insert assessment reports. A separate trusted
+approval mechanism is required before relying on review status for
+downstream authorization.
+
+Independent verification, authenticated reviewer identity, automated
+stale-run recovery and production security hardening remain pending.
+
 ## 13. Security Status
 
 Current project stage: Phase 3 - AI Agent Development. Production security hardening remains pending.
