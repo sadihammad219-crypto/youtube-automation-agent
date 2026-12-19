@@ -203,6 +203,28 @@ The following security tasks remain before production deployment:
 - Recover failed manual runs using verified execution and run identifiers.
 - Automated stale-run recovery and execution-data retention remain pending.
 
+### AGT-03 Scriptwriter Agent Security
+
+- Require a separately recorded human research-report approval.
+- Restrict approval records to authorized database administration.
+- Give the n8n application role read-only access to research review records.
+- Verify the approved report snapshot before generation and persistence.
+- Treat original research evidence and supervisor instructions as untrusted data.
+- Use original curated evidence rather than unverified model-generated analysis
+  as the factual basis for script generation.
+- Validate exact claim-text membership, source references and output structure.
+- Do not equate structural validation with factual accuracy or claim completeness.
+- Require downstream checking of full narration and on-screen text.
+- Store provider identifiers and token metadata without persisting provider
+  reasoning in application script records.
+- Keep scripts in an unverified-draft state with pending human review.
+- Preserve fact-check requirements and publication_authorized false.
+- Replace profile and research review UUIDs with placeholders in exported
+  workflow configurations.
+- Perform secret scans before committing workflow exports.
+- Authenticated reviewer identity, automated stale-run recovery,
+  execution-data retention and downstream approval enforcement remain pending.
+
 ## 13. Security Status
 
 Current project stage: Phase 3 - AI Agent Development. Production security hardening remains pending.

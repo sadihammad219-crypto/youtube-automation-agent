@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-18
+**Last Updated:** 2026-12-19
 
 ## 1. Overview
 
@@ -330,19 +330,21 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–011 create
+the n8n internal database. Application migrations 001–012 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
 competitor channel/video snapshots, editorial topic candidates, scoring runs,
 ranked score snapshots, research sources, brief runs, structured briefs,
 supervisor agent runs, validated task plans, research agent runs
-and structured research reports.
+and structured research reports, human research-report reviews,
+scriptwriter agent runs and structured draft scripts.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02 and SYS-01 have been implemented and tested.
-RES-04, RES-05, RES-06, AGT-01 and AGT-02 successful and controlled failure paths
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03 and SYS-01 have been implemented and tested.
+RES-04, RES-05, RES-06, AGT-01, AGT-02 and AGT-03 successful and controlled failure paths
 have been verified through PostgreSQL. Remaining specialist agents, media production,
-human approvals, publishing and analytics remain under development.
+authenticated review interfaces, remaining human approval gates,
+publishing and analytics remain under development.
 
 ### RES-02 and RES-03 Profile Configuration
 
@@ -393,7 +395,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning and AGT-02 manual research analysis are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning, AGT-02 manual research analysis and AGT-03 approved-research scriptwriting are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -454,3 +456,53 @@ Reports remain unverified drafts with pending human review.
   before performing a targeted manual recovery.
 - Never mark all running records as failed without individual verification.
 - Automated stale-run recovery remains planned.
+
+
+### AGT-03 Configuration
+
+1. Apply migrations 001–012 in order.
+2. Grant the application role SELECT on `research_agent_report_reviews`.
+3. Grant SELECT, INSERT and UPDATE on `scriptwriter_agent_runs`
+   and `scriptwriter_agent_scripts`.
+4. Complete RES-06, AGT-01 and AGT-02 for the selected channel profile.
+5. Have an authorized human reviewer inspect the research report and
+   original sources before recording a review decision through the
+   authorized database administration process.
+6. Record the approved report snapshot, reviewer identifier,
+   review notes, decision and review timestamp.
+7. Import `workflows/agents/AGT-03-scriptwriter-agent.json`.
+8. Bind the local PostgreSQL and Groq Bearer Auth credentials.
+9. Replace REPLACE_WITH_CHANNEL_PROFILE_UUID and
+   REPLACE_WITH_RESEARCH_REVIEW_UUID in Set Scriptwriter Config.
+10. Set provider to groq and model_id to openai/gpt-oss-120b.
+11. Set target_duration_seconds to 45 for the tested Shorts configuration.
+12. Select the updated SYS-01 workflow as Error Workflow.
+13. Enable Always Output Data on the run creation, context loading,
+    script persistence and run completion database nodes.
+14. Execute and verify saved segments, claim records and provider metadata.
+
+The review UUID must identify an actual approved research report
+for the configured channel profile. An arbitrary UUID or a fabricated
+approval must not be used.
+
+AGT-03 runs manually. The approved report snapshot must match the
+current report before a script is generated and persisted.
+
+Generated scripts remain unverified drafts with pending fact-checking
+and human script review. A completed run is not publication approval.
+
+### AGT-03 Troubleshooting
+
+- Verify the research review decision and approved snapshot when
+  run creation or context loading returns no record.
+- Do not grant the application role permission to create its own approvals.
+- If claim text is absent from its segment, correct the generation prompt.
+- Never disable claim-text or source-reference validation.
+- Check the exact failed execution and script persistence status
+  before performing targeted manual recovery.
+- Keep the updated central error-handler query intact for all eight
+  supported run tables.
+- Unpublish temporary controlled-error workflows after testing.
+- Actual voiceover duration and independent factual accuracy
+  require downstream verification.
+- Long-form script generation remains untested.

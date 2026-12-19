@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-18
+**Last Updated:** 2026-12-19
 
 ## 1. Technology Selection Principles
 
@@ -100,10 +100,17 @@ Provider options were considered against the following criteria:
 A structured-output smoke test completed successfully using 202 tokens.
 AGT-01 successful runs recorded 1768 and 1695 total tokens respectively.
 AGT-02 successful runs recorded 2120 and 2176 total tokens.
+AGT-03 successful runs recorded 2684 and 2490 total tokens.
 
 AGT-02 uses strict JSON Schema for research summaries, source assessments,
 research gaps and editorial recommendations. Local validation rejects
 empty or invalid source references before database persistence.
+
+AGT-03 uses the same Groq integration for structured script generation.
+PostgreSQL stores human research approval decisions, approved report
+snapshots and versioned script payloads. Local JavaScript validates
+segment timing, claim-text matching and source references.
+These checks do not establish factual accuracy or measured audio duration.
 
 Free-tier limits and model availability must be checked against the
 actual provider account. No paid usage is authorized automatically.
@@ -302,10 +309,10 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
-keyword, trend, competitor research, topic scoring, research briefs, supervisor planning and research agent analysis.
+keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis and scriptwriter execution.
 
-Automated source discovery, AGT-03 through AGT-07, automatic task dispatch,
+Automated source discovery, AGT-04 through AGT-07, automatic task dispatch,
 stale-run recovery, media generation,
 rendering, publishing and analytics remain planned implementation work.

@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Status:** Phase 3 — AI agent development
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 
 ## 1. Project Overview
 
@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning and AGT-02 manual research analysis are implemented and tested.
+Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis and AGT-03 approved-research draft scriptwriting are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -147,18 +147,19 @@ Profile-linked keyword and recent-video evidence collection has been
 verified through RES-02 and RES-03. Topic-signal derivation remains
 inactive pending API policy review.
 
-FR-05 is implemented through RES-05 using independent editorial assessments, documented weights, deterministic ranking and verified score persistence. Successful and controlled failure paths have been verified. RES-06 implements structured research brief generation using curated source evidence. Source references, limitations and full payload persistence have been verified. Automated fact-checking and human approval remain planned.
+FR-05 is implemented through RES-05 using independent editorial assessments, documented weights, deterministic ranking and verified score persistence. Successful and controlled failure paths have been verified. RES-06 implements structured research brief generation using curated source evidence. Source references, limitations and full payload persistence have been verified. Automated fact-checking remains planned. A separate research-report approval gate is implemented for AGT-03.
 
 ### Supervisor Planning Requirements Status
 
 AGT-01 generates a structured five-agent task plan from curated
 research briefs and validates references, dependencies and persistence.
 
-FR-18 is partially implemented for supervisor and research agent execution tracking,
+FR-18 is partially implemented for supervisor, research agent and scriptwriter execution tracking,
 including provider response identifiers, token usage and failure records.
 
-Automatic specialist-agent dispatch, remaining specialist agents, human approval enforcement,
-script generation, automated fact-checking and publication remain planned.
+Automatic specialist-agent dispatch, AGT-04 through AGT-07,
+remaining human approval enforcement, automated fact-checking
+and publication remain planned.
 
 ### Research Agent Requirements Status
 
@@ -169,9 +170,28 @@ Source references, original evidence, generated assessments,
 research gaps and editorial recommendations are persisted and validated.
 
 FR-07 source traceability is partially implemented through these reports.
-Independent factual verification and explicit approval enforcement
-remain planned.
+Independent factual verification remains planned. AGT-03 enforces
+an explicit human research-report approval before script generation.
 
 FR-18 includes research agent token tracking, verified controlled
 failure handling and manual recovery evidence.
 Automated stale-run reconciliation remains planned.
+
+
+### Scriptwriter Agent Requirements Status
+
+- FR-06 is implemented for the tested Shorts draft-generation path.
+  AGT-03 produces structured narration, timed segments, on-screen text
+  and source-linked claim records from approved research.
+  Long-form generation remains untested.
+- FR-07 is partially implemented through claim-level source traceability.
+  Independent factual verification and complete claim-coverage checks
+  remain pending for AGT-04.
+- FR-13 is partially implemented through recorded human research-report
+  decisions and approved snapshot verification. Authenticated review
+  interfaces, script approval and publication approval remain pending.
+- FR-18 includes scriptwriter run status, provider response identifiers,
+  token metadata, persistence verification and controlled failure evidence.
+
+The generated script is an unverified draft, not a fact-checked
+or publication-approved content asset.

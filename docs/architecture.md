@@ -50,7 +50,10 @@ flowchart TD
     U["User / Admin"] --> N["n8n Orchestrator"]
     N --> R["Research Workflows"]
     R --> S["Supervisor AI Agent"]
-    S --> SC["Script Generation"]
+    S --> RA["Research Agent"]
+    RA --> RR{"Research Approval"}
+    RR -->|Approved| SC["Scriptwriter Agent"]
+    RR -->|Revision| RA
     SC --> FC["Fact Checking"]
     FC --> A{"Script Approval"}
     A -->|Approved| M["Media Production"]
@@ -83,29 +86,40 @@ flowchart TD
 
 The AI layer consists of a Supervisor Agent and specialist agents.
 AGT-01 is implemented and tested for draft task planning. AGT-02 is
-implemented and tested for manual research analysis.
+implemented and tested for manual research analysis. AGT-03 is
+implemented and tested for approved-research draft script generation.
 
 The current implementation uses Groq and the GPT-OSS 120B model
 through an n8n HTTP Request node with strict JSON Schema output.
 Validated task plans are persisted in PostgreSQL with response and
 token metadata. n8n assigns task dependencies and approval requirements.
 
-Current planning sequence:
+Current manually executed sequence:
 
     RES-06 Research Brief
         -> AGT-01 Supervisor Agent
         -> Validate and persist draft task plan
         -> AGT-02 manual research analysis
         -> Persist unverified research report
-        -> Human research review required (planned enforcement)
-        -> Planned AGT-03 through AGT-06 execution
+        -> Explicit human research-report approval
+        -> Verify approved research snapshot
+        -> AGT-03 manual script generation
+        -> Validate and persist unverified draft script
+        -> Planned AGT-04 fact-checking and human script approval
+        -> Planned AGT-05 and AGT-06 execution
 
 The research and fact-check approval requirements are represented
-in the plan. Actual dispatch and approval enforcement remain planned.
+in the plan. AGT-03 enforces the recorded research approval gate.
+Automatic dispatch and downstream fact-check approval enforcement
+remain planned.
 AGT-02 uses the selected supervisor plan and original research brief.
 Its structured report preserves original source evidence separately
 from generated interpretations and identifies gaps and recommendations.
 Reference validation does not establish factual correctness.
+AGT-03 uses original curated source evidence and a separately recorded
+human research-report approval. The approved snapshot must match the
+current report. The script is validated for structure, timing and source
+references, but remains factually unverified and pending human review.
 AGT-07 is reserved for post-publication analytics.
 
 Responsibilities include:
@@ -180,9 +194,13 @@ Implemented application tables:
 - `public.research_agent_runs` — research execution lifecycle, provider and token metadata.
 - `public.research_agent_reports` — versioned research reports and review status.
 
-Migrations 001–011 define the currently implemented application schema.
-Additional entities for scripts, storyboards, media,
-approvals, publishing and analytics remain planned.
+- `public.research_agent_report_reviews` — human review decisions, notes and approved research snapshots.
+- `public.scriptwriter_agent_runs` — approval-linked scriptwriter lifecycle and provider metadata.
+- `public.scriptwriter_agent_scripts` — versioned draft scripts, timed segments and source-linked claims.
+
+Migrations 001–012 define the currently implemented application schema.
+Additional entities for fact-checking, storyboards, media,
+downstream approvals, publishing and analytics remain planned.
 
 The application role `youtube_app` uses explicitly granted table and
 column permissions. n8n's internal role and application data access
@@ -206,12 +224,20 @@ The worker will be independently testable and maintainable.
 
 ## 8. Human Approval Architecture
 
-Human approval is required at four important stages:
+Human approval is required at five important stages:
 
 1. Topic approval.
-2. Script approval.
-3. Final video approval.
-4. Publishing approval.
+2. Research-report approval before script generation.
+3. Script approval after fact-checking.
+4. Final video approval.
+5. Publishing approval.
+
+The research-report approval gate is implemented in AGT-03.
+Review decisions are recorded with an identifier, notes, timestamp
+and an immutable-in-workflow report snapshot. The application role
+can read review records but cannot create or modify them.
+An authenticated review interface and subsequent approval gates
+remain planned.
 
 An automated process must not publish a video merely because
 content generation has completed.
@@ -247,11 +273,11 @@ The following components are planned but not yet implemented:
 
 - Automated external source discovery and candidate generation.
 - Automated recovery of stale manual workflow runs.
-- Specialist agents AGT-03 through AGT-07, automatic task dispatch and approval enforcement.
-- Script generation and fact-checking workflows.
+- Specialist agents AGT-04 through AGT-07, automatic task dispatch and remaining approval enforcement.
+- Independent fact-checking, script revision and final script approval workflows.
 - Image and voice generation integrations.
 - Video rendering worker and media storage.
-- Human approval workflows.
+- Authenticated human review interfaces and downstream approval workflows.
 - YouTube OAuth publishing and analytics.
 - Production monitoring, backup restoration testing and deployment hardening.
 
@@ -274,7 +300,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning and AGT-02 manual research analysis are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis and AGT-03 approved-research script generation are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.

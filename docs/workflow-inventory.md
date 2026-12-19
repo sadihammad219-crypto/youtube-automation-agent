@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-18
+**Last Updated:** 2026-12-19
 
 ## 1. Purpose
 
@@ -65,7 +65,7 @@ A workflow must not be marked Tested without execution evidence.
 |---|---|---|---|
 | AGT-01 | Supervisor Agent | Generate and validate draft specialist-agent task plans | Implemented and Tested |
 | AGT-02 | Research Agent | Analyze curated evidence, research gaps and editorial recommendations | Implemented and Tested |
-| AGT-03 | Scriptwriter Agent | Develop original video scripts | Planned |
+| AGT-03 | Scriptwriter Agent | Generate structured scripts from human-approved research | Implemented and Tested |
 | AGT-04 | Fact-checking Agent | Identify unsupported claims and verify references | Planned |
 | AGT-05 | Creative Agent | Develop visual concepts and storyboards | Planned |
 | AGT-06 | SEO Agent | Prepare metadata and optimization recommendations | Planned |
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained twelve workflows. Ten repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 and AGT-02. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained thirteen workflows. Eleven repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, and AGT-01 through AGT-03. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -349,7 +349,7 @@ Collect YouTube channel configuration and store profiles in PostgreSQL.
 
 ### Database
 - `public.workflow_error_logs`
-- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs`, `public.supervisor_agent_runs` and `public.research_agent_runs`.
+- Updates matching running records in `public.keyword_research_runs`, `public.trend_discovery_runs`, `public.competitor_analysis_runs`, `public.topic_scoring_runs`, `public.research_brief_runs`, `public.supervisor_agent_runs`, `public.research_agent_runs` and `public.scriptwriter_agent_runs`.
 - Duplicate error logs for the same non-null execution ID are prevented.
 
 ### Verified Failure-Handling Tests
@@ -656,7 +656,7 @@ The weighted total score ranges from 0 to 100.
 - Source URL diversity is validated; source independence and factual accuracy
   are not automatically verified.
 - Suggested outlines are rule-based, not AI-generated scripts.
-- Automated research, fact-checking and human approval remain planned.
+- External research automation and fact-checking remain planned. A separate human research-report approval gate is implemented for AGT-03.
 - Research brief completion does not authorize publishing.
 
 ## Phase 2 Implementation Status
@@ -731,8 +731,8 @@ and production compliance review remain pending.
 
 The plan declares research approval requirements before scriptwriting
 and fact-check approval requirements before creative and SEO work.
-These gates describe future execution requirements; enforcement
-and specialist-agent dispatch are not implemented yet.
+AGT-03 enforces the research approval gate. Fact-check approval
+enforcement and automatic specialist-agent dispatch remain planned.
 
 ### Verified Successful Execution
 
@@ -776,9 +776,10 @@ and specialist-agent dispatch are not implemented yet.
 
 - Execution mode is `draft_plan_only`.
 - Structural validation does not establish factual correctness.
-- Human research review remains pending.
-- AGT-02 is implemented for manual research analysis. AGT-03 through AGT-07 remain planned.
-- No actual task dispatch, script generation or publishing is performed.
+- Research brief review and research-report approval are distinct.
+- AGT-02 and AGT-03 support manual specialist-agent execution.
+- AGT-04 through AGT-07 remain planned.
+- The supervisor itself does not dispatch tasks or generate scripts.
 - The plan does not authorize publication.
 - Provider reasoning is not persisted in application plan records;
   n8n execution-data retention remains an operational consideration.
@@ -894,15 +895,163 @@ and specialist-agent dispatch are not implemented yet.
 - Generated summaries may overstate claims and require human review.
 - Independent source verification and automated fact-checking are not performed.
 - Manual execution does not change supervisor dispatch status.
-- Human approval enforcement, automatic orchestration and publishing
-  remain planned.
+- AGT-03 requires a separately recorded human research-report approval.
+- Automatic orchestration and publishing remain planned.
 - n8n execution-data retention and stale-run recovery remain pending.
+
+## AGT-03 | Scriptwriter Agent
+
+**Status:** Implemented and tested
+
+**Export:** `workflows/agents/AGT-03-scriptwriter-agent.json`
+
+**Workflow ID:** `T2CgPkBjcuMswYGb`
+
+### Nodes (Execution Order)
+
+1. When clicking Execute workflow
+2. Set Scriptwriter Config
+3. Create Scriptwriter Agent Run
+4. Load Approved Scriptwriter Context
+5. Build Scriptwriter Request
+6. Request Scriptwriter Script
+7. Validate Scriptwriter Script
+8. Save Scriptwriter Script
+9. Update Scriptwriter Run Metadata
+10. Verify Scriptwriter Run Completion
+
+### Database
+
+- `public.research_agent_report_reviews`
+- `public.scriptwriter_agent_runs`
+- `public.scriptwriter_agent_scripts`
+- Migration: `012_create_scriptwriter_agent.sql`
+
+### Human Research Approval Gate
+
+- Requires an explicit, approved research-report review.
+- Records reviewer identifier, decision, review notes and reviewed timestamp.
+- Preserves the reviewed research report as a JSONB snapshot.
+- Verifies that the current report matches the approved snapshot.
+- Enforces the approved decision through database relationships.
+- The n8n application role has read-only access to review records.
+- Approval authorizes draft script generation only.
+- Reviewer identity is manually supplied; authenticated review UI remains planned.
+
+### Implementation
+
+- Loads the approved research report and completed upstream context.
+- Loads the AGT-03 assignment from the supervisor plan.
+- Uses original curated source evidence as the factual basis.
+- Excludes unverified model analysis from factual source material.
+- Uses Groq with `openai/gpt-oss-120b`.
+- Uses strict JSON Schema structured output.
+- Prompt and script version: `scriptwriter_v1`.
+- Generates timed segments, narration, on-screen text and source-linked claims.
+- Validates exact claim-text membership in the associated segment.
+- Validates segment durations, estimated speaking speed and source references.
+- Persists one draft script per scriptwriter run.
+- Checks saved payload, segment counts, claim counts and provider metadata.
+- Integrates with SYS-01 automatic failure handling.
+- Preserves pending fact-check and human script review requirements.
+- Exports profile and research review UUIDs as configurable placeholders.
+
+### Verified Validation Failure and Recovery
+
+- Execution ID: 175
+- Failed run ID: `8c57752c-d55b-41fa-9d54-ecdf7d9a11c4`
+- Failed stage: Validate Scriptwriter Script
+- Cause: generated claim text did not occur verbatim in its segment.
+- The validator rejected the response before script persistence.
+- The prompt was strengthened to require exact claim-text extraction
+  and clearly labeled fictional examples.
+- The failed manual execution initially remained running.
+- Targeted manual recovery marked the exact run as failed.
+- Validation requirements were not relaxed.
+
+### Verified Successful Execution
+
+- Execution ID: 180
+- Scriptwriter run ID: `45f70170-f21d-4739-8a15-2bda23c7f5e3`
+- Script ID: `1b56dbb0-c9ec-4bf3-a738-9c097d83bf00`
+- Estimated duration: 45 seconds
+- Expected, saved and verified segments: 4
+- Expected, saved and verified claim records: 4
+- Total tokens: 2684
+- Final status: completed
+- Verification status: passed
+- Script review status: pending_review
+
+### Verified Controlled Failure
+
+- Initial test execution 184 exposed a missing research-agent CTE
+  in the modified error-handler query.
+- The full error-handler query was corrected and the stale test run
+  was manually recovered.
+- Successful controlled failure execution ID: 186
+- Failed run ID: `34e3f19d-31c5-4580-b56d-37e4d749ee71`
+- Error log ID: `fff22cd1-1f92-4a3b-bf7f-9a0448e71bc4`
+- Failed stage: Force Controlled Failure
+- Final status: failed
+- PostgreSQL verification confirmed matching execution IDs.
+- The successful scriptwriter run remained unchanged.
+- The temporary controlled test was unpublished.
+
+### Verified Full Workflow Re-execution
+
+- Scriptwriter run ID: `07ab7843-d45b-4abc-a8b7-52e1696ceb2b`
+- Script ID: `b64a8234-d89e-47f4-90e5-c1c91472e661`
+- Research review ID: `cf47d4e1-6391-4ad2-9442-0b83c19da786`
+- Research report ID: `539a5fb8-d7ff-4fec-a799-27a770ad006d`
+- Supervisor plan ID: `fcc3117e-0e97-4c78-8305-8c4a855b6536`
+- Topic: Why AI Can Sound Confident and Still Be Wrong
+- Content format: shorts
+- Estimated duration: 45 seconds
+- Expected, saved and verified segments: 4
+- Expected, saved and verified claim records: 3
+- Narration words: 133
+- Estimated speaking speed: 177 WPM
+- Prompt tokens: 1279
+- Completion tokens: 1211
+- Total tokens: 2490
+- Final status: completed
+- Verification status: passed
+- Script status: unverified_draft
+- Script review status: pending_review
+- Publication authorized: false
+
+### Export Verification
+
+- All ten nodes and workflow connections verified.
+- Research approval conditions and snapshot checks verified.
+- Central error-handler reference and eight run-table updates verified.
+- Always Output Data enabled for database completion guards.
+- Profile and research review UUID placeholders verified.
+- Secret pattern scan passed.
+- Temporary test workflows remain unpublished and excluded.
+
+### Limitations
+
+- Validation covers structure, timing and source references only.
+- Factually unsupported narration and incomplete claim extraction
+  can remain in a structurally valid draft.
+- AGT-04 must examine complete narration and on-screen text,
+  not only registered claims.
+- Human research approval does not constitute script approval.
+- Estimated duration is not measured voiceover duration.
+- The final test exceeded the requested narration word range but
+  remained within the current speaking-speed validation limit.
+- Long-form generation remains untested.
+- Automatic task dispatch, authenticated review UI, script approval
+  and publication remain pending.
+- Automated stale-run recovery and execution-data retention remain pending.
 
 ## Phase 3 Implementation Status
 
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
 AGT-02 Research Agent is implemented and tested for manual research analysis.
-AGT-03 through AGT-07 and automatic orchestration remain planned.
+AGT-03 Scriptwriter Agent is implemented and tested with a human research approval gate.
+AGT-04 through AGT-07 and automatic orchestration remain planned.
 Phase 2 API data retention and production compliance work remain pending.
 
 ## Application Database Migrations
@@ -920,3 +1069,4 @@ Phase 2 API data retention and production compliance work remain pending.
 | `009_create_research_briefs.sql` | Topic research sources, brief runs and structured research briefs |
 | `010_create_supervisor_agent.sql` | Supervisor agent runs and validated draft task plans |
 | `011_create_research_agent.sql` | Research agent runs and structured research reports |
+| `012_create_scriptwriter_agent.sql` | Human research reviews, scriptwriter runs and draft scripts |
