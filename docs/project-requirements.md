@@ -157,7 +157,7 @@ research briefs and validates references, dependencies and persistence.
 FR-18 is partially implemented for supervisor, research agent, scriptwriter and fact-check agent execution tracking,
 including provider response identifiers, token usage and failure records.
 
-Automatic specialist-agent dispatch, AGT-05 through AGT-07,
+Automatic specialist-agent dispatch, AGT-06 and AGT-07,
 remaining human approval enforcement, independent external verification
 and publication remain planned.
 
@@ -271,7 +271,7 @@ validation, approval and execution tracking requirements.
 #### Outstanding Requirements
 
 - Authenticated human factual approval interfaces; manual supplied-evidence V3 approval is recorded.
-- AGT-05 enforcement of the implemented human script approval gate.
+- Human creative-plan review and downstream media production approval.
 - Remaining downstream production and publication approval gates.
 - Independent evidence verification.
 - Additional revision cycles beyond version 3.
@@ -328,6 +328,33 @@ script version and human fact-check review.
 | Publication authorization blocked | Passed |
 
 APR-02 implements creative planning eligibility only.
-AGT-05 gate consumption, independent factual verification,
-actual audio timing verification and final publication approval
-remain outstanding.
+AGT-05 consumes the creative approval gate. Independent factual verification, actual audio timing verification and final publication approval remain outstanding.
+
+
+### Creative Agent Requirements Status
+
+FR-08 is partially implemented through AGT-05, which produces
+structured storyboard scenes and proposed visual asset requirements.
+
+FR-13 enforces the APR-02 human editorial approval gate.
+FR-18 includes creative run tracking, response identifiers,
+token accounting and controlled failure handling.
+
+| Acceptance criterion | Status |
+|---|---|
+| Approved script and supervisor task verified | Passed |
+| Four scenes generated and persisted | Passed |
+| Twelve asset requirements persisted | Passed |
+| Approved script wording and timing preserved | Passed |
+| Source evidence preserved | Passed |
+| Review and normalization audit recorded | Passed |
+| Controlled failure linked to error log | Passed |
+| Failed run produced no creative plan | Passed |
+| Media generation authorization blocked | Passed |
+
+Visual semantic review, asset rights verification, measured narration
+timing and further production workflows remain outstanding.
+
+Successful execution 277 was verified during stepwise development.
+A clean full-workflow regression and separate invalid approval
+snapshot tests remain pending.

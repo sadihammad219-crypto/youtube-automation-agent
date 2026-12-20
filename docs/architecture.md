@@ -125,13 +125,16 @@ Current manually executed sequence:
         -> APR-02 separate human editorial approval
         -> Verify exact approved script and review snapshots
         -> Creative planning eligibility confirmed
-        -> Planned AGT-05 and AGT-06 execution
+        -> AGT-05 manual creative planning
+        -> Validate and persist storyboard and asset requirements
+        -> Unverified creative draft pending human review
+        -> Planned AGT-06 execution and media workflows
 
 The research and fact-check approval requirements are represented
 in the plan. AGT-03 enforces the recorded research approval gate.
 APR-02 verifies recorded human fact-check and editorial approval
 before allowing creative planning eligibility.
-Automatic dispatch and specialist-agent execution remain planned.
+AGT-05 supports manual creative planning from approved context. Automatic specialist-agent dispatch remains planned.
 AGT-02 uses the selected supervisor plan and original research brief.
 Its structured report preserves original source evidence separately
 from generated interpretations and identifies gaps and recommendations.
@@ -407,7 +410,7 @@ and the creative planning gate, but cannot write approval records.
 APR-02 performs no external API requests and creates no agent runs.
 
 An approved decision authorizes creative planning eligibility only.
-AGT-05 must enforce the gate before performing future creative work.
+AGT-05 enforces the gate at run creation, context loading, plan persistence and run completion.
 
 Authenticated review interfaces and subsequent media and publication
 approval gates remain planned.
@@ -446,7 +449,7 @@ The following components are planned but not yet implemented:
 
 - Automated external source discovery and candidate generation.
 - Automated recovery of stale manual workflow runs.
-- Specialist agents AGT-05 through AGT-07, automatic task dispatch and remaining approval enforcement.
+- Specialist agents AGT-06 and AGT-07, automatic task dispatch and remaining production and publication approval enforcement.
 - Independent external source verification and authenticated fact-check review workflows.
 - Additional script revision cycles beyond V3.
 - Audio-based narration timing verification.
@@ -476,7 +479,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision and APR-02 script approval are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval and AGT-05 creative planning are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.
@@ -505,3 +508,34 @@ The creative planning gate does not authorize automatic dispatch,
 media production or publication.
 
 V4 and later revision cycles are not implemented.
+
+
+## Approval-Gated Creative Planning
+
+Migration 018 adds the Creative Agent persistence boundary.
+
+    APR-02 creative approval gate
+        -> Eligible creative context
+        -> Immutable run context snapshot
+        -> Groq structured visual proposal
+        -> Deterministic approved script reconstruction
+        -> Creative plan persistence
+        -> Completion and review restrictions
+
+The workflow preserves the selected script version, supervisor task,
+human approvals, reviewed report references and source evidence.
+
+One storyboard scene is constructed for each approved script segment.
+Model-generated visual proposals are kept separate from canonical
+narration, timing and on-screen text. Asset requirements remain
+planned, not generated or licensed.
+
+Database triggers revalidate eligibility and snapshot integrity.
+Column-level UPDATE grants restrict the application role to run
+execution metadata. Creative plans cannot be modified by that role.
+
+SYS-01 supports failure handling across eleven application run tables.
+
+The creative plan does not authorize media generation, automatic
+dispatch or publication. Visual semantics, actual audio timing,
+font and asset rights, and readability require downstream review.

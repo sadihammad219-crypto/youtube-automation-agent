@@ -67,7 +67,7 @@ A workflow must not be marked Tested without execution evidence.
 | AGT-02 | Research Agent | Analyze curated evidence, research gaps and editorial recommendations | Implemented and Tested |
 | AGT-03 | Scriptwriter Agent | Generate structured scripts from human-approved research | Implemented and Tested |
 | AGT-04 | Fact-checking Agent | Assess original V1 and revised V2/V3 script claims against supplied curated evidence | Implemented and Tested |
-| AGT-05 | Creative Agent | Develop visual concepts and storyboards | Planned |
+| AGT-05 | Creative Agent | Generate approval-gated visual concepts, storyboards and asset requirements | Implemented and Tested |
 | AGT-06 | SEO Agent | Prepare metadata and optimization recommendations | Planned |
 | AGT-07 | Analytics Agent | Analyze channel performance and recommend improvements | Planned |
 
@@ -731,8 +731,7 @@ and production compliance review remain pending.
 
 The plan declares research approval requirements before scriptwriting
 and fact-check approval requirements before creative and SEO work.
-AGT-03 enforces the research approval gate. Fact-check approval
-enforcement and automatic specialist-agent dispatch remain planned.
+AGT-03 enforces the research approval gate. AGT-05 enforces separate human fact-check and editorial approval. Automatic specialist-agent dispatch remains planned.
 
 ### Verified Successful Execution
 
@@ -778,7 +777,7 @@ enforcement and automatic specialist-agent dispatch remain planned.
 - Structural validation does not establish factual correctness.
 - Research brief review and research-report approval are distinct.
 - AGT-02 and AGT-03 support manual specialist-agent execution.
-- AGT-04 supports manual evidence assessment. AGT-05 through AGT-07 remain planned.
+- AGT-04 supports manual evidence assessment and AGT-05 supports manual approval-gated creative planning. AGT-06 and AGT-07 remain planned.
 - The supervisor itself does not dispatch tasks or generate scripts.
 - The plan does not authorize publication.
 - Provider reasoning is not persisted in application plan records;
@@ -1478,8 +1477,7 @@ reference checks and finding coverage reconciliation.
 | Revision created during failure | No |
 | Existing completed revision | Preserved |
 
-SYS-01 now supports failure updates across ten application
-run tables, including `public.script_revision_runs`.
+At the script revision milestone, SYS-01 supported ten application run tables. AGT-05 subsequently extends coverage to eleven.
 
 ### Export Verification
 
@@ -1790,7 +1788,7 @@ and linked report identities. It does not authorize publication.
 ### Restrictions and Testing Limitations
 
 - Approval permits creative planning only.
-- AGT-05 Creative Agent is not yet implemented.
+- AGT-05 consumes the implemented creative approval gate. Media generation remains unauthorized.
 - Independent external source verification has not been performed.
 - Actual narration duration has not been measured.
 - SEG-03 estimated narration pacing is 185 WPM.
@@ -1801,16 +1799,148 @@ and linked report identities. It does not authorize publication.
 - Approval supersession, revocation and automatic dispatch remain
   outside the implemented scope.
 
+## AGT-05 | Creative Agent
+
+**Status:** Implemented and tested for the approved V3 Shorts path.
+
+**Export:** `workflows/agents/AGT-05-creative-agent.json`
+
+**Workflow ID:** `3agpBh35X686gKNR`
+
+**Provider:** Groq
+
+**Model:** `openai/gpt-oss-120b`
+
+**Prompt version:** `creative_agent_v1`
+
+**Execution:** Manual; creative planning only.
+
+### Responsibilities
+
+- Consume the APR-02 creative approval gate.
+- Validate the selected script version and AGT-05 supervisor task.
+- Preserve original narration, timing, claims and evidence.
+- Generate a visual concept and coherent vertical style guide.
+- Produce one storyboard scene per approved script segment.
+- Record planned asset requirements and licensing uncertainty.
+- Normalize overlay layout instructions without rewriting approved text.
+- Preserve unverified model proposals and review warnings.
+- Record provider response metadata and token usage.
+- Persist and verify a separate creative plan.
+
+### Workflow Nodes
+
+1. Manual Trigger
+2. Set Creative Agent Config
+3. Create Creative Agent Run
+4. Load Approved Creative Context
+5. Build Creative Agent Request
+6. Request Creative Plan
+7. Validate Creative Plan
+8. Save Creative Plan
+9. Update Creative Agent Run Metadata
+10. Verify Creative Agent Completion
+
+### Database Integration
+
+Migration `018_create_creative_agent.sql` introduces:
+
+- `creative_agent_eligible_context`
+- `creative_agent_runs`
+- `creative_agent_plans`
+
+Database triggers validate eligible context, script snapshot integrity,
+scene coverage, asset counts and run completion.
+
+The application role has SELECT-only access to eligible context,
+SELECT and INSERT on creative plans, and restricted column-level
+UPDATE permissions on run execution metadata.
+
+Human approval records remain read-only for the application role.
+
+### Verified Successful Execution
+
+| Property | Result |
+|---|---|
+| Execution ID | 277 |
+| Script version | 3 |
+| Content format | shorts |
+| Aspect ratio | 9:16 |
+| Estimated duration | 45 seconds |
+| Expected, saved and verified scenes | 4 |
+| Expected, saved and verified asset requirements | 12 |
+| Original registered claims | 3 |
+| Source evidence records | 3 |
+| Review warnings | 8 |
+| Normalization entries | 16 |
+| Prompt tokens | 1794 |
+| Completion tokens | 1903 |
+| Total tokens | 3697 |
+| Approval snapshot matches | true |
+| Run status | completed |
+| Verification status | passed |
+| Review status | pending_review |
+| Media generation authorized | false |
+| Automatic dispatch authorized | false |
+| Publication authorized | false |
+
+The model proposed an unverified font licensing claim, a paid-tool
+suggestion, alternate on-screen wording and a potentially misleading
+verification-style icon.
+
+These proposals are retained as unverified draft material with
+deterministic review warnings and production restrictions. Approved
+narration, timing, claims, source evidence and on-screen text are preserved.
+
+### Verified Controlled Failure
+
+| Property | Result |
+|---|---|
+| Execution ID | 285 |
+| Failed stage | Force Controlled Failure |
+| Run status | failed |
+| Central Error Handler | Successful |
+| Error-log linkage | Verified |
+| Approval snapshot | Preserved |
+| Creative plan created by failed run | No |
+
+SYS-01 now supports failure recording across eleven application run tables.
+
+### Export Verification
+
+- Ten connected AGT-05 nodes validated.
+- Existing eleven-table SYS-01 handler configuration verified.
+- PostgreSQL and Groq credential references verified.
+- Portable profile and approval UUID placeholders applied.
+- Secret pattern and live application UUID scans passed.
+- Export JSON readback passed.
+- Controlled Error Test and temporary Groq test excluded.
+
+### Restrictions and Testing Limitations
+
+- Creative plans remain unverified drafts requiring human review.
+- Visual quality and semantic correctness have not been established.
+- Asset licensing, actual audio timing and text readability remain unverified.
+- No actual assets or media files were generated.
+- Long-form creative planning is not implemented.
+- Warning detection is heuristic and does not establish factual accuracy.
+- Independent source verification has not been performed.
+- Successful execution was verified during stepwise development.
+- A new clean full-workflow regression and separate invalid-approval
+  snapshot tests remain outstanding.
+- Creative planning authorization does not authorize production,
+  automatic dispatch or publication.
+
 ## Phase 3 Implementation Status
 
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
 AGT-02 Research Agent is implemented and tested for manual research analysis.
 AGT-03 Scriptwriter Agent is implemented and tested with a human research approval gate.
 AGT-04 Fact-checking Agent supports revision-aware supplied-evidence assessment of original V1 and revised V2/V3 scripts.
-AGT-05 through AGT-07 and automatic orchestration remain planned.
+AGT-05 Creative Agent is implemented and tested for manual Shorts creative planning. AGT-06, AGT-07 and automatic orchestration remain planned.
 SCR-04 Script Revision supports targeted V1-to-V2 and human-directed V2-to-V3 draft revision.
 V3 supplied-evidence human fact-check approval is recorded.
-APR-02 Script Approval is implemented and tested for the recorded V3 draft. Independent source verification, V4+ revision cycles, AGT-05 execution and automatic dispatch remain pending.
+APR-02 Script Approval and AGT-05 creative planning are implemented and tested for the recorded V3 draft. Independent source verification, V4+ revision cycles, media generation and automatic dispatch remain pending.
 Phase 2 API data retention and production compliance work remain pending.
 
 ## Application Database Migrations
@@ -1834,3 +1964,4 @@ Phase 2 API data retention and production compliance work remain pending.
 | `015_create_script_fact_check_reviews.sql` | Human decisions, reviewed script snapshots, linked report snapshots and deferred validation |
 | `016_add_human_review_revision_linkage.sql` | Parent revision and human review references for subsequent script revisions |
 | `017_create_script_approval.sql` | Version-specific human editorial decisions, approval candidates and creative planning authorization |
+| `018_create_creative_agent.sql` | Approval-gated creative runs, storyboard plans and snapshot validation triggers |

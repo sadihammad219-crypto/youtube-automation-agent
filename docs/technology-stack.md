@@ -200,7 +200,7 @@ These measurements describe one development execution.
 Production throughput, complete retry accounting and actual
 recorded audio duration remain unverified.
 
-The current implementation supports fresh V2/V3 assessment through AGT-04. V3 supplied-evidence human fact-check approval has been recorded separately. APR-02 implements separate editorial approval and creative planning eligibility. Independent source verification and downstream agent execution remain outstanding.
+The current implementation supports fresh V2/V3 assessment through AGT-04. V3 supplied-evidence human fact-check approval has been recorded separately. APR-02 implements separate editorial approval and creative planning eligibility. AGT-05 implements manual approval-gated creative planning. Independent source verification and subsequent production execution remain outstanding.
 
 ## 7. Research and Trend Discovery
 
@@ -384,11 +384,11 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
-keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment and script revision.
+keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision and creative planning.
 
-Automated source discovery, AGT-05 through AGT-07, automatic task dispatch,
+Automated source discovery, AGT-06 and AGT-07, automatic task dispatch,
 stale-run recovery, media generation,
 rendering, publishing and analytics remain planned implementation work.
 
@@ -440,3 +440,35 @@ APR-02 requires no additional provider, API key or LLM token usage.
 Pre-approval and post-approval tests passed for the selected V3 script.
 Actual audio timing and independent source verification remain
 outside the tested implementation.
+
+
+## Creative Agent Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n manual workflow |
+| LLM provider | Groq |
+| Model | openai/gpt-oss-120b |
+| Response format | Strict JSON Schema |
+| Input authorization | PostgreSQL security-invoker approval view |
+| Run and plan storage | PostgreSQL JSONB |
+| Snapshot integrity | PostgreSQL validation triggers |
+| Script preservation | Deterministic JavaScript reconstruction |
+| Application access | Restricted run metadata updates |
+| Storyboard format | Vertical 9:16 Shorts |
+| Media generation | Not implemented |
+
+Migration 018 provides the Creative Agent database foundation.
+
+Execution 277 persisted four storyboard scenes and twelve proposed
+asset requirements using 1794 prompt tokens, 1903 completion tokens
+and 3697 total tokens.
+
+Eight review warnings and sixteen normalization entries were recorded.
+Model licensing assertions were not treated as verified facts.
+
+Controlled failure execution 285 verified matching error-log linkage.
+No additional creative or media provider was integrated.
+
+Actual images, recording, rendering and asset-rights verification
+remain planned.

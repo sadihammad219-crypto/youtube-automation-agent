@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–017 create
+the n8n internal database. Application migrations 001–018 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -340,10 +340,10 @@ supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
-linked assessment snapshots, versioned script drafts, human fact-check reviews and script approval records.
+linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs and structured creative plans.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, SCR-04, APR-02 and SYS-01 have been implemented and tested.
-RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04 and SCR-04 successful and controlled failure paths
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. Remaining specialist agents, media production,
 authenticated review interfaces, remaining human approval gates,
 publishing and analytics remain under development.
@@ -512,7 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–017 in order, including revision and human review references and the required application-role permissions.
+1. Apply migrations 001–018 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -707,7 +707,7 @@ Execute AGT-04 manually and confirm:
 - Fact-check approval, downstream dispatch authorization and
   publication authorization remain false.
 
-Manual V3 supplied-evidence human approval is implemented. Separate script approval is implemented through APR-02. V4+ cycles, authenticated review interfaces and downstream agent-side enforcement remain pending.
+Manual V3 supplied-evidence human approval is implemented. Separate script approval is implemented through APR-02. AGT-05 enforces the creative approval gate. V4+ cycles, authenticated review interfaces and subsequent production approval remain pending.
 
 #### Troubleshooting
 
@@ -833,3 +833,68 @@ Automatic dispatch and publication authorization must remain false.
 
 The recorded V3 path passed pre-approval and post-approval tests.
 Keep the APR-02 workflow inactive for manual execution.
+
+
+### AGT-05 Creative Agent Configuration
+
+Apply Migration 018 only if it has not already been applied.
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/018_create_creative_agent.sql
+~~~
+
+Configure the application role using the database administrator.
+
+~~~sql
+REVOKE ALL
+ON public.creative_agent_eligible_context,
+   public.creative_agent_runs,
+   public.creative_agent_plans
+FROM youtube_app;
+
+GRANT SELECT
+ON public.creative_agent_eligible_context
+TO youtube_app;
+
+GRANT SELECT, INSERT
+ON public.creative_agent_runs,
+   public.creative_agent_plans
+TO youtube_app;
+
+GRANT UPDATE (
+    response_id,
+    prompt_tokens,
+    completion_tokens,
+    total_tokens,
+    status,
+    failed_stage,
+    completed_at,
+    failed_at
+)
+ON public.creative_agent_runs
+TO youtube_app;
+~~~
+
+Import the workflow:
+
+`workflows/agents/AGT-05-creative-agent.json`
+
+Import or update the eleven-table SYS-01 Central Error Handler.
+
+Configure the PostgreSQL and existing Groq Bearer Auth credentials.
+Select SYS-01 as the error workflow.
+
+Replace the portable channel profile UUID and script approval UUID.
+Set the corresponding approved script version number.
+
+Execute manually using an eligible creative approval context.
+
+Verify the creative run, persisted scenes, asset requirement counts,
+review warnings and final completion status.
+
+A completed creative run is not permission to generate media.
+Review the proposed visuals, original script wording, licensing
+requirements and pacing restrictions before further production.
+
+Keep AGT-05 inactive for manual execution.
+Keep temporary Controlled Error Test workflows unpublished outside tests.
