@@ -200,7 +200,7 @@ These measurements describe one development execution.
 Production throughput, complete retry accounting and actual
 recorded audio duration remain unverified.
 
-The current implementation supports fresh V2/V3 assessment through AGT-04. V3 supplied-evidence human fact-check approval has been recorded separately. APR-02 implements separate editorial approval and creative planning eligibility. AGT-05 implements manual approval-gated creative planning. Independent source verification and subsequent production execution remain outstanding.
+The current implementation supports fresh V2/V3 assessment through AGT-04. V3 supplied-evidence human fact-check approval has been recorded separately. APR-02 implements separate editorial approval and creative planning eligibility. AGT-05 implements manual approval-gated creative planning. AGT-06 implements manual SEO metadata preparation. Independent source verification and subsequent production execution remain outstanding.
 
 ## 7. Research and Trend Discovery
 
@@ -384,11 +384,11 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
-keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision and creative planning.
+keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
-Automated source discovery, AGT-06 and AGT-07, automatic task dispatch,
+Automated source discovery, AGT-07, automatic task dispatch,
 stale-run recovery, media generation,
 rendering, publishing and analytics remain planned implementation work.
 
@@ -472,3 +472,36 @@ No additional creative or media provider was integrated.
 
 Actual images, recording, rendering and asset-rights verification
 remain planned.
+
+
+## SEO Agent Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n manual workflow |
+| LLM provider | Groq |
+| Model | openai/gpt-oss-120b |
+| Response format | Strict JSON Schema |
+| Eligibility | PostgreSQL security-invoker view |
+| Draft storage | PostgreSQL JSONB |
+| Snapshot validation | PostgreSQL triggers |
+| Metadata validation | JavaScript and database safeguards |
+| Source attribution | Deterministic URL from approved evidence |
+| SEO metrics | Not independently verified |
+| External SEO API | Not integrated |
+| Approval scope | Draft SEO planning only |
+
+Migration 019 provides the SEO Agent database foundation.
+
+Execution 290 used 1655 prompt tokens and 460 completion tokens,
+with 2115 total tokens.
+
+Twelve tags, two alternative titles, three hashtags, one title
+normalization and five review warnings were persisted.
+
+Controlled failure execution 298 verified matching error-log linkage.
+The existing Groq credential is reused; no additional SEO provider
+or API credential was introduced.
+
+Search volume, competition, ranking, CTR and production performance
+remain unverified. Metadata and creative plans require human review.

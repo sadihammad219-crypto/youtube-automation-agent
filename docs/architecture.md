@@ -128,13 +128,14 @@ Current manually executed sequence:
         -> AGT-05 manual creative planning
         -> Validate and persist storyboard and asset requirements
         -> Unverified creative draft pending human review
-        -> Planned AGT-06 execution and media workflows
+        -> AGT-06 manual SEO metadata preparation
+        -> Pending metadata review and planned media workflows
 
 The research and fact-check approval requirements are represented
 in the plan. AGT-03 enforces the recorded research approval gate.
 APR-02 verifies recorded human fact-check and editorial approval
 before allowing creative planning eligibility.
-AGT-05 supports manual creative planning from approved context. Automatic specialist-agent dispatch remains planned.
+AGT-05 supports manual creative planning from approved context. AGT-06 prepares metadata drafts from eligible script and creative dependency snapshots. Automatic specialist-agent dispatch remains planned.
 AGT-02 uses the selected supervisor plan and original research brief.
 Its structured report preserves original source evidence separately
 from generated interpretations and identifies gaps and recommendations.
@@ -449,7 +450,7 @@ The following components are planned but not yet implemented:
 
 - Automated external source discovery and candidate generation.
 - Automated recovery of stale manual workflow runs.
-- Specialist agents AGT-06 and AGT-07, automatic task dispatch and remaining production and publication approval enforcement.
+- Specialist agent AGT-07, automatic task dispatch and remaining production and publication approval enforcement.
 - Independent external source verification and authenticated fact-check review workflows.
 - Additional script revision cycles beyond V3.
 - Audio-based narration timing verification.
@@ -479,7 +480,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval and AGT-05 creative planning are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval, AGT-05 creative planning and AGT-06 SEO metadata preparation are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.
@@ -534,8 +535,55 @@ Database triggers revalidate eligibility and snapshot integrity.
 Column-level UPDATE grants restrict the application role to run
 execution metadata. Creative plans cannot be modified by that role.
 
-SYS-01 supports failure handling across eleven application run tables.
+AGT-05 extended SYS-01 failure handling to eleven application run tables. AGT-06 subsequently extends coverage to twelve.
 
 The creative plan does not authorize media generation, automatic
 dispatch or publication. Visual semantics, actual audio timing,
 font and asset rights, and readability require downstream review.
+
+
+## SEO Metadata Planning
+
+Migration 019 adds a separate SEO persistence boundary.
+
+    APR-02 approved script context
+        -> Completed AGT-05 creative draft
+        -> AGT-06 supervisor task eligibility
+        -> Immutable SEO run context
+        -> Groq structured metadata proposal
+        -> Character limits and wording validation
+        -> Deterministic source URL attribution
+        -> SEO metadata draft persistence
+        -> Completion verification and human review
+
+The eligibility view reconciles the selected script approval,
+creative dependency, source evidence and supervisor task.
+
+The creative plan remains pending review. A completed AGT-05
+execution is a dependency condition, not human creative approval.
+
+SEO metadata is stored separately from the approved script and
+creative plan. Original model proposals, normalization records
+and reviewer warnings remain available for audit.
+
+The assigned task limits titles to 100 characters, descriptions
+to 150 characters including the appended source URL, and tags to
+10–12 unique entries.
+
+Metadata recommendations do not modify the approved narration
+or authorize changes to canonical on-screen text.
+
+Database triggers enforce identity, context snapshot integrity,
+lineage, source attribution and completion requirements.
+
+The application role can insert runs and drafts but cannot
+modify saved metadata or approval snapshots.
+
+The successful V3 execution and controlled failure were verified.
+SYS-01 supports failure tracking across twelve application run tables.
+
+No external SEO metrics provider is integrated. Metadata relevance
+does not establish search volume, ranking or audience demand.
+
+Human metadata and visual review remain mandatory. Media generation,
+automatic dispatch and publication authorization remain false.

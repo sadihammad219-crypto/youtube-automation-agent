@@ -68,7 +68,7 @@ A workflow must not be marked Tested without execution evidence.
 | AGT-03 | Scriptwriter Agent | Generate structured scripts from human-approved research | Implemented and Tested |
 | AGT-04 | Fact-checking Agent | Assess original V1 and revised V2/V3 script claims against supplied curated evidence | Implemented and Tested |
 | AGT-05 | Creative Agent | Generate approval-gated visual concepts, storyboards and asset requirements | Implemented and Tested |
-| AGT-06 | SEO Agent | Prepare metadata and optimization recommendations | Planned |
+| AGT-06 | SEO Agent | Prepare approval-context-validated SEO metadata and optimization recommendations | Implemented and Tested |
 | AGT-07 | Analytics Agent | Analyze channel performance and recommend improvements | Planned |
 
 ## 7. Script Workflows
@@ -210,7 +210,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained fifteen workflows. Thirteen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-04, and SCR-04. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained eighteen workflows. Sixteen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-06, SCR-04 and APR-02. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -777,7 +777,7 @@ AGT-03 enforces the research approval gate. AGT-05 enforces separate human fact-
 - Structural validation does not establish factual correctness.
 - Research brief review and research-report approval are distinct.
 - AGT-02 and AGT-03 support manual specialist-agent execution.
-- AGT-04 supports manual evidence assessment and AGT-05 supports manual approval-gated creative planning. AGT-06 and AGT-07 remain planned.
+- AGT-04 supports manual evidence assessment and AGT-05 supports manual approval-gated creative planning. AGT-06 supports manual SEO draft preparation. AGT-07 remains planned.
 - The supervisor itself does not dispatch tasks or generate scripts.
 - The plan does not authorize publication.
 - Provider reasoning is not persisted in application plan records;
@@ -1477,7 +1477,7 @@ reference checks and finding coverage reconciliation.
 | Revision created during failure | No |
 | Existing completed revision | Preserved |
 
-At the script revision milestone, SYS-01 supported ten application run tables. AGT-05 subsequently extends coverage to eleven.
+At the script revision milestone, SYS-01 supported ten application run tables. AGT-05 extended coverage to eleven and AGT-06 extends coverage to twelve.
 
 ### Export Verification
 
@@ -1904,7 +1904,7 @@ narration, timing, claims, source evidence and on-screen text are preserved.
 | Approval snapshot | Preserved |
 | Creative plan created by failed run | No |
 
-SYS-01 now supports failure recording across eleven application run tables.
+At the AGT-05 milestone, SYS-01 supported eleven application run tables. AGT-06 subsequently extends coverage to twelve.
 
 ### Export Verification
 
@@ -1931,13 +1931,159 @@ SYS-01 now supports failure recording across eleven application run tables.
 - Creative planning authorization does not authorize production,
   automatic dispatch or publication.
 
+## AGT-06 | SEO Agent
+
+**Status:** Implemented and tested for the recorded V3 Shorts path.
+
+**Export:** `workflows/agents/AGT-06-seo-agent.json`
+
+**Workflow ID:** `QThRyZBAckudWz4L`
+
+**Provider:** Groq
+
+**Model:** `openai/gpt-oss-120b`
+
+**Prompt version:** `seo_agent_v1`
+
+**Execution:** Manual; SEO planning only.
+
+### Responsibilities
+
+- Require an eligible approved script and completed AGT-05 draft.
+- Validate the exact approval context and assigned supervisor task.
+- Preserve script lineage, research evidence and source limitations.
+- Generate a primary keyword, title and two alternative titles.
+- Enforce the assigned 100-character title limit.
+- Enforce the assigned 150-character cited description limit.
+- Generate 10–12 unique tags and up to three hashtags.
+- Append the approved description source URL deterministically.
+- Preserve original model proposals and title normalization records.
+- Record optimization recommendations as unverified proposals.
+- Prevent media generation, automatic dispatch and publication.
+
+### Workflow Nodes
+
+1. Manual Trigger
+2. Set SEO Agent Config
+3. Create SEO Agent Run
+4. Load SEO Planning Context
+5. Build SEO Agent Request
+6. Request SEO Metadata
+7. Validate SEO Metadata
+8. Save SEO Metadata
+9. Update SEO Agent Run Metadata
+10. Verify SEO Agent Completion
+
+### Database Integration
+
+Migration `019_create_seo_agent.sql` introduces:
+
+- `seo_agent_eligible_context`
+- `seo_agent_runs`
+- `seo_agent_metadata`
+
+The eligibility view requires a completed creative run, exact
+approval context and the assigned AGT-06 supervisor dependency.
+
+The linked creative plan remains pending visual review. Its completed
+workflow status does not establish human creative approval.
+
+Database triggers validate execution context, immutable run identity,
+metadata lineage, source attribution, title and description limits,
+unique tag counts and run completion.
+
+The application role has SELECT-only access to eligible context,
+SELECT and INSERT on SEO run and metadata tables, and restricted
+column-level UPDATE access to execution metadata.
+
+### Verified Successful Execution
+
+| Property | Result |
+|---|---|
+| Execution ID | 290 |
+| Script version | 3 |
+| Content format | shorts |
+| Primary keyword | AI hallucination |
+| Title characters | 63 |
+| Description characters | 131 |
+| Expected, saved and verified tags | 12 |
+| Alternative titles | 2 |
+| Hashtags | 3 |
+| Original evidence sources | 3 |
+| Assigned evidence sources | 2 |
+| Description citation reference | S3 |
+| Optimization recommendations | 2 |
+| Title normalization entries | 1 |
+| Review warnings | 5 |
+| Prompt tokens | 1655 |
+| Completion tokens | 460 |
+| Total tokens | 2115 |
+| Approval snapshot matches | true |
+| Metadata snapshot matches | true |
+| Run status | completed |
+| Verification status | passed |
+| Review status | pending_review |
+| Creative plan approved | false |
+| SEO metrics verified | false |
+| Media generation authorized | false |
+| Automatic dispatch authorized | false |
+| Publication authorized | false |
+
+The original proposed title included an unsupported frequency term
+("often"). The validator replaced it with a title constructed from
+the contextual primary keyword and approved script title.
+
+The original proposal and normalization reason are retained.
+
+The description includes the original NIST source URL from S3.
+The full source evidence snapshot preserves S1, S2 and S3, while
+the assigned metadata evidence references are S1 and S3.
+
+### Verified Controlled Failure
+
+| Property | Result |
+|---|---|
+| Execution ID | 298 |
+| Failed stage | Force Controlled Failure |
+| Run status | failed |
+| Central Error Handler | Successful |
+| Error-log linkage | Verified |
+| Approval snapshot | Preserved |
+| SEO metadata created by failed run | No |
+
+SYS-01 supports twelve application run tables. The previous eleven
+error-handling integrations were preserved and verified.
+
+### Export Verification
+
+- Ten connected AGT-06 nodes validated.
+- Database approval and completion safeguards checked.
+- PostgreSQL and Groq credential references verified.
+- Profile, script approval and creative plan UUID placeholders applied.
+- Known secret pattern and live application UUID scans passed.
+- Export JSON readback passed.
+- Temporary controlled-error and Groq test workflows excluded.
+
+### Restrictions and Testing Limitations
+
+- Metadata remains an unverified draft requiring human review.
+- Keywords and tags are relevance-based recommendations.
+- Search volume, competition, CTR and ranking are not verified.
+- Title wording validation is heuristic, not independent fact-checking.
+- Optimization recommendations do not modify approved script content.
+- Creative visual review, licensing and actual audio timing remain pending.
+- Successful execution was verified during stepwise development.
+- A clean full-workflow regression and separate invalid-approval
+  execution tests remain outstanding.
+- No media generation, automatic dispatch or publication is authorized.
+
 ## Phase 3 Implementation Status
 
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
 AGT-02 Research Agent is implemented and tested for manual research analysis.
 AGT-03 Scriptwriter Agent is implemented and tested with a human research approval gate.
 AGT-04 Fact-checking Agent supports revision-aware supplied-evidence assessment of original V1 and revised V2/V3 scripts.
-AGT-05 Creative Agent is implemented and tested for manual Shorts creative planning. AGT-06, AGT-07 and automatic orchestration remain planned.
+AGT-05 Creative Agent is implemented and tested for manual Shorts creative planning. AGT-06 is implemented and tested for manual SEO metadata preparation. AGT-07 and automatic orchestration remain planned.
 SCR-04 Script Revision supports targeted V1-to-V2 and human-directed V2-to-V3 draft revision.
 V3 supplied-evidence human fact-check approval is recorded.
 APR-02 Script Approval and AGT-05 creative planning are implemented and tested for the recorded V3 draft. Independent source verification, V4+ revision cycles, media generation and automatic dispatch remain pending.
@@ -1965,3 +2111,4 @@ Phase 2 API data retention and production compliance work remain pending.
 | `016_add_human_review_revision_linkage.sql` | Parent revision and human review references for subsequent script revisions |
 | `017_create_script_approval.sql` | Version-specific human editorial decisions, approval candidates and creative planning authorization |
 | `018_create_creative_agent.sql` | Approval-gated creative runs, storyboard plans and snapshot validation triggers |
+| `019_create_seo_agent.sql` | SEO eligibility context, execution tracking, metadata drafts and snapshot validation triggers |

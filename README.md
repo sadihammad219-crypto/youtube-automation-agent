@@ -102,11 +102,12 @@ Implemented and verified:
 - `SCR-04 | Script Revision`, including targeted segment revision, deterministic reconstruction, versioned draft persistence and fact-check finding traceability.
 - `APR-02 | Script Approval`, including recorded human editorial approval, exact snapshot validation and a read-only creative planning authorization gate.
 - `AGT-05 | Creative Agent`, including approval-gated visual planning, timed storyboard scenes, proposed asset requirements and creative review warnings.
+- `AGT-06 | SEO Agent`, including version-specific metadata drafts, source-linked descriptions, title normalization and relevance-based keyword recommendations.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
-- Shared workflow error logging and failure tracking across eleven application run tables.
-- Database migrations 001–018.
-- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-05, SCR-04 and APR-02.
+- Shared workflow error logging and failure tracking across twelve application run tables.
+- Database migrations 001–019.
+- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-06, SCR-04 and APR-02.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -126,7 +127,7 @@ The revision workflow records change history, finding coverage, claim references
 
 Not yet implemented:
 - Automated external source discovery and candidate generation.
-- Specialist agents AGT-06 and AGT-07 and automatic task dispatch.
+- Specialist agent AGT-07 and automatic task dispatch.
 - Automated stale-run recovery.
 - Independent external source verification, V4+ revision cycles, and approval revocation and supersession.
 - Media generation and video rendering.
@@ -203,3 +204,31 @@ The Creative Plan remains an unverified draft pending human review.
 Asset generation, licensing verification, actual audio timing,
 automatic dispatch, media production and YouTube publication
 remain outside the implemented scope.
+
+
+## SEO Agent
+
+AGT-06 prepares source-linked metadata drafts through manual execution
+using the approved V3 script and a completed AGT-05 creative draft.
+
+Migration 019 introduces an eligible SEO context, execution tracking,
+metadata persistence and database integrity triggers.
+
+The tested Shorts path produces a primary keyword, a title, two
+alternative titles, a cited description, twelve tags, three hashtags
+and two optimization recommendations.
+
+The assigned title and description limits are enforced. Original
+source evidence and creative plan lineage are preserved.
+
+An unsupported frequency term in the proposed title was detected
+and normalized. The original proposal remains available for audit.
+
+Successful execution 290 and controlled failure 298 were verified.
+The Central Error Handler now supports twelve application run tables.
+
+SEO metadata remains an unverified draft pending human review.
+Search volume, keyword competition, CTR and ranking are not verified.
+
+Creative visual approval, actual audio timing, asset licensing,
+media generation, automatic dispatch and publication remain pending.

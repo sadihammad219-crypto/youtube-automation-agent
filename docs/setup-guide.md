@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–018 create
+the n8n internal database. Application migrations 001–019 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -340,10 +340,10 @@ supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
-linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs and structured creative plans.
+linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs and metadata drafts.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, SCR-04, APR-02 and SYS-01 have been implemented and tested.
-RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05 and SCR-04 successful and controlled failure paths
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. Remaining specialist agents, media production,
 authenticated review interfaces, remaining human approval gates,
 publishing and analytics remain under development.
@@ -512,7 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–018 in order, including revision and human review references and the required application-role permissions.
+1. Apply migrations 001–019 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -707,7 +707,7 @@ Execute AGT-04 manually and confirm:
 - Fact-check approval, downstream dispatch authorization and
   publication authorization remain false.
 
-Manual V3 supplied-evidence human approval is implemented. Separate script approval is implemented through APR-02. AGT-05 enforces the creative approval gate. V4+ cycles, authenticated review interfaces and subsequent production approval remain pending.
+Manual V3 supplied-evidence human approval is implemented. Separate script approval is implemented through APR-02. AGT-05 enforces the creative approval gate. AGT-06 prepares SEO drafts from eligible context. V4+ cycles, authenticated review interfaces and subsequent production approval remain pending.
 
 #### Troubleshooting
 
@@ -879,7 +879,7 @@ Import the workflow:
 
 `workflows/agents/AGT-05-creative-agent.json`
 
-Import or update the eleven-table SYS-01 Central Error Handler.
+Import or update the current twelve-table SYS-01 Central Error Handler after applying Migration 019.
 
 Configure the PostgreSQL and existing Groq Bearer Auth credentials.
 Select SYS-01 as the error workflow.
@@ -898,3 +898,76 @@ requirements and pacing restrictions before further production.
 
 Keep AGT-05 inactive for manual execution.
 Keep temporary Controlled Error Test workflows unpublished outside tests.
+
+
+### AGT-06 SEO Agent Configuration
+
+Apply Migration 019 only if it has not already been applied.
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/019_create_seo_agent.sql
+~~~
+
+Configure the application role through the database administrator.
+
+~~~sql
+REVOKE ALL
+ON public.seo_agent_eligible_context,
+   public.seo_agent_runs,
+   public.seo_agent_metadata
+FROM youtube_app;
+
+GRANT SELECT
+ON public.seo_agent_eligible_context
+TO youtube_app;
+
+GRANT SELECT, INSERT
+ON public.seo_agent_runs,
+   public.seo_agent_metadata
+TO youtube_app;
+
+GRANT UPDATE (
+    response_id,
+    prompt_tokens,
+    completion_tokens,
+    total_tokens,
+    status,
+    failed_stage,
+    completed_at,
+    failed_at
+)
+ON public.seo_agent_runs
+TO youtube_app;
+~~~
+
+Import the SEO Agent workflow:
+
+`workflows/agents/AGT-06-seo-agent.json`
+
+Import or update the twelve-table Central Error Handler:
+
+`workflows/shared/SYS-01-central-error-handler.json`
+
+Configure the PostgreSQL and existing Groq Bearer Auth credentials.
+Select SYS-01 as the error workflow.
+
+Replace the following portable configuration values:
+
+- REPLACE_WITH_CHANNEL_PROFILE_UUID
+- REPLACE_WITH_SCRIPT_APPROVAL_UUID
+- REPLACE_WITH_CREATIVE_PLAN_UUID
+
+Set the corresponding approved script version.
+Select a description citation reference from the assigned supervisor
+task sources. The recorded V3 example uses S3.
+
+Execute manually using an eligible SEO context.
+
+Verify the approved script and creative dependency, metadata character
+limits, tags, source citation, normalization audit and run completion.
+
+Metadata remains pending human review. A completed SEO run does not
+authorize creative production, automatic dispatch or publication.
+
+Keep AGT-06 inactive for manual execution. Keep the temporary
+Controlled Error Test workflow unpublished outside testing.

@@ -157,7 +157,7 @@ research briefs and validates references, dependencies and persistence.
 FR-18 is partially implemented for supervisor, research agent, scriptwriter and fact-check agent execution tracking,
 including provider response identifiers, token usage and failure records.
 
-Automatic specialist-agent dispatch, AGT-06 and AGT-07,
+Automatic specialist-agent dispatch, AGT-07,
 remaining human approval enforcement, independent external verification
 and publication remain planned.
 
@@ -328,7 +328,7 @@ script version and human fact-check review.
 | Publication authorization blocked | Passed |
 
 APR-02 implements creative planning eligibility only.
-AGT-05 consumes the creative approval gate. Independent factual verification, actual audio timing verification and final publication approval remain outstanding.
+AGT-05 consumes the creative approval gate. AGT-06 requires the eligible script context and completed creative draft. Independent factual verification, actual audio timing verification and final publication approval remain outstanding.
 
 
 ### Creative Agent Requirements Status
@@ -358,3 +358,47 @@ timing and further production workflows remain outstanding.
 Successful execution 277 was verified during stepwise development.
 A clean full-workflow regression and separate invalid approval
 snapshot tests remain pending.
+
+
+### SEO Agent Requirements Status
+
+FR-15 is partially implemented through AGT-06.
+
+The workflow generates title and description drafts, primary keyword
+suggestions, alternative titles, tags, hashtags and optimization
+recommendations.
+
+FR-13 preserves the existing script approval and fact-check review
+boundary. A completed creative draft is not human creative approval.
+
+FR-18 includes SEO execution tracking, token metadata, persistence
+verification and controlled failure handling.
+
+| Acceptance criterion | Status |
+|---|---|
+| Eligible script and creative dependency verified | Passed |
+| Approved source evidence preserved | Passed |
+| Title within assigned 100-character limit | Passed |
+| Cited description within assigned 150-character limit | Passed |
+| Twelve unique tags persisted | Passed |
+| Two alternative titles persisted | Passed |
+| Three hashtags persisted | Passed |
+| Unsupported frequency wording normalized | Passed |
+| Original model proposal retained | Passed |
+| Metadata snapshot integrity verified | Passed |
+| Controlled failure linked to error log | Passed |
+| Failed run produced no metadata | Passed |
+| Publication authorization blocked | Passed |
+
+Keyword relevance suggestions do not establish search volume,
+competition, CTR, ranking or expected audience growth.
+
+Human metadata approval, thumbnail asset creation, independent
+source verification, actual audio timing and media production
+remain outstanding.
+
+Successful execution 290 was verified during stepwise development.
+Controlled failure execution 298 was verified separately.
+
+A clean full-workflow regression and separate invalid-approval
+execution tests remain pending.
