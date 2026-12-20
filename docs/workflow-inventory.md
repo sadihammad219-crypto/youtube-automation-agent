@@ -35,6 +35,7 @@ Workflow identifiers must remain stable after implementation.
 | Tested | Workflow successfully executed and verified |
 | Planned | Workflow design is identified but implementation has not started |
 | In Progress | Workflow implementation has started |
+| Partially Implemented — Synthetic-Tested | Test-only implementation verified; live integration remains pending |
 | Blocked | Workflow cannot proceed because of an unresolved dependency |
 
 A workflow must not be marked Tested without execution evidence.
@@ -69,7 +70,7 @@ A workflow must not be marked Tested without execution evidence.
 | AGT-04 | Fact-checking Agent | Assess original V1 and revised V2/V3 script claims against supplied curated evidence | Implemented and Tested |
 | AGT-05 | Creative Agent | Generate approval-gated visual concepts, storyboards and asset requirements | Implemented and Tested |
 | AGT-06 | SEO Agent | Prepare approval-context-validated SEO metadata and optimization recommendations | Implemented and Tested |
-| AGT-07 | Analytics Agent | Analyze channel performance and recommend improvements | Planned |
+| AGT-07 | Analytics Agent | Validate synthetic analytics metrics and prepare test-only interpretations | Partially Implemented — Synthetic-Tested |
 
 ## 7. Script Workflows
 
@@ -210,7 +211,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained eighteen workflows. Sixteen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-06, SCR-04 and APR-02. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained nineteen workflows. Seventeen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-04 and APR-02. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -777,7 +778,7 @@ AGT-03 enforces the research approval gate. AGT-05 enforces separate human fact-
 - Structural validation does not establish factual correctness.
 - Research brief review and research-report approval are distinct.
 - AGT-02 and AGT-03 support manual specialist-agent execution.
-- AGT-04 supports manual evidence assessment and AGT-05 supports manual approval-gated creative planning. AGT-06 supports manual SEO draft preparation. AGT-07 remains planned.
+- AGT-04 supports manual evidence assessment and AGT-05 supports manual approval-gated creative planning. AGT-06 supports manual SEO draft preparation. AGT-07 supports synthetic-only validation; live analytics remains planned.
 - The supervisor itself does not dispatch tasks or generate scripts.
 - The plan does not authorize publication.
 - Provider reasoning is not persisted in application plan records;
@@ -2051,7 +2052,7 @@ the assigned metadata evidence references are S1 and S3.
 | Approval snapshot | Preserved |
 | SEO metadata created by failed run | No |
 
-SYS-01 supports twelve application run tables. The previous eleven
+At the AGT-06 milestone, SYS-01 supported twelve application run tables. The previous eleven
 error-handling integrations were preserved and verified.
 
 ### Export Verification
@@ -2077,13 +2078,136 @@ error-handling integrations were preserved and verified.
   execution tests remain outstanding.
 - No media generation, automatic dispatch or publication is authorized.
 
+## AGT-07 | Analytics Agent
+
+**Status:** Partially Implemented — Synthetic-Tested
+
+**Export:** `workflows/agents/AGT-07-analytics-agent.json`
+
+**Workflow ID:** `sNEMVAA8jU4Gk1kt`
+
+**Analysis scope:** `synthetic_test_only`
+
+### Responsibilities
+
+- Load administrator-created synthetic analytics snapshots.
+- Calculate deterministic metrics using PostgreSQL.
+- Preserve undefined ratios for zero-view records.
+- Reconcile record-level and aggregate metrics.
+- Request structured qualitative interpretations from Groq.
+- Preserve original model proposals and normalization records.
+- Save test-only findings and hypothetical recommendations.
+- Prevent production analytics, dispatch and publication authorization.
+
+### Workflow Nodes
+
+1. Manual Trigger
+2. Set Analytics Agent Config
+3. Create Analytics Agent Run
+4. Load Analytics Context
+5. Build Analytics Agent Request
+6. Request Analytics Report
+7. Validate Analytics Report
+8. Save Analytics Report
+9. Update Analytics Agent Run Metadata
+10. Verify Analytics Agent Completion
+
+### Database Integration
+
+Migration `020_create_analytics_agent.sql` introduces:
+
+- `analytics_agent_input_snapshots`
+- `analytics_agent_eligible_context`
+- `analytics_agent_runs`
+- `analytics_agent_reports`
+
+Administrator-created fixtures are read-only to the application role.
+Run and report storage uses restricted permissions and snapshot
+integrity validation. PostgreSQL calculates numeric observations
+independently of the language model.
+
+### Verified Successful Execution
+
+| Property | Result |
+|---|---|
+| Execution ID | 301 |
+| Data origin | synthetic_test_fixture |
+| Expected, saved and verified records | 4 |
+| Expected, saved and verified findings | 4 |
+| Expected, saved and verified recommendations | 3 |
+| Synthetic total views | 4000 |
+| Synthetic watch time in seconds | 86800 |
+| Synthetic total interactions | 240 |
+| Average watch seconds per view | 21.70 |
+| Interactions per 100 views | 6.00 |
+| Zero-view records | 1 |
+| Undefined ratios preserved | true |
+| Normalization entries | 9 |
+| Review warnings | 7 |
+| Prompt tokens | 1340 |
+| Completion tokens | 699 |
+| Total tokens | 2039 |
+| Input snapshot matches | true |
+| Report snapshot matches | true |
+| Metric reconciliation | Passed |
+| Run status | completed |
+| Verification status | passed |
+| Review status | pending_review |
+| Test only | true |
+| Live data verified | false |
+| Production analytics authorized | false |
+| Growth recommendations authorized | false |
+| Automatic dispatch authorized | false |
+| Publication authorized | false |
+
+All numeric results originate from fabricated test records.
+They do not represent actual channel or audience performance.
+
+### Verified Controlled Failure
+
+| Property | Result |
+|---|---|
+| Execution ID | 311 |
+| Failed stage | Force Controlled Failure |
+| Run status | failed |
+| Central Error Handler | Successful |
+| Error-log linkage | Verified |
+| Input snapshot | Preserved |
+| Report created by failed run | No |
+
+SYS-01 now supports thirteen application run tables.
+All previous twelve error-handling integrations were preserved.
+
+The failure was triggered through the separate controlled-error
+test workflow, not AGT-07 itself.
+
+### Export Verification
+
+- Ten connected workflow nodes validated.
+- PostgreSQL and Groq credential references verified.
+- Error workflow reference persisted and verified.
+- Profile and fixture UUIDs replaced with portable placeholders.
+- Known secret pattern and live UUID scans passed.
+- JSON readback passed for AGT-07 and SYS-01.
+- Temporary test workflows excluded.
+
+### Restrictions and Testing Limitations
+
+- No actual YouTube Analytics data was collected.
+- Synthetic recommendations cannot establish real audience behavior.
+- No growth experiment was performed.
+- Reports remain unverified test drafts requiring human review.
+- Authorized live analytics ingestion and ANA-01 through ANA-04 remain pending.
+- A clean full-workflow regression and AGT-07-specific failure test remain outstanding.
+- All production analytics, growth, dispatch and publication authorization flags remain false.
+
 ## Phase 3 Implementation Status
 
 AGT-01 Supervisor Agent is implemented and tested for draft task planning.
 AGT-02 Research Agent is implemented and tested for manual research analysis.
 AGT-03 Scriptwriter Agent is implemented and tested with a human research approval gate.
 AGT-04 Fact-checking Agent supports revision-aware supplied-evidence assessment of original V1 and revised V2/V3 scripts.
-AGT-05 Creative Agent is implemented and tested for manual Shorts creative planning. AGT-06 is implemented and tested for manual SEO metadata preparation. AGT-07 and automatic orchestration remain planned.
+AGT-05 Creative Agent is implemented and tested for manual Shorts creative planning. AGT-06 is implemented and tested for manual SEO metadata preparation. AGT-07 is partially implemented and synthetic-tested. Live analytics and automatic orchestration remain planned.
 SCR-04 Script Revision supports targeted V1-to-V2 and human-directed V2-to-V3 draft revision.
 V3 supplied-evidence human fact-check approval is recorded.
 APR-02 Script Approval and AGT-05 creative planning are implemented and tested for the recorded V3 draft. Independent source verification, V4+ revision cycles, media generation and automatic dispatch remain pending.
@@ -2112,3 +2236,4 @@ Phase 2 API data retention and production compliance work remain pending.
 | `017_create_script_approval.sql` | Version-specific human editorial decisions, approval candidates and creative planning authorization |
 | `018_create_creative_agent.sql` | Approval-gated creative runs, storyboard plans and snapshot validation triggers |
 | `019_create_seo_agent.sql` | SEO eligibility context, execution tracking, metadata drafts and snapshot validation triggers |
+| `020_create_analytics_agent.sql` | Synthetic input snapshots, deterministic metric calculation, analytics runs and test-only reports |

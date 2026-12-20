@@ -333,7 +333,7 @@ Separate human decisions are recorded in administrator-written review tables. AP
 
 #### Failure Handling and Residual Risks
 
-SYS-01 supports failure recording across twelve application
+SYS-01 supports failure recording across thirteen application
 run tables using matching n8n execution identifiers and
 running-status restrictions.
 
@@ -448,4 +448,36 @@ The existing eleven error-handling integrations are preserved.
 Wording detection is heuristic. Known secret-pattern scanning is not
 a comprehensive security audit. Invalid approval execution tests,
 authenticated review interfaces, revocation and production hardening
+remain outstanding.
+
+### AGT-07 Analytics Agent Security
+
+Migration 020 isolates synthetic analytics fixtures from future
+authorized live analytics records.
+
+- Require administrator-created synthetic input snapshots.
+- Restrict the application role to SELECT on fixtures and eligible context.
+- Validate profile linkage, fixture structure and numeric metric values.
+- Recalculate numeric evidence using PostgreSQL.
+- Preserve null ratios for zero-view records.
+- Protect stored run context and reports from application-role modification.
+- Restrict run updates to permitted execution metadata columns.
+- Preserve original model proposals and normalization records.
+- Treat model interpretations and hypothetical experiments as unverified.
+- Replace live profile and fixture UUIDs in repository exports.
+- Keep production analytics, growth recommendations, automatic dispatch
+  and publication unauthorized.
+
+The separate controlled failure execution 311 verified error-log
+linkage and preserved the original input context.
+
+The AGT-07 error workflow reference was corrected through the
+supported n8n REST API and verified without modifying internal database
+records directly. The temporary API key was subsequently revoked.
+
+All thirteen SYS-01 run-table integrations are preserved.
+
+Static export scans passed, but do not constitute a comprehensive
+security audit. Independent AGT-07 failure testing, live data
+authorization, retention controls and production security hardening
 remain outstanding.

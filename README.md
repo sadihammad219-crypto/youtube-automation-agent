@@ -88,7 +88,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, including verified failure tracking for keyword, trend, competitor, topic scoring, research brief, supervisor agent, research agent, scriptwriter agent fact-check agent and script revision runs.
+- `SYS-01 | Central Error Handler`, including verified failure tracking across thirteen application run tables.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
@@ -103,11 +103,12 @@ Implemented and verified:
 - `APR-02 | Script Approval`, including recorded human editorial approval, exact snapshot validation and a read-only creative planning authorization gate.
 - `AGT-05 | Creative Agent`, including approval-gated visual planning, timed storyboard scenes, proposed asset requirements and creative review warnings.
 - `AGT-06 | SEO Agent`, including version-specific metadata drafts, source-linked descriptions, title normalization and relevance-based keyword recommendations.
+- `AGT-07 | Analytics Agent`, partially implemented and tested using synthetic fixtures, deterministic metrics, structured interpretations and test-only reports.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
-- Shared workflow error logging and failure tracking across twelve application run tables.
-- Database migrations 001–019.
-- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-06, SCR-04 and APR-02.
+- Shared workflow error logging and failure tracking across thirteen application run tables.
+- Database migrations 001–020.
+- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-04 and APR-02.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -127,7 +128,7 @@ The revision workflow records change history, finding coverage, claim references
 
 Not yet implemented:
 - Automated external source discovery and candidate generation.
-- Specialist agent AGT-07 and automatic task dispatch.
+- Live AGT-07 analytics integration and automatic task dispatch.
 - Automated stale-run recovery.
 - Independent external source verification, V4+ revision cycles, and approval revocation and supersession.
 - Media generation and video rendering.
@@ -225,10 +226,40 @@ An unsupported frequency term in the proposed title was detected
 and normalized. The original proposal remains available for audit.
 
 Successful execution 290 and controlled failure 298 were verified.
-The Central Error Handler now supports twelve application run tables.
+At the AGT-06 milestone, the Central Error Handler supported twelve application run tables.
 
 SEO metadata remains an unverified draft pending human review.
 Search volume, keyword competition, CTR and ranking are not verified.
 
 Creative visual approval, actual audio timing, asset licensing,
 media generation, automatic dispatch and publication remain pending.
+
+## Analytics Agent
+
+AGT-07 provides a manually executed, synthetic-only analytics
+validation foundation.
+
+Migration 020 introduces administrator-created synthetic input
+snapshots, deterministic PostgreSQL metric calculation, tracked
+agent runs and structured test-only reports.
+
+Successful execution 301 verified four synthetic records, four
+findings and three recommendations. Aggregate metric reconciliation,
+snapshot integrity and zero-view ratio handling passed.
+
+The model generated qualitative interpretations. Numeric evidence
+was calculated independently in PostgreSQL. Original proposals,
+nine normalization entries and seven review warnings were preserved.
+
+Controlled failure execution 311 verified central error handling.
+SYS-01 now supports thirteen application run tables.
+
+The failure test used the separate controlled-error workflow.
+AGT-07's own failure path remains untested.
+
+No actual YouTube Analytics data has been collected.
+Production analytics, growth recommendations, automatic dispatch
+and publication remain unauthorized.
+
+Live post-publication analytics and ANA-01 through ANA-04
+remain planned.

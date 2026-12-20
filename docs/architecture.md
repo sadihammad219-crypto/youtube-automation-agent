@@ -190,7 +190,7 @@ are not independently retrieved. Model-generated verdicts can
 contain semantic inconsistencies and incomplete claim detection.
 Human review and explicit downstream approval remain required.
 
-AGT-07 is reserved for post-publication analytics.
+AGT-07 is partially implemented and tested using synthetic analytics fixtures. Its intended live post-publication analytics role remains pending.
 
 Responsibilities include:
 
@@ -348,9 +348,26 @@ revised assessments reference the matching versioned script.
 - `public.script_fact_check_reviews` — human decisions and reviewed script snapshots.
 - `public.script_fact_check_review_reports` — linked AI report snapshots.
 
-Migrations 001–016 define the currently implemented application schema.
-Additional entities for independent verification, storyboards, media,
-downstream approvals, publishing and analytics remain planned.
+- `public.script_approval_decisions` — version-specific human editorial approval.
+- `public.creative_agent_runs` — approval-gated creative planning lifecycle.
+- `public.creative_agent_plans` — structured storyboard and asset requirement drafts.
+- `public.seo_agent_runs` — SEO planning lifecycle.
+- `public.seo_agent_metadata` — source-linked SEO metadata drafts.
+- `public.analytics_agent_input_snapshots` — administrator-created synthetic fixtures.
+- `public.analytics_agent_runs` — synthetic analytics execution lifecycle.
+- `public.analytics_agent_reports` — structured test-only reports.
+
+Implemented eligibility views include:
+
+- `public.script_approval_candidates`
+- `public.script_creative_approval_gate`
+- `public.creative_agent_eligible_context`
+- `public.seo_agent_eligible_context`
+- `public.analytics_agent_eligible_context`
+
+Migrations 001–020 define the currently implemented application schema.
+Independent verification, media production, downstream approvals,
+publishing and live analytics entities remain planned.
 
 The application role `youtube_app` uses explicitly granted table and
 column permissions. n8n's internal role and application data access
@@ -450,7 +467,7 @@ The following components are planned but not yet implemented:
 
 - Automated external source discovery and candidate generation.
 - Automated recovery of stale manual workflow runs.
-- Specialist agent AGT-07, automatic task dispatch and remaining production and publication approval enforcement.
+- Live AGT-07 analytics integration, automatic task dispatch and remaining production and publication approval enforcement.
 - Independent external source verification and authenticated fact-check review workflows.
 - Additional script revision cycles beyond V3.
 - Audio-based narration timing verification.
@@ -480,7 +497,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval, AGT-05 creative planning and AGT-06 SEO metadata preparation are implemented and tested. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval, AGT-05 creative planning and AGT-06 SEO metadata preparation are implemented and tested. AGT-07 is partially implemented and synthetic-tested; live analytics remains pending. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.
@@ -580,10 +597,66 @@ The application role can insert runs and drafts but cannot
 modify saved metadata or approval snapshots.
 
 The successful V3 execution and controlled failure were verified.
-SYS-01 supports failure tracking across twelve application run tables.
+At the AGT-06 milestone, SYS-01 supported failure tracking across twelve application run tables.
 
 No external SEO metrics provider is integrated. Metadata relevance
 does not establish search volume, ranking or audience demand.
 
 Human metadata and visual review remain mandatory. Media generation,
 automatic dispatch and publication authorization remain false.
+
+## Synthetic Analytics Validation
+
+Migration 020 introduces a separate test-only analytics boundary.
+
+    Administrator-created synthetic input snapshot
+        -> Profile-linked eligible analytics context
+        -> PostgreSQL deterministic metric calculation
+        -> Immutable analytics run context
+        -> JavaScript metric reconciliation
+        -> Groq structured qualitative interpretation
+        -> Finding and recommendation validation
+        -> Test-only report persistence
+        -> Completion and snapshot verification
+
+The analytics context preserves input records, derived record-level
+metrics and aggregate metric summaries.
+
+Interactions are calculated as the sum of likes, comments and shares.
+Average watch seconds per view uses total watch seconds divided by
+total views. Interactions per 100 views is a count ratio, not a
+unique-user engagement rate.
+
+Zero-view ratios remain null instead of being replaced with zero.
+Aggregate ratios are computed from aggregate totals rather than
+unweighted averages of individual record ratios.
+
+The model does not establish numeric evidence. Structured numeric
+observations originate from SQL calculations and are reconciled
+before report persistence.
+
+Administrator-created fixtures are read-only to the application role.
+The application role can insert runs and reports and update only
+permitted run metadata. Input and report snapshots remain protected
+from application-role modification.
+
+Database triggers enforce input lineage, synthetic scope, metric
+integrity, report linkage and run completion requirements.
+
+Successful synthetic execution 301 and separate controlled failure
+311 were verified. SYS-01 now covers thirteen application run tables.
+
+AGT-07 remains manually executed and inactive. Its error workflow
+reference is persisted and verified, but its own failure path has
+not been tested independently.
+
+This implementation cannot establish actual channel performance
+or authorize production growth experiments.
+
+A future authorized post-publication integration must supply
+verified channel and video analytics through the appropriate
+analytics ingestion workflows. Synthetic fixtures must remain
+separate from genuine performance data.
+
+Production analytics, growth recommendations, automatic dispatch
+and publication authorization remain false.

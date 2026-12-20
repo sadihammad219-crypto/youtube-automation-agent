@@ -328,7 +328,7 @@ Expected capabilities:
 - Evaluate channel growth.
 - Generate data-driven recommendations.
 
-Analytics integration has not been implemented.
+Live YouTube Analytics integration has not been implemented. AGT-07 provides a verified synthetic-only analytics validation foundation.
 
 ## 13. Version Control
 
@@ -368,7 +368,8 @@ The media worker may use Python where technically appropriate.
 | Rendering | FFmpeg preferred | Planned |
 | Media storage | S3-compatible | Planned |
 | Publishing | YouTube Data API v3 | Planned |
-| Analytics | YouTube Analytics API | Planned |
+| Analytics validation | PostgreSQL, JavaScript and Groq | Synthetic-tested only |
+| Live analytics | YouTube Analytics API | Planned |
 | Version control | Git and GitHub | Implemented |
 
 ## 16. Technology Governance
@@ -388,9 +389,10 @@ RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, 
 Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
-Automated source discovery, AGT-07, automatic task dispatch,
+AGT-07 is partially implemented and tested with synthetic fixtures.
+Automated source discovery, live analytics integration, automatic task dispatch,
 stale-run recovery, media generation,
-rendering, publishing and analytics remain planned implementation work.
+rendering and publishing remain planned implementation work.
 
 ## Human Review and V3 Integration Technologies
 
@@ -505,3 +507,36 @@ or API credential was introduced.
 
 Search volume, competition, ranking, CTR and production performance
 remain unverified. Metadata and creative plans require human review.
+
+## Analytics Agent Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n manual workflow |
+| LLM provider | Groq |
+| Model | openai/gpt-oss-120b |
+| Response format | Structured JSON Schema |
+| Input data | Administrator-created synthetic fixtures |
+| Numeric metrics | Deterministic PostgreSQL calculations |
+| Reconciliation | JavaScript and database safeguards |
+| Input and report storage | PostgreSQL JSONB |
+| Integrity validation | PostgreSQL triggers |
+| Error handling | SYS-01, thirteen run tables |
+| Live data provider | Not integrated |
+| Production authorization | Blocked |
+
+Migration 020 provides the synthetic analytics database foundation.
+
+Execution 301 used 1340 prompt tokens and 699 completion tokens,
+with 2039 total tokens.
+
+Four records, four findings, three test-only recommendations,
+nine normalization entries and seven review warnings were persisted.
+
+Separate controlled failure execution 311 verified matching error-log
+linkage. AGT-07's own failure path remains untested.
+
+No new external API provider was introduced. The existing Groq
+credential is reused.
+
+No live channel performance or growth experiment has been verified.

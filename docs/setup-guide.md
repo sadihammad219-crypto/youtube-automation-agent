@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–019 create
+the n8n internal database. Application migrations 001–020 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -340,13 +340,13 @@ supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
-linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs and metadata drafts.
+linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs and test-only reports.
 
 RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
-have been verified through PostgreSQL. Remaining specialist agents, media production,
-authenticated review interfaces, remaining human approval gates,
-publishing and analytics remain under development.
+have been verified through PostgreSQL. AGT-07 is partially implemented and synthetic-tested. Live analytics, media production,
+authenticated review interfaces, remaining human approval gates
+and publishing remain under development.
 
 ### RES-02 and RES-03 Profile Configuration
 
@@ -512,7 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–019 in order, including revision and human review references and the required application-role permissions.
+1. Apply migrations 001–020 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -879,7 +879,7 @@ Import the workflow:
 
 `workflows/agents/AGT-05-creative-agent.json`
 
-Import or update the current twelve-table SYS-01 Central Error Handler after applying Migration 019.
+Import or update the current thirteen-table SYS-01 Central Error Handler after applying migrations through 020.
 
 Configure the PostgreSQL and existing Groq Bearer Auth credentials.
 Select SYS-01 as the error workflow.
@@ -944,7 +944,7 @@ Import the SEO Agent workflow:
 
 `workflows/agents/AGT-06-seo-agent.json`
 
-Import or update the twelve-table Central Error Handler:
+Import or update the current thirteen-table Central Error Handler after applying migrations through 020:
 
 `workflows/shared/SYS-01-central-error-handler.json`
 
@@ -971,3 +971,120 @@ authorize creative production, automatic dispatch or publication.
 
 Keep AGT-06 inactive for manual execution. Keep the temporary
 Controlled Error Test workflow unpublished outside testing.
+
+### AGT-07 Analytics Agent Configuration
+
+AGT-07 supports synthetic validation only. Do not supply actual
+channel or video performance data.
+
+Apply Migration 020 only if it has not already been applied.
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/020_create_analytics_agent.sql
+~~~
+
+Configure database permissions through the trusted administrator role.
+
+~~~sql
+REVOKE ALL
+ON public.analytics_agent_input_snapshots,
+   public.analytics_agent_eligible_context,
+   public.analytics_agent_runs,
+   public.analytics_agent_reports
+FROM youtube_app;
+
+GRANT SELECT
+ON public.analytics_agent_input_snapshots,
+   public.analytics_agent_eligible_context
+TO youtube_app;
+
+GRANT SELECT, INSERT
+ON public.analytics_agent_runs,
+   public.analytics_agent_reports
+TO youtube_app;
+
+GRANT UPDATE (
+    response_id,
+    prompt_tokens,
+    completion_tokens,
+    total_tokens,
+    status,
+    failed_stage,
+    completed_at,
+    failed_at
+)
+ON public.analytics_agent_runs
+TO youtube_app;
+~~~
+
+Create a synthetic fixture using the administrator account.
+Replace the profile UUID placeholder with an existing profile UUID.
+
+~~~sql
+INSERT INTO public.analytics_agent_input_snapshots (
+    channel_profile_id,
+    fixture_label,
+    snapshot_version,
+    data_origin,
+    test_only,
+    live_data_verified,
+    period_start,
+    period_end,
+    metric_records
+)
+VALUES (
+    'REPLACE_WITH_CHANNEL_PROFILE_UUID'::uuid,
+    'AGT-07 synthetic analytics validation v1',
+    'analytics_fixture_v1',
+    'synthetic_test_fixture',
+    TRUE,
+    FALSE,
+    '2026-12-01',
+    '2026-12-07',
+    '[
+      {"fixture_id":"FIXTURE-001","topic_label":"Synthetic topic A: AI basics","duration_seconds":45,"views":1200,"watch_time_seconds":28800,"likes":60,"comments":12,"shares":8},
+      {"fixture_id":"FIXTURE-002","topic_label":"Synthetic topic B: AI misconceptions","duration_seconds":50,"views":800,"watch_time_seconds":28000,"likes":72,"comments":16,"shares":12},
+      {"fixture_id":"FIXTURE-003","topic_label":"Synthetic topic C: AI tools","duration_seconds":40,"views":2000,"watch_time_seconds":30000,"likes":50,"comments":6,"shares":4},
+      {"fixture_id":"FIXTURE-004","topic_label":"Synthetic topic D: zero-view test","duration_seconds":45,"views":0,"watch_time_seconds":0,"likes":0,"comments":0,"shares":0}
+    ]'::jsonb
+)
+RETURNING id;
+~~~
+
+Reuse the existing fixture if it has already been created.
+
+Import the workflow:
+
+`workflows/agents/AGT-07-analytics-agent.json`
+
+Import or update:
+
+`workflows/shared/SYS-01-central-error-handler.json`
+
+Configure the existing PostgreSQL and Groq Bearer Auth credentials.
+Select SYS-01 as the workflow error handler and verify the saved setting.
+
+Replace:
+
+- REPLACE_WITH_CHANNEL_PROFILE_UUID
+- REPLACE_WITH_ANALYTICS_FIXTURE_UUID
+
+Keep `analysis_scope` set to `synthetic_test_only`.
+
+Execute manually and verify:
+
+1. Four synthetic input records are reconciled.
+2. Total views equal 4000.
+3. Total watch time equals 86800 seconds.
+4. Total interactions equal 240.
+5. Average watch time per view equals 21.70 seconds.
+6. Interactions per 100 views equals 6.00.
+7. Both zero-view ratios remain null.
+8. Findings, recommendations and snapshots are persisted and verified.
+9. Production analytics, growth, dispatch and publication flags remain false.
+
+Keep AGT-07 inactive for manual execution.
+Temporary controlled-error workflows must remain unpublished outside testing.
+
+Actual YouTube Analytics ingestion and production recommendations
+remain unsupported.
