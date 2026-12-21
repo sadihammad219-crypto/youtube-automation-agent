@@ -1,8 +1,8 @@
 # Project Requirements
 
 **Project:** YouTube Automation Agent
-**Status:** Phase 3 — AI agent development
-**Last updated:** 2026-12-20
+**Status:** Phase 4 — Script workflow development
+**Last updated:** 2026-12-21
 
 ## 1. Project Overview
 
@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 3 - AI Agent Development. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
+Current stage: Phase 4 - Script Workflow Development. SCR-01 is implemented and tested; SCR-02 and SCR-03 remain planned. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -183,7 +183,8 @@ Automated stale-run reconciliation remains planned.
 
 - FR-06 is implemented for the tested Shorts draft-generation path.
   AGT-03 produces structured narration, timed segments, on-screen text
-  and source-linked claim records from approved research.
+  and deterministic source-linked claim records from approved research.
+  SCR-01 provides synchronous sub-workflow orchestration.
   Long-form generation remains untested.
 - FR-07 is partially implemented through claim-level source traceability.
   Independent factual verification and complete claim-coverage checks
@@ -441,3 +442,34 @@ Successful execution 301 and separate controlled failure execution
 The workflow remains partially implemented and synthetic-tested.
 Live analytics ingestion, ANA-01 through ANA-04, human report review,
 clean regression testing and AGT-07-specific failure testing remain pending.
+
+
+### SCR-01 Script Generation Requirements Status
+
+SCR-01 extends FR-06 through reusable, manually initiated
+script generation orchestration.
+
+| Acceptance criterion | Status |
+|---|---|
+| Typed child-workflow input validation | Passed |
+| Synchronous AGT-03 invocation | Passed |
+| Research approval enforcement | Passed |
+| Deterministic claim-text construction | Passed |
+| Source-reference validation | Passed |
+| Draft persistence and completion verification | Passed |
+| Existing manual branch preservation | Passed |
+| Failure tracking through SYS-01 | Passed |
+| Human approval restrictions preserved | Passed |
+| Automatic dispatch and publication blocked | Passed |
+
+Successful child execution 324 and full SCR-01 parent
+execution 326 were verified.
+
+FR-07 source traceability and FR-18 execution tracking
+are supported through the existing AGT-03 implementation.
+
+Independent factual verification, comprehensive claim
+classification, actual audio timing, long-form generation
+and fresh direct-manual AGT-03 regression remain outstanding.
+
+SCR-02 and SCR-03 remain planned.

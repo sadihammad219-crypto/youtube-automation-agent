@@ -1,8 +1,8 @@
 # Technology Stack
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-20
+**Current Stage:** Phase 4 - Script Workflow Development
+**Last Updated:** 2026-12-21
 
 ## 1. Technology Selection Principles
 
@@ -111,7 +111,7 @@ AGT-02 uses strict JSON Schema for research summaries, source assessments,
 research gaps and editorial recommendations. Local validation rejects
 empty or invalid source references before database persistence.
 
-AGT-03 uses the same Groq integration for structured script generation.
+AGT-03 uses the same Groq integration for structured script generation with deterministic construction from typed narration and on-screen text units.
 PostgreSQL stores human research approval decisions, approved report
 snapshots and versioned script payloads. Local JavaScript validates
 segment timing, claim-text matching and source references.
@@ -385,7 +385,7 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
@@ -540,3 +540,40 @@ No new external API provider was introduced. The existing Groq
 credential is reused.
 
 No live channel performance or growth experiment has been verified.
+
+
+## Script Generation Orchestration Technologies
+
+| Component | Implementation |
+|---|---|
+| Parent workflow | SCR-01 |
+| Reusable child workflow | AGT-03 |
+| Invocation | n8n Execute Sub-workflow |
+| Child entry point | Execute Sub-workflow Trigger |
+| Execution mode | Synchronous |
+| Input validation | JavaScript |
+| AI provider | Groq |
+| Model | openai/gpt-oss-120b |
+| Structured response | Strict JSON Schema |
+| Claim construction | Deterministic JavaScript |
+| Draft persistence | PostgreSQL JSONB |
+| Run tracking | Existing scriptwriter_agent_runs |
+| Error handling | Existing SYS-01 |
+| Additional migration | None |
+| Automatic dispatch | Not authorized |
+
+Successful child execution 324 used 2190 total tokens.
+The full SCR-01 regression through parent execution 326
+used 2258 total tokens for the child generation response.
+
+The model produces structured factual and non-factual text units.
+JavaScript constructs exact claim records from those units.
+
+The stored scriptwriter_v1 payload and existing database
+schema remain unchanged.
+
+No additional API key, provider or rendering service is required
+for SCR-01.
+
+Factual accuracy, complete claim classification and measured
+narration timing remain outside the verified structural contract.

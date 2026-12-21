@@ -1,8 +1,8 @@
 # Setup and Development Guide
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-20
+**Current Stage:** Phase 4 - Script Workflow Development
+**Last Updated:** 2026-12-21
 
 ## 1. Overview
 
@@ -342,7 +342,7 @@ scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
 linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs and test-only reports.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. AGT-07 is partially implemented and synthetic-tested. Live analytics, media production,
 authenticated review interfaces, remaining human approval gates
@@ -397,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 3 - AI Agent Development. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 4 - Script Workflow Development. SCR-01 script generation orchestration is implemented and tested. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -487,7 +487,7 @@ The review UUID must identify an actual approved research report
 for the configured channel profile. An arbitrary UUID or a fabricated
 approval must not be used.
 
-AGT-03 runs manually. The approved report snapshot must match the
+AGT-03 supports direct manual execution and synchronous invocation through SCR-01. The approved report snapshot must match the
 current report before a script is generated and persisted.
 
 Generated scripts remain unverified drafts with pending fact-checking
@@ -498,11 +498,11 @@ and human script review. A completed run is not publication approval.
 - Verify the research review decision and approved snapshot when
   run creation or context loading returns no record.
 - Do not grant the application role permission to create its own approvals.
-- If claim text is absent from its segment, correct the generation prompt.
+- If generated text fails validation, inspect the structured narration_units and on_screen_units contract and deterministic claim reconstruction.
 - Never disable claim-text or source-reference validation.
 - Check the exact failed execution and script persistence status
   before performing targeted manual recovery.
-- Keep the updated central error-handler query intact for all eight
+- Keep the updated central error-handler query intact for all thirteen
   supported run tables.
 - Unpublish temporary controlled-error workflows after testing.
 - Actual voiceover duration and independent factual accuracy
@@ -1088,3 +1088,60 @@ Temporary controlled-error workflows must remain unpublished outside testing.
 
 Actual YouTube Analytics ingestion and production recommendations
 remain unsupported.
+
+
+### SCR-01 Script Generation Configuration
+
+No additional database migration or external provider is required.
+
+1. Ensure existing application migrations through 020 are applied.
+2. Confirm that an eligible human-approved research report exists.
+3. Import or update the AGT-03 workflow from:
+
+   workflows/agents/AGT-03-scriptwriter-agent.json
+
+4. Preserve the original manual branch and the validated
+   sub-workflow input branch.
+5. Configure the existing PostgreSQL and Groq credentials.
+6. Import SCR-01 from:
+
+   workflows/scripts/SCR-01-script-generation.json
+
+7. Select AGT-03 in the Execute Scriptwriter Agent node.
+8. If workflow IDs differ after import, reselect the correct
+   local AGT-03 workflow.
+9. Verify the SYS-01 error workflow reference for both workflows.
+10. Replace portable profile and research-review UUIDs.
+11. Configure the provider, model and target duration.
+12. Enable Wait for Sub-Workflow Completion.
+13. Keep both workflows inactive for manual execution.
+
+The tested configuration uses Groq, openai/gpt-oss-120b
+and a 45-second Shorts draft.
+
+The five mapped child input fields are:
+
+- channel_profile_id
+- research_review_id
+- provider
+- model_id
+- target_duration_seconds
+
+Execute SCR-01 manually and verify:
+
+1. AGT-03 receives the validated configuration.
+2. Approved research snapshot checks pass.
+3. The model returns structured text units.
+4. Narration and claim records are constructed deterministically.
+5. The draft and provider metadata are persisted.
+6. Expected, saved and verified counts match.
+7. SCR-01 completion verification passes.
+8. Structural validation and fact-checking remain required.
+9. Human script approval and publication authorization remain false.
+
+Do not reuse prior script approval identifiers for a new draft.
+Actual audio duration and factual correctness require additional
+verification.
+
+If execution fails, inspect the child execution and its
+corresponding scriptwriter run before retrying.

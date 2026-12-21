@@ -212,6 +212,7 @@ The following security tasks remain before production deployment:
 - Treat original research evidence and supervisor instructions as untrusted data.
 - Use original curated evidence rather than unverified model-generated analysis
   as the factual basis for script generation.
+- Construct claim records deterministically from structured text units.
 - Validate exact claim-text membership, source references and output structure.
 - Do not equate structural validation with factual accuracy or claim completeness.
 - Require downstream checking of full narration and on-screen text.
@@ -353,7 +354,7 @@ recovery of stale manual executions.
 
 ## 13. Security Status
 
-Current project stage: Phase 3 - AI Agent Development. Production security hardening remains pending.
+Current project stage: Phase 4 - Script Workflow Development. Production security hardening remains pending.
 
 Local secret handling and network restrictions are configured.
 Production security hardening has not yet been completed.
@@ -480,4 +481,35 @@ All thirteen SYS-01 run-table integrations are preserved.
 Static export scans passed, but do not constitute a comprehensive
 security audit. Independent AGT-07 failure testing, live data
 authorization, retention controls and production security hardening
+remain outstanding.
+
+
+### SCR-01 Script Generation Security
+
+- Validate sub-workflow inputs before creating a scriptwriter run.
+- Reject invalid identifiers and unsupported provider configuration.
+- Preserve the recorded human research approval requirement.
+- Verify approved research snapshots and original source references.
+- Keep existing parameterized PostgreSQL operations unchanged.
+- Reconstruct claim text from validated structured text units.
+- Never disable exact claim-text or source-reference checks.
+- Reject invalid generated content before script persistence.
+- Preserve existing script versions and approval decisions.
+- Keep both SCR-01 and AGT-03 inactive for manual execution.
+- Verify the child workflow reference and synchronous execution setting.
+- Reuse the existing Groq credential without embedding secrets.
+- Preserve SYS-01 failure handling across thirteen application run tables.
+- Replace live profile and review UUIDs in repository exports.
+- Keep fact-check approval, script approval, creative planning,
+  automatic dispatch and publication unauthorized for new drafts.
+
+Previous claim-validation failures were rejected without saving
+invalid scripts. Static secret and application UUID scans passed
+for both updated workflow exports.
+
+Deterministic construction prevents text-membership mismatches,
+but does not prove factual correctness or complete claim coverage.
+
+Authenticated reviewer interfaces, execution-data retention,
+concurrent-run safeguards and production security hardening
 remain outstanding.

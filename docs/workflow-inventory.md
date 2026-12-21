@@ -1,8 +1,8 @@
 # Workflow Inventory
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 3 - AI Agent Development
-**Last Updated:** 2026-12-20
+**Current Stage:** Phase 4 - Script Workflow Development
+**Last Updated:** 2026-12-21
 
 ## 1. Purpose
 
@@ -66,7 +66,7 @@ A workflow must not be marked Tested without execution evidence.
 |---|---|---|---|
 | AGT-01 | Supervisor Agent | Generate and validate draft specialist-agent task plans | Implemented and Tested |
 | AGT-02 | Research Agent | Analyze curated evidence, research gaps and editorial recommendations | Implemented and Tested |
-| AGT-03 | Scriptwriter Agent | Generate structured scripts from human-approved research | Implemented and Tested |
+| AGT-03 | Scriptwriter Agent | Generate structured drafts through manual or sub-workflow execution using deterministic claim construction | Implemented and Tested |
 | AGT-04 | Fact-checking Agent | Assess original V1 and revised V2/V3 script claims against supplied curated evidence | Implemented and Tested |
 | AGT-05 | Creative Agent | Generate approval-gated visual concepts, storyboards and asset requirements | Implemented and Tested |
 | AGT-06 | SEO Agent | Prepare approval-context-validated SEO metadata and optimization recommendations | Implemented and Tested |
@@ -76,7 +76,7 @@ A workflow must not be marked Tested without execution evidence.
 
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
-| SCR-01 | Script Generation | Generate structured video scripts | Planned |
+| SCR-01 | Script Generation | Orchestrate approved-research script generation through AGT-03 | Implemented and Tested |
 | SCR-02 | Script Validation | Validate script structure and required fields | Planned |
 | SCR-03 | Fact-checking | Review claims and record supporting sources | Planned |
 | SCR-04 | Script Revision | Revise draft scripts using linked fact-check findings and human review directives | Implemented and Tested |
@@ -211,7 +211,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained nineteen workflows. Seventeen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-04 and APR-02. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained twenty workflows. Eighteen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01, SCR-04 and APR-02. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -220,7 +220,7 @@ tested, deprecated or removed.
 
 Keep workflow status aligned with actual implementation evidence.
 
-Current stage: Phase 3 - AI Agent Development.
+Current stage: Phase 4 - Script Workflow Development.
 
 
 ## RES-01 | Channel Configuration
@@ -2212,6 +2212,122 @@ SCR-04 Script Revision supports targeted V1-to-V2 and human-directed V2-to-V3 dr
 V3 supplied-evidence human fact-check approval is recorded.
 APR-02 Script Approval and AGT-05 creative planning are implemented and tested for the recorded V3 draft. Independent source verification, V4+ revision cycles, media generation and automatic dispatch remain pending.
 Phase 2 API data retention and production compliance work remain pending.
+
+## SCR-01 | Script Generation
+
+**Status:** Implemented and Tested
+
+**Workflow ID:** `mF8lLImSDDWnHldz`
+
+**Export:** `workflows/scripts/SCR-01-script-generation.json`
+
+**Execution mode:** Manual synchronous sub-workflow orchestration
+
+### Nodes
+
+1. When clicking Execute workflow
+2. Set Script Generation Config
+3. Execute Scriptwriter Agent
+4. Verify Script Generation Completion
+
+### AGT-03 Integration
+
+AGT-03 now contains twelve nodes. Its original ten-node
+manual execution branch is preserved.
+
+The additional sub-workflow branch contains:
+
+1. Receive Script Generation Request
+2. Validate Script Generation Input
+
+The validated input enters the existing Create Scriptwriter
+Agent Run node.
+
+SCR-01 passes the channel profile, approved research review,
+provider, model and target duration to AGT-03 and waits for
+the child workflow to complete.
+
+Existing research approval, evidence integrity, database
+persistence and completion guards remain in place.
+
+### Deterministic Claim Construction
+
+Earlier child executions 315, 318 and 321 failed because
+generated claim text did not exactly match segment text.
+
+These failures were recorded through SYS-01 without saving
+invalid script drafts.
+
+The structured model response now uses narration_units and
+on_screen_units with factual classification and source references.
+
+AGT-03 deterministically reconstructs narration, on-screen
+text and exact source-linked claim records.
+
+Existing exact-text validation is preserved.
+
+The persisted scriptwriter_v1 payload contract is unchanged.
+
+### Successful Execution Evidence
+
+| Field | Initial successful child execution | Full SCR-01 regression |
+|---|---|---|
+| Execution reference | Child 324 | Parent 326 |
+| Scriptwriter run ID | 58a10644-be4b-4303-bee2-d7b9da2ad8f5 | d67dc472-5dba-4e31-baf3-d9729c7bb6eb |
+| Script ID | 87cdfc79-e552-4f04-983b-756cf7552970 | 1e92e0f0-7e06-47b6-b05e-96198bd8bec5 |
+| Script version | 1 | 1 |
+| Verified segments | 4 | 4 |
+| Verified claims | 3 | 8 |
+| Estimated duration | 45 seconds | 45 seconds |
+| Narration words | 121 | 95 |
+| Estimated WPM | 161 | 127 |
+| Total tokens | 2190 | 2258 |
+| Run status | completed | completed |
+| Verification status | passed | passed |
+
+Database verification confirmed exact claim-text membership
+and channel profile linkage for child execution 324.
+
+### Database and Error Handling
+
+- Reuses database migration 012 and existing scriptwriter tables.
+- No additional database migration is required.
+- No separate SCR-01 application run table is introduced.
+- AGT-03 and SCR-01 reference the existing SYS-01 error handler.
+- Existing thirteen-table error handling remains unchanged.
+
+### Approval Restrictions
+
+- Structural validation is still required.
+- Fact-check approval remains false.
+- Human script approval remains false.
+- Creative planning authorization remains false.
+- Automatic dispatch authorization remains false.
+- Publication authorization remains false.
+
+Previously approved script versions remain separate from
+newly generated V1 drafts.
+
+### Export Verification
+
+- AGT-03 twelve-node inventory verified.
+- SCR-01 four-node inventory verified.
+- Original AGT-03 connections preserved.
+- Sub-workflow inputs and synchronous invocation verified.
+- Portable configuration and secret scans passed.
+- Both workflow JSON exports passed readback.
+- Both workflows remain inactive for manual execution.
+- Temporary test workflows remain excluded.
+
+### Testing Limitations
+
+- Structural validation does not establish factual correctness.
+- Complete factual-unit classification is not guaranteed.
+- Estimated narration duration is not measured audio duration.
+- The regression narration was shorter than the requested word range.
+- A fresh direct-manual AGT-03 regression remains outstanding.
+- Long-form execution and automatic supervisor dispatch remain untested.
+- SCR-02 and SCR-03 remain planned.
 
 ## Application Database Migrations
 

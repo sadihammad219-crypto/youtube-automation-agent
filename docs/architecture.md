@@ -52,7 +52,8 @@ flowchart TD
     R --> S["Supervisor AI Agent"]
     S --> RA["Research Agent"]
     RA --> RR{"Research Approval"}
-    RR -->|Approved| SC["Scriptwriter Agent"]
+    RR -->|Approved| SG["SCR-01 Script Generation"]
+    SG --> SC["AGT-03 Scriptwriter Agent"]
     RR -->|Revision| RA
     SC --> FC["AGT-04 Evidence Assessment"]
     FC --> FA{"Human Fact-check Review"}
@@ -90,7 +91,7 @@ flowchart TD
 The AI layer consists of a Supervisor Agent and specialist agents.
 AGT-01 is implemented and tested for draft task planning. AGT-02 is
 implemented and tested for manual research analysis. AGT-03 is
-implemented and tested for approved-research draft script generation.
+implemented and tested for approved-research draft script generation through manual and sub-workflow execution. SCR-01 provides synchronous script generation orchestration.
 AGT-04 is implemented and tested for revision-aware supplied-evidence assessment of original and revised scripts.
 SCR-04 supports tested V1-to-V2 and human-review-directed V2-to-V3 Shorts revision.
 
@@ -108,7 +109,8 @@ Current manually executed sequence:
         -> Persist unverified research report
         -> Explicit human research-report approval
         -> Verify approved research snapshot
-        -> AGT-03 manual script generation
+        -> SCR-01 manual script generation orchestration
+        -> AGT-03 synchronous sub-workflow execution
         -> Validate and persist unverified draft script
         -> AGT-04 manual evidence assessment
         -> Validate claim coverage and evidence references
@@ -497,7 +499,9 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 3 - AI Agent Development: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval, AGT-05 creative planning and AGT-06 SEO metadata preparation are implemented and tested. AGT-07 is partially implemented and synthetic-tested; live analytics remains pending. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
+Phase 4 - Script Workflow Development: SCR-01 script generation orchestration is implemented and tested. SCR-02 and SCR-03 remain planned.
+
+Phase 3 implementation status: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval, AGT-05 creative planning and AGT-06 SEO metadata preparation are implemented and tested. AGT-07 is partially implemented and synthetic-tested; live analytics remains pending. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
 The architecture will be updated as individual components are
 implemented, tested and verified.
@@ -660,3 +664,99 @@ separate from genuine performance data.
 
 Production analytics, growth recommendations, automatic dispatch
 and publication authorization remain false.
+
+
+## SCR-01 Script Generation Architecture
+
+SCR-01 separates script generation orchestration from the
+existing AGT-03 generation implementation.
+
+~~~mermaid
+flowchart TD
+    A["SCR-01 Manual Trigger"] --> B["Script Generation Config"]
+    B --> C["Execute AGT-03"]
+    C --> D["Receive Script Generation Request"]
+    D --> E["Validate Script Generation Input"]
+    M["AGT-03 Manual Trigger"] --> N["Set Scriptwriter Config"]
+    E --> F["Create Scriptwriter Run"]
+    N --> F
+    F --> G["Load Approved Research Context"]
+    G --> H["Build Structured Request"]
+    H --> I["Groq Structured Response"]
+    I --> J["Deterministic Script Reconstruction"]
+    J --> K["Validate and Persist Draft"]
+    K --> L["Verify AGT-03 Completion"]
+    L --> O["Verify SCR-01 Completion"]
+~~~
+
+### Sub-workflow Contract
+
+SCR-01 passes five configuration fields:
+
+- channel_profile_id
+- research_review_id
+- provider
+- model_id
+- target_duration_seconds
+
+The child validates input types and supported configuration
+before creating an application run.
+
+SCR-01 waits for the child workflow to complete and verifies
+the returned execution result.
+
+AGT-03 retains its original manual execution branch.
+
+### Structured Generation Contract
+
+The model returns narration_units and on_screen_units.
+Each unit contains text, a factual classification and source
+references.
+
+The validator constructs final segment text and factual claims
+from the same text units, preventing independent model-generated
+claim wording from creating exact-text membership mismatches.
+
+Source references, segment structure, timing and persistence
+checks remain enforced.
+
+The stored scriptwriter_v1 payload format is unchanged.
+
+### Persistence and Failure Handling
+
+SCR-01 reuses the existing AGT-03 application run and draft tables.
+
+No separate orchestration run table or database migration
+is introduced.
+
+Parent and child executions remain traceable in n8n.
+Application run metadata references the child execution.
+
+SYS-01 continues to handle matching failed application runs.
+The existing thirteen-table error handler is unchanged.
+
+### Verified Integration
+
+- Successful AGT-03 child execution: 324.
+- Successful full SCR-01 parent execution: 326.
+- Four verified script segments in each successful test.
+- Exact claim-text membership verified.
+- Original research approval and persistence guards preserved.
+- Twelve AGT-03 nodes and four SCR-01 nodes verified.
+
+### Authorization Boundary
+
+SCR-01 produces unverified V1 script drafts only.
+
+Structural validation, fact-checking and separate human
+editorial approval remain necessary.
+
+The new drafts do not inherit approvals from earlier scripts.
+
+Automatic dispatch, creative planning and publication
+authorization remain false.
+
+Actual audio timing and factual classification completeness
+have not been independently verified.
+
+SCR-02 and SCR-03 remain separate planned script workflows.

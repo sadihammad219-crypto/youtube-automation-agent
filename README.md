@@ -80,7 +80,9 @@ See `docs/setup-guide.md` for complete instructions.
 
 ## Current Project Status
 
-**Phase 3 — AI Agent Development: In Progress**
+**Phase 4 — Script Workflow Development: In Progress**
+
+Phase 3 core draft-generation agents are implemented. Live analytics and automatic specialist-agent dispatch remain pending.
 
 Phase 2 core research workflows are implemented and tested. API data retention and production compliance work remain pending.
 
@@ -97,7 +99,8 @@ Implemented and verified:
 - `RES-06 | Research Brief`, including structured source-backed briefs and persistence verification.
 - `AGT-01 | Supervisor Agent`, including Groq structured output, validated draft task plans, token tracking and persistence verification.
 - `AGT-02 | Research Agent`, including source-linked research analysis, research gaps, editorial recommendations and verified report persistence.
-- `AGT-03 | Scriptwriter Agent`, including recorded human research approval, structured scripts, timed segments, source-linked claims and verified draft persistence.
+- `AGT-03 | Scriptwriter Agent`, including recorded human research approval, manual and sub-workflow execution, deterministic claim construction, timed segments and verified draft persistence.
+- `SCR-01 | Script Generation`, including synchronous AGT-03 invocation, validated configuration and completion verification.
 - `AGT-04 | Fact-checking Agent`, including revision-aware supplied-evidence assessment of original and revised scripts, unregistered claim detection, verdict reconciliation and verified report persistence.
 - `SCR-04 | Script Revision`, including targeted segment revision, deterministic reconstruction, versioned draft persistence and fact-check finding traceability.
 - `APR-02 | Script Approval`, including recorded human editorial approval, exact snapshot validation and a read-only creative planning authorization gate.
@@ -108,7 +111,7 @@ Implemented and verified:
 - Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failure tracking across thirteen application run tables.
 - Database migrations 001–020.
-- Repository workflow exports for SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-04 and APR-02.
+- Eighteen repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01, SCR-04 and APR-02.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -116,7 +119,7 @@ AGT-01 uses Groq with `openai/gpt-oss-120b` to generate structured plans from in
 
 AGT-02 manually consumes the supervisor research task and original curated research brief. It preserves original evidence separately from model analysis, validates source references and saves a structured research report. Reports remain unverified drafts pending human review.
 
-AGT-03 requires an explicit human-approved research report and verifies the approved snapshot before generating a script. It produces timed narration, on-screen text and source-linked factual claim records through Groq structured output. Scripts remain unverified drafts requiring downstream fact-checking and human script review. Research approval does not authorize publication.
+AGT-03 requires an explicit human-approved research report and verifies the approved snapshot before generating a script. It uses Groq structured text units to deterministically construct timed narration, on-screen text and exact source-linked factual claim records. Scripts remain unverified drafts requiring downstream fact-checking and human script review. Research approval does not authorize publication.
 
 AGT-04 assesses complete script narration, on-screen text and registered claims against supplied curated evidence. It supports original V1 scripts and separately persisted V2/V3 revisions through the same workflow. It preserves the selected script snapshot and version identity, identifies additional factual assertions, validates evidence references and independently recalculates verdict counts and recommendations in PostgreSQL.
 
@@ -127,6 +130,7 @@ SCR-04 creates a separate V2 Shorts draft from the original script and linked AG
 The revision workflow records change history, finding coverage, claim references, normalization events and estimated narration pacing. Revised scripts can be reassessed through AGT-04. V1/V2 execution and controlled failure evidence predates the V3 integration. V3 revision (253), reassessment (264), snapshot linkage and separate human fact-check approval were verified during stepwise development. New V3-specific controlled failure and clean all-version live regression remain pending. Downstream dispatch and publication remain unauthorized.
 
 Not yet implemented:
+- SCR-02 standalone script validation and SCR-03 fact-checking orchestration.
 - Automated external source discovery and candidate generation.
 - Live AGT-07 analytics integration and automatic task dispatch.
 - Automated stale-run recovery.
@@ -263,3 +267,37 @@ and publication remain unauthorized.
 
 Live post-publication analytics and ANA-01 through ANA-04
 remain planned.
+
+
+## Script Generation Orchestration
+
+SCR-01 provides a manually initiated script generation workflow
+that synchronously invokes AGT-03.
+
+AGT-03 supports both its original manual execution branch and
+a validated sub-workflow input branch.
+
+Structured narration and on-screen text units are used to
+construct exact source-linked claim records deterministically.
+This resolves observed claim-text membership failures without
+relaxing existing validation requirements.
+
+Successful child execution 324 verified four segments and
+three claims. Full SCR-01 parent execution 326 completed with
+four segments and eight claims.
+
+Both generated scripts are independent V1 drafts requiring
+structural validation, fact-checking and human editorial approval.
+
+The existing scriptwriter_v1 persistence contract, migration 012,
+research approval gate and Central Error Handler are preserved.
+
+No additional database migration is introduced.
+
+Both workflows remain inactive for manual execution.
+Automatic dispatch, creative planning and publication are not
+authorized for the newly generated drafts.
+
+Independent factual verification, measured audio timing,
+long-form execution and fresh direct-manual AGT-03 regression
+testing remain outstanding.

@@ -1,0 +1,217 @@
+{
+  "updatedAt": "2026-12-21T06:54:37.013Z",
+  "createdAt": "2026-12-20T18:18:59.269Z",
+  "id": "mF8lLImSDDWnHldz",
+  "name": "SCR-01 | Script Generation",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        176
+      ],
+      "id": "6cdc786e-ed8e-423d-9ecf-a5460d29c97e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6cc37e23-5b16-4146-9e8a-2cdf4f4b3962",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "822fa1bd-5bba-4d39-8833-dc3cf620122e",
+              "name": "research_review_id",
+              "value": "REPLACE_WITH_RESEARCH_REVIEW_UUID",
+              "type": "string"
+            },
+            {
+              "id": "ac53e031-fb23-4e4e-a934-f8fe915d645c",
+              "name": "provider",
+              "value": "groq",
+              "type": "string"
+            },
+            {
+              "id": "4026c116-2bef-40bf-abab-ac8fbe80bc7f",
+              "name": "model_id",
+              "value": "openai/gpt-oss-120b",
+              "type": "string"
+            },
+            {
+              "id": "4856860e-6900-4cb0-872f-7ec916122008",
+              "name": "target_duration_seconds",
+              "value": 45,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        304,
+        176
+      ],
+      "id": "b95b847b-3b84-499a-8b84-38cbf952fa1b",
+      "name": "Set Script Generation Config"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "T2CgPkBjcuMswYGb",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/T2CgPkBjcuMswYGb",
+          "cachedResultName": "AGT-03 | Scriptwriter Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "channel_profile_id": "={{ $json.channel_profile_id }}",
+            "research_review_id": "={{ $json.research_review_id }}",
+            "provider": "={{ $json.provider }}",
+            "model_id": "={{ $json.model_id }}",
+            "target_duration_seconds": "={{ $json.target_duration_seconds }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "channel_profile_id",
+              "displayName": "channel_profile_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "research_review_id",
+              "displayName": "research_review_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "provider",
+              "displayName": "provider",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "target_duration_seconds",
+              "displayName": "target_duration_seconds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        208
+      ],
+      "id": "d9172767-7bff-4bed-abba-e827e883c071",
+      "name": "Execute Scriptwriter Agent"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\n\nfunction assert(condition, message) {\n  if (!condition) throw new Error(message);\n}\n\nassert(\n  rows.length === 1,\n  'Expected exactly one scriptwriter result'\n);\n\nconst result = rows[0].json;\n\nconst config = $('Set Script Generation Config')\n  .first().json;\n\nassert(\n  result.agent_code === 'AGT-03' &&\n  result.status === 'completed' &&\n  result.verification_status === 'passed',\n  'Scriptwriter execution verification failed'\n);\n\nassert(\n  typeof result.id === 'string' &&\n  result.id.length > 0 &&\n  typeof result.scriptwriter_script_id === 'string' &&\n  result.scriptwriter_script_id.length > 0,\n  'Missing persisted script identifiers'\n);\n\nassert(\n  result.research_review_id === config.research_review_id &&\n  result.research_review_decision === 'approved',\n  'Research approval mismatch'\n);\n\nassert(\n  result.provider === config.provider &&\n  result.model_id === config.model_id &&\n  result.estimated_duration_seconds ===\n    config.target_duration_seconds,\n  'Generation configuration mismatch'\n);\n\nassert(\n  Number.isInteger(result.expected_segment_count) &&\n  result.expected_segment_count > 0 &&\n  result.expected_segment_count ===\n    result.saved_segment_count &&\n  result.saved_segment_count ===\n    result.verified_segment_count,\n  'Segment persistence verification failed'\n);\n\nassert(\n  Number.isInteger(result.expected_claim_count) &&\n  result.expected_claim_count > 0 &&\n  result.expected_claim_count ===\n    result.saved_claim_count &&\n  result.saved_claim_count ===\n    result.verified_claim_count,\n  'Claim persistence verification failed'\n);\n\nassert(\n  result.script_version === 'scriptwriter_v1' &&\n  result.script_status === 'unverified_draft' &&\n  result.review_status === 'pending_review' &&\n  result.fact_check_required === true &&\n  result.human_review_required === true &&\n  result.automated_fact_checking === false &&\n  result.publication_authorized === false,\n  'Script approval or safety gate mismatch'\n);\n\nassert(\n  [\n    result.prompt_tokens,\n    result.completion_tokens,\n    result.total_tokens\n  ].every(value =>\n    Number.isInteger(value) && value >= 0\n  ) &&\n  result.total_tokens ===\n    result.prompt_tokens + result.completion_tokens,\n  'Invalid token usage'\n);\n\nreturn [{\n  json: {\n    ...result,\n\n    workflow_code: 'SCR-01',\n\n    generation_mode: 'manual_subworkflow',\n\n    parent_n8n_execution_id:\n      String($execution.id),\n\n    scriptwriter_run_id: result.id,\n\n    requested_channel_profile_id:\n      config.channel_profile_id,\n\n    script_version_number: 1,\n\n    script_generation_completed: true,\n\n    structural_validation_required: true,\n\n    fact_check_approved: false,\n\n    script_approved: false,\n\n    creative_planning_authorized: false,\n\n    automatic_dispatch_authorized: false,\n\n    publication_authorized: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        192
+      ],
+      "id": "fd51aade-78cc-46e3-afbf-85bed1e6698c",
+      "name": "Verify Script Generation Completion"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Script Generation Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Script Generation Config": {
+      "main": [
+        [
+          {
+            "node": "Execute Scriptwriter Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Scriptwriter Agent": {
+      "main": [
+        [
+          {
+            "node": "Verify Script Generation Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Script Generation Completion": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "8ebf9333-9306-4304-8beb-f9aa4b8e2ba0",
+  "versionCounter": 84,
+  "sourceWorkflowId": null,
+  "tags": []
+}
