@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 4 - Script Workflow Development. SCR-01 is implemented and tested; SCR-02 and SCR-03 remain planned. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
+Current stage: Phase 4 - Script Workflow Development. SCR-01 and SCR-02 are implemented and tested; SCR-03 remains planned. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -472,4 +472,43 @@ Independent factual verification, comprehensive claim
 classification, actual audio timing, long-form generation
 and fresh direct-manual AGT-03 regression remain outstanding.
 
-SCR-02 and SCR-03 remain planned.
+SCR-02 is implemented and tested separately; SCR-03 remains planned.
+
+
+### SCR-02 Script Validation Requirements Status
+
+SCR-02 extends FR-12 through independent structural validation
+of stored scripts. It supports FR-06 draft integrity and
+FR-07 claim-level source traceability.
+
+| Acceptance criterion | Status |
+|---|---|
+| Original V1 structural validation | Passed |
+| Revised V2 structural validation | Passed |
+| Human-directed V3 lineage validation | Passed |
+| Approved research snapshot checks | Passed |
+| Immutable evidence verification | Passed |
+| Segment count and timing reconciliation | Passed |
+| Registered claim ownership and membership | Passed |
+| Source-reference integrity | Passed |
+| Narration metric reconciliation | Passed |
+| Pacing warning generation | Passed |
+| Mismatched version rejection | Passed |
+| Read-only database operation | Passed |
+| Final V1 regression | Passed |
+| Approval and publication restrictions | Passed |
+
+Six additional in-memory invalid payload variants were rejected.
+
+SCR-02 returns validation results through n8n execution output.
+It does not introduce persistent application validation reports
+or additional database migrations.
+
+Independent factual verification, complete factual claim coverage,
+actual audio timing and long-form live testing remain outstanding.
+
+Live normalization-fallback testing and SCR-02-specific error
+handler execution testing remain pending.
+
+Structural validation alone does not authorize downstream
+production or publication.

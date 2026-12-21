@@ -77,7 +77,7 @@ A workflow must not be marked Tested without execution evidence.
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
 | SCR-01 | Script Generation | Orchestrate approved-research script generation through AGT-03 | Implemented and Tested |
-| SCR-02 | Script Validation | Validate script structure and required fields | Planned |
+| SCR-02 | Script Validation | Validate stored V1/V2/V3 scripts, timing, claim membership and source integrity | Implemented and Tested |
 | SCR-03 | Fact-checking | Review claims and record supporting sources | Planned |
 | SCR-04 | Script Revision | Revise draft scripts using linked fact-check findings and human review directives | Implemented and Tested |
 
@@ -211,7 +211,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained twenty workflows. Eighteen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01, SCR-04 and APR-02. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained twenty-one workflows. Nineteen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01, SCR-02, SCR-04 and APR-02. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -2327,7 +2327,143 @@ newly generated V1 drafts.
 - The regression narration was shorter than the requested word range.
 - A fresh direct-manual AGT-03 regression remains outstanding.
 - Long-form execution and automatic supervisor dispatch remain untested.
-- SCR-02 and SCR-03 remain planned.
+- SCR-02 standalone structural validation is implemented and tested separately. SCR-03 remains planned.
+
+## SCR-02 | Script Validation
+
+**Status:** Implemented and Tested
+
+**Workflow ID:** `q0zt9yWg8rs9jfc9`
+
+**Export:** `workflows/scripts/SCR-02-script-validation.json`
+
+**Validation version:** `script_validation_v1`
+
+**Execution mode:** Read-only manual validation
+
+### Nodes
+
+1. When clicking Execute workflow
+2. Set Script Validation Config
+3. Load Script Validation Context
+4. Validate Stored Script
+
+### Implementation
+
+- Supports explicit original V1 and revised V2/V3 selection.
+- Rejects mismatched script identifiers and version selectors.
+- Verifies completed upstream runs and approved research snapshots.
+- Verifies selected script lineage and revision parent snapshots.
+- Validates V3 human review linkage.
+- Preserves immutable research and script context.
+- Reconciles source evidence with original research and assigned sources.
+- Checks segment identifiers, sequence, roles and duration.
+- Checks registered claim ownership and exact-text membership.
+- Allows controlled normalization only for documented revision audit entries.
+- Recalculates narration word counts and estimated speaking speed.
+- Records segment-level pacing warnings.
+- Does not modify script payloads, review records or approval decisions.
+
+### Successful Execution Evidence
+
+| Metric | New V1 | Revised V2 | Human-directed V3 |
+|---|---:|---:|---:|
+| Verified segments | 4 | 4 | 4 |
+| Verified claims | 8 | 3 | 3 |
+| Verified sources | 3 | 3 | 3 |
+| Duration seconds | 45 | 45 | 45 |
+| Narration words | 95 | 113 | 101 |
+| Estimated WPM | 127 | 151 | 135 |
+| Pacing warnings | 4 | 2 | 3 |
+| Normalized claims | 0 | 0 | 0 |
+| Verification status | Passed | Passed | Passed |
+
+Original V1 script ID:
+
+`1e92e0f0-7e06-47b6-b05e-96198bd8bec5`
+
+Revised V2 script ID:
+
+`63e90777-4316-453d-beb4-22fd4893ca3b`
+
+Human-directed V3 script ID:
+
+`f06bbc37-fd21-4e61-bcba-9605fb894ca7`
+
+Overall narration pace is validated against the existing
+90-200 WPM development limits.
+
+Individual segments outside the preferred 135-155 WPM
+range produce advisory warnings rather than automatic failures.
+
+### Negative Validation Evidence
+
+A V3 revision UUID was deliberately paired with version number 2.
+
+The context query rejected the mismatched selection, and
+Validate Stored Script raised:
+
+Script validation context not found
+
+No application database records were modified.
+
+The standalone JavaScript validator was additionally tested
+against the actual V1 context using six in-memory invalid variants:
+
+- Unmatched claim text.
+- Invalid segment timing.
+- Unknown source reference.
+- Invalid claim ownership.
+- Modified source evidence.
+- Unauthorized publication flag.
+
+All six invalid variants were rejected.
+
+The V1 configuration was restored and a full regression passed.
+
+### Configuration Corrections
+
+The missing error workflow reference was configured and verified.
+
+An extra leading equals sign in the saved query parameter
+expression was corrected. A fresh V1 execution passed after
+the correction.
+
+The final export audit passed for the corrected configuration.
+
+### Database and Error Handling
+
+- Reuses existing scriptwriter and revision database objects.
+- Uses parameterized SELECT-only database access.
+- No additional application run or validation-report table.
+- No additional database migration.
+- Validation results are returned through n8n execution output.
+- SYS-01 error workflow reference is configured and verified.
+- Existing thirteen-table Central Error Handler remains unchanged.
+
+### Authorization Boundary
+
+Structural validation does not establish factual correctness,
+complete factual claim coverage or independent source verification.
+
+SCR-02 grants no human fact-check approval, editorial approval,
+creative planning authorization or publication permission.
+
+Existing human approval decisions remain separate and unchanged.
+
+Automatic downstream dispatch remains blocked.
+
+### Testing Limitations
+
+- Actual voiceover timing remains unverified.
+- Long-form live execution remains untested.
+- Live normalization-fallback coverage remains untested.
+- Full reconciliation of linked fact-check report history remains
+  the responsibility of the existing evidence-assessment workflow.
+- A new SCR-02-specific Central Error Handler execution test
+  has not been performed.
+- Temporary test workflows remain unpublished and excluded.
+- SCR-03 fact-checking orchestration remains planned.
 
 ## Application Database Migrations
 

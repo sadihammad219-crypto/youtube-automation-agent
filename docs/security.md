@@ -513,3 +513,37 @@ but does not prove factual correctness or complete claim coverage.
 Authenticated reviewer interfaces, execution-data retention,
 concurrent-run safeguards and production security hardening
 remain outstanding.
+
+
+### SCR-02 Script Validation Security
+
+- Use parameterized read-only script context queries.
+- Verify profile ownership and explicit version selection.
+- Reject mismatched script and revision identifiers.
+- Require completed upstream runs and approved research snapshots.
+- Validate revision parent and V3 human review relationships.
+- Preserve immutable original research context.
+- Verify stored source evidence against approved original sources.
+- Validate registered claim ownership and exact-text membership.
+- Permit controlled normalization only with matching revision audit records.
+- Reject invalid segment sequence, timing and claim references.
+- Keep structural validation separate from factual verification.
+- Never modify stored scripts, research approvals or editorial decisions.
+- Do not grant new creative planning or publication authorization.
+- Keep the workflow inactive for manual execution.
+- Preserve the existing thirteen-table Central Error Handler.
+- Replace live application UUIDs with portable placeholders in exports.
+
+A mismatched revision UUID and version number was rejected.
+Six in-memory invalid payload variants were also rejected.
+
+The query parameter expression and error workflow reference
+were corrected and successfully verified through export audit.
+
+SCR-02 does not grant additional database privileges.
+
+No external API credentials or new database migration are required.
+
+Static secret scans passed. Independent production security review,
+execution-data retention and SCR-02-specific error handler execution
+testing remain outstanding.

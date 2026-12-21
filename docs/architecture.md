@@ -55,7 +55,8 @@ flowchart TD
     RR -->|Approved| SG["SCR-01 Script Generation"]
     SG --> SC["AGT-03 Scriptwriter Agent"]
     RR -->|Revision| RA
-    SC --> FC["AGT-04 Evidence Assessment"]
+    SC --> SV["SCR-02 Script Validation"]
+    SV --> FC["AGT-04 Evidence Assessment"]
     FC --> FA{"Human Fact-check Review"}
     SR["SCR-04 Script Revision"] -->|Reassess selected version| FC
     FA -->|Approved| A{"Script Approval"}
@@ -112,6 +113,7 @@ Current manually executed sequence:
         -> SCR-01 manual script generation orchestration
         -> AGT-03 synchronous sub-workflow execution
         -> Validate and persist unverified draft script
+        -> SCR-02 manual read-only structural validation
         -> AGT-04 manual evidence assessment
         -> Validate claim coverage and evidence references
         -> Recalculate verdict counts and recommendation
@@ -499,7 +501,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 4 - Script Workflow Development: SCR-01 script generation orchestration is implemented and tested. SCR-02 and SCR-03 remain planned.
+Phase 4 - Script Workflow Development: SCR-01 script generation orchestration and SCR-02 standalone script validation are implemented and tested. SCR-03 remains planned.
 
 Phase 3 implementation status: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval, AGT-05 creative planning and AGT-06 SEO metadata preparation are implemented and tested. AGT-07 is partially implemented and synthetic-tested; live analytics remains pending. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
@@ -759,4 +761,95 @@ authorization remain false.
 Actual audio timing and factual classification completeness
 have not been independently verified.
 
-SCR-02 and SCR-03 remain separate planned script workflows.
+SCR-02 is separately implemented and tested for read-only validation of stored scripts. SCR-03 remains a planned fact-checking orchestration workflow.
+
+
+## SCR-02 Script Validation Architecture
+
+SCR-02 separates independent structural validation from
+script generation and factual evidence assessment.
+
+~~~mermaid
+flowchart TD
+    A["Manual Trigger"] --> B["Script Validation Config"]
+    B --> C["Read-only PostgreSQL Context Load"]
+    D[("Existing V1/V2/V3 Script Records")] --> C
+    E[("Approved Research and Evidence")] --> C
+    F[("Revision and Human Review Records")] --> C
+    C --> G["Deterministic JavaScript Validator"]
+    G --> H{"Validation Result"}
+    H -->|Passed| I["Structural Validation Output"]
+    H -->|Failed| J["Workflow Error"]
+~~~
+
+The workflow is manually initiated. A successful validation
+result does not automatically dispatch another workflow.
+
+### Version Selection
+
+- The original selector explicitly selects V1.
+- A matching revision UUID selects V2 or V3.
+- The configured version number must match the selected revision.
+- Invalid selectors and identity mismatches are rejected.
+- V3 validation checks parent revision and human review linkage.
+
+### Validation Layers
+
+1. Completed upstream run and research approval checks.
+2. Selected script identity and version integrity.
+3. Immutable research and script context verification.
+4. Original source-evidence reconciliation.
+5. Segment role, sequence and timing validation.
+6. Claim ownership, exact-text membership and source-reference validation.
+7. Documented revision normalization compatibility.
+8. Narration word-count and estimated pacing reconciliation.
+
+Overall narration pace must remain within the existing
+90-200 WPM development limits.
+
+Segment pacing outside the preferred 135-155 WPM range
+is recorded as an advisory warning.
+
+### Database and Execution Boundaries
+
+SCR-02 performs a parameterized SELECT query against existing
+scriptwriter, research, revision and human review objects.
+
+The JavaScript validator does not perform database writes.
+
+No additional run table, validation-report table or migration
+is introduced. Validation results remain in n8n execution
+output subject to execution-data retention.
+
+The existing Central Error Handler reference is configured.
+Its thirteen-table application run handling is unchanged.
+
+### Verification Evidence
+
+- New V1 draft: four segments and eight claims verified.
+- Revised V2 draft: four segments and three claims verified.
+- Human-directed V3 draft: four segments and three claims verified.
+- Three source records verified in each successful execution.
+- Mismatched version and revision selection rejected.
+- Six in-memory invalid payload variants rejected.
+- Final V1 regression and repository export audit passed.
+
+### Authorization Boundary
+
+Structural validation is separate from factual assessment
+and human editorial approval.
+
+SCR-02 never grants fact-check approval, script approval,
+creative planning authorization or publication permission.
+
+Previously recorded human approval decisions remain unchanged.
+
+Complete factual claim detection, independent external evidence
+verification and measured narration timing remain outstanding.
+
+Live normalization fallback, long-form generation validation
+and SCR-02-specific Central Error Handler execution testing
+remain unverified.
+
+The planned SCR-03 workflow will provide separate
+fact-checking orchestration.

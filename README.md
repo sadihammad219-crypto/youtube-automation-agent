@@ -101,6 +101,7 @@ Implemented and verified:
 - `AGT-02 | Research Agent`, including source-linked research analysis, research gaps, editorial recommendations and verified report persistence.
 - `AGT-03 | Scriptwriter Agent`, including recorded human research approval, manual and sub-workflow execution, deterministic claim construction, timed segments and verified draft persistence.
 - `SCR-01 | Script Generation`, including synchronous AGT-03 invocation, validated configuration and completion verification.
+- `SCR-02 | Script Validation`, including read-only V1/V2/V3 structural validation, source integrity, claim membership and narration pacing checks.
 - `AGT-04 | Fact-checking Agent`, including revision-aware supplied-evidence assessment of original and revised scripts, unregistered claim detection, verdict reconciliation and verified report persistence.
 - `SCR-04 | Script Revision`, including targeted segment revision, deterministic reconstruction, versioned draft persistence and fact-check finding traceability.
 - `APR-02 | Script Approval`, including recorded human editorial approval, exact snapshot validation and a read-only creative planning authorization gate.
@@ -111,7 +112,7 @@ Implemented and verified:
 - Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failure tracking across thirteen application run tables.
 - Database migrations 001–020.
-- Eighteen repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01, SCR-04 and APR-02.
+- Nineteen repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01, SCR-02, SCR-04 and APR-02.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -130,7 +131,7 @@ SCR-04 creates a separate V2 Shorts draft from the original script and linked AG
 The revision workflow records change history, finding coverage, claim references, normalization events and estimated narration pacing. Revised scripts can be reassessed through AGT-04. V1/V2 execution and controlled failure evidence predates the V3 integration. V3 revision (253), reassessment (264), snapshot linkage and separate human fact-check approval were verified during stepwise development. New V3-specific controlled failure and clean all-version live regression remain pending. Downstream dispatch and publication remain unauthorized.
 
 Not yet implemented:
-- SCR-02 standalone script validation and SCR-03 fact-checking orchestration.
+- SCR-03 fact-checking orchestration.
 - Automated external source discovery and candidate generation.
 - Live AGT-07 analytics integration and automatic task dispatch.
 - Automated stale-run recovery.
@@ -301,3 +302,41 @@ authorized for the newly generated drafts.
 Independent factual verification, measured audio timing,
 long-form execution and fresh direct-manual AGT-03 regression
 testing remain outstanding.
+
+
+## Standalone Script Validation
+
+SCR-02 independently validates stored original and revised
+script drafts without making external API requests.
+
+It checks approved research context, version identity,
+revision lineage, immutable evidence, segment timing,
+registered claim membership and source references.
+
+Live V1, V2 and V3 validation passed.
+
+| Version | Segments | Claims | Sources | Estimated WPM | Pacing warnings |
+|---|---:|---:|---:|---:|---:|
+| V1 | 4 | 8 | 3 | 127 | 4 |
+| V2 | 4 | 3 | 3 | 151 | 2 |
+| V3 | 4 | 3 | 3 | 135 | 3 |
+
+A deliberately mismatched revision UUID and version number
+was rejected. Six additional in-memory validator rejection
+tests passed.
+
+The final V1 regression passed after correcting the query
+parameter expression.
+
+SCR-02 uses a read-only PostgreSQL query and deterministic
+JavaScript. It does not create new script versions or
+modify existing approval records.
+
+No additional database migration, API provider or LLM
+token usage is required.
+
+Structural validation does not establish factual correctness,
+complete factual claim coverage or measured audio timing.
+
+SCR-02 grants no human approval or downstream authorization.
+SCR-03 fact-checking orchestration remains planned.

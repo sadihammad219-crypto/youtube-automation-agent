@@ -342,7 +342,7 @@ scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
 linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs and test-only reports.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. AGT-07 is partially implemented and synthetic-tested. Live analytics, media production,
 authenticated review interfaces, remaining human approval gates
@@ -397,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 4 - Script Workflow Development. SCR-01 script generation orchestration is implemented and tested. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 4 - Script Workflow Development. SCR-01 script generation orchestration and SCR-02 standalone script validation are implemented and tested. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -1145,3 +1145,65 @@ verification.
 
 If execution fails, inspect the child execution and its
 corresponding scriptwriter run before retrying.
+
+
+### SCR-02 Script Validation Configuration
+
+SCR-02 reuses the existing application database and requires
+no additional migration or external API provider.
+
+1. Ensure application migrations through 020 are applied.
+2. Confirm that an eligible script draft exists.
+3. Import the workflow from:
+
+   workflows/scripts/SCR-02-script-validation.json
+
+4. Bind the existing PostgreSQL application credential.
+5. Configure SYS-01 as the Error Workflow.
+6. Replace the portable channel-profile and script UUIDs.
+7. Set validation_version to script_validation_v1.
+8. Configure the selected script version.
+9. Keep Always Output Data enabled for context loading.
+10. Keep Stop Workflow enabled for validation failures.
+11. Save the workflow without publishing it.
+
+Configuration fields:
+
+| Field | Purpose |
+|---|---|
+| channel_profile_id | Selected channel profile |
+| scriptwriter_script_id | Original script identifier |
+| script_revision_id | original or matching revision UUID |
+| script_version_number | Explicit version number: 1, 2 or 3 |
+| validation_version | script_validation_v1 |
+
+For V1, set script_revision_id to original and
+script_version_number to 1.
+
+For V2 or V3, supply the matching revision UUID and version.
+
+The saved query parameter expression must have one expression
+prefix, not a duplicated leading equals sign.
+
+Execute the workflow and verify:
+
+- verification_status is passed.
+- structural_validation_passed is true.
+- Segment, claim and source counts match the selected script.
+- Narration word counts and estimated speaking speed match.
+- Pacing warnings remain available for editorial review.
+- Independent source verification and actual audio timing are false.
+- No new approvals or publication authorization are granted.
+
+A context-not-found error indicates an ineligible or mismatched
+selection. Inspect configuration and existing snapshots rather
+than relax validation guards.
+
+The workflow does not save a separate application validation
+report or modify the selected script.
+
+Review validation output from the relevant n8n execution.
+
+Live V1, V2, V3 and mismatched-version tests passed.
+Long-form validation, live normalization fallback and a dedicated
+SCR-02 error-handler execution test remain outstanding.

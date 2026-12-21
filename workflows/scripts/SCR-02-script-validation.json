@@ -1,0 +1,154 @@
+{
+  "updatedAt": "2026-12-21T07:37:50.306Z",
+  "createdAt": "2026-12-21T07:06:04.983Z",
+  "id": "q0zt9yWg8rs9jfc9",
+  "name": "SCR-02 | Script Validation",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c862500c-1e27-4668-890e-0d7049e578f2",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f2489332-69cb-42d5-8d12-6ded760e4a8b",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "800349b0-4e06-4dcb-977f-b2877ddd31cd",
+              "name": "scriptwriter_script_id",
+              "value": "REPLACE_WITH_SCRIPT_UUID",
+              "type": "string"
+            },
+            {
+              "id": "394b0dc0-86bd-4c53-a827-1271fc61b3dd",
+              "name": "script_revision_id",
+              "value": "original",
+              "type": "string"
+            },
+            {
+              "id": "2744ab80-f236-4bd1-916a-88c8067af33a",
+              "name": "script_version_number",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "96396add-1557-47d9-ade7-b9f631463f99",
+              "name": "validation_version",
+              "value": "script_validation_v1",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "cf5ad8e5-06b2-478e-a085-8b5eabcd4df8",
+      "name": "Set Script Validation Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH config AS (\n    SELECT\n        $1::UUID AS channel_profile_id,\n        $2::UUID AS scriptwriter_script_id,\n        NULLIF($3::TEXT, 'original')::UUID AS requested_revision_id,\n        $4::INTEGER AS requested_version,\n        $5::TEXT AS validation_version\n)\nSELECT\n    cfg.validation_version,\n    sr.channel_profile_id,\n    s.id AS scriptwriter_script_id,\n    sw.id AS scriptwriter_run_id,\n    sw.status AS scriptwriter_status,\n    s.script_version,\n    v.id AS script_revision_id,\n\n    CASE\n        WHEN cfg.requested_revision_id IS NULL\n            THEN 1\n        ELSE v.version_number\n    END AS script_version_number,\n\n    CASE\n        WHEN cfg.requested_revision_id IS NULL\n            THEN 'original'\n        ELSE 'revised'\n    END AS script_input_type,\n\n    rr.id AS revision_run_id,\n    v.revision_version,\n    rr.input_version,\n    rr.input_script_revision_id,\n    rr.human_review_id,\n    rr.human_review_decision,\n\n    selected.content_format,\n    selected.estimated_duration_seconds,\n    selected.segment_count,\n    selected.claim_count,\n    selected.review_status AS script_review_status,\n\n    rv.id AS research_review_id,\n    rv.decision AS research_review_decision,\n    rv.review_notes,\n    rp.id AS research_agent_report_id,\n    rp.review_status AS report_review_status,\n    rp.source_count,\n    b.id AS research_brief_id,\n    b.evidence_count,\n    p.id AS supervisor_plan_id,\n    p.dispatch_status AS supervisor_dispatch_status,\n\n    selected.script_payload,\n    s.script_payload AS original_script_payload,\n    rv.report_payload_snapshot AS approved_report_payload,\n    b.brief_payload,\n    p.plan_payload->'source_ref_map' AS source_ref_map,\n    p.plan_payload->'tasks'->1 AS assigned_task\n\nFROM config cfg\n\nJOIN public.scriptwriter_agent_scripts s\n    ON s.id = cfg.scriptwriter_script_id\n\nJOIN public.scriptwriter_agent_runs sw\n    ON sw.id = s.scriptwriter_run_id\n\nJOIN public.research_agent_report_reviews rv\n    ON rv.id = sw.research_review_id\n\nJOIN public.research_agent_reports rp\n    ON rp.id = rv.research_agent_report_id\n\nJOIN public.research_agent_runs ra\n    ON ra.id = rp.research_agent_run_id\n\nJOIN public.supervisor_agent_plans p\n    ON p.id = ra.supervisor_plan_id\n\nJOIN public.supervisor_agent_runs sa\n    ON sa.id = p.supervisor_run_id\n\nJOIN public.research_briefs b\n    ON b.id = sa.research_brief_id\n\nJOIN public.research_brief_runs br\n    ON br.id = b.brief_run_id\n\nJOIN public.topic_scores ts\n    ON ts.id = br.topic_score_id\n\nJOIN public.topic_scoring_runs sr\n    ON sr.id = ts.scoring_run_id\n\nLEFT JOIN public.script_revisions v\n    ON v.id = cfg.requested_revision_id\n    AND v.scriptwriter_script_id = s.id\n\nLEFT JOIN public.script_revision_runs rr\n    ON rr.id = v.revision_run_id\n    AND rr.scriptwriter_script_id = s.id\n\nLEFT JOIN public.script_revisions parent\n    ON parent.id = rr.input_script_revision_id\n    AND parent.scriptwriter_script_id = s.id\n\nLEFT JOIN public.script_revision_runs parent_run\n    ON parent_run.id = parent.revision_run_id\n\nLEFT JOIN public.script_fact_check_reviews hr\n    ON hr.id = rr.human_review_id\n\nCROSS JOIN LATERAL (\n    SELECT\n        CASE\n            WHEN cfg.requested_revision_id IS NULL\n                THEN s.script_payload\n            ELSE v.script_payload\n        END AS script_payload,\n\n        CASE\n            WHEN cfg.requested_revision_id IS NULL\n                THEN s.content_format\n            ELSE v.content_format\n        END AS content_format,\n\n        CASE\n            WHEN cfg.requested_revision_id IS NULL\n                THEN s.estimated_duration_seconds\n            ELSE v.estimated_duration_seconds\n        END AS estimated_duration_seconds,\n\n        CASE\n            WHEN cfg.requested_revision_id IS NULL\n                THEN s.segment_count\n            ELSE v.segment_count\n        END AS segment_count,\n\n        CASE\n            WHEN cfg.requested_revision_id IS NULL\n                THEN s.claim_count\n            ELSE v.claim_count\n        END AS claim_count,\n\n        CASE\n            WHEN cfg.requested_revision_id IS NULL\n                THEN s.review_status\n            ELSE v.review_status\n        END AS review_status\n) selected\n\nWHERE cfg.channel_profile_id = sr.channel_profile_id\n\n    AND cfg.validation_version = 'script_validation_v1'\n\n    AND sw.status = 'completed'\n    AND sw.completed_at IS NOT NULL\n    AND sw.research_review_decision = 'approved'\n\n    AND rv.decision = 'approved'\n    AND rp.review_status = 'reviewed'\n    AND rv.report_version = rp.report_version\n    AND rv.report_payload_snapshot = rp.report_payload\n\n    AND ra.status = 'completed'\n    AND sa.status = 'completed'\n    AND br.status = 'completed'\n    AND sr.status = 'completed'\n\n    AND rp.report_version = 'research_agent_v1'\n    AND rp.source_count = b.evidence_count\n\n    AND b.review_status IN ('pending_review', 'reviewed')\n\n    AND p.plan_version = 'supervisor_v1'\n    AND p.dispatch_status = 'not_dispatched'\n    AND p.plan_payload->>'execution_mode' = 'draft_plan_only'\n    AND p.plan_payload->'publication_authorized' = 'false'::JSONB\n\n    AND p.plan_payload #>> '{tasks,1,agent_code}' = 'AGT-03'\n    AND p.plan_payload #> '{tasks,1,depends_on}' = '[\"AGT-02\"]'::JSONB\n    AND p.plan_payload #> '{tasks,1,requires_research_approval}' = 'true'::JSONB\n    AND p.plan_payload #>> '{tasks,1,task_status}' = 'not_dispatched'\n\n    AND s.script_version = 'scriptwriter_v1'\n    AND s.review_status = 'pending_review'\n    AND selected.review_status = 'pending_review'\n\n    AND s.script_payload @> '{\n        \"agent_code\": \"AGT-03\",\n        \"script_status\": \"unverified_draft\",\n        \"research_review_decision\": \"approved\",\n        \"fact_check_required\": true,\n        \"human_review_required\": true,\n        \"publication_authorized\": false\n    }'::JSONB\n\n    AND selected.script_payload @> '{\n        \"script_status\": \"unverified_draft\",\n        \"review_status\": \"pending_review\",\n        \"research_review_decision\": \"approved\",\n        \"automated_fact_checking\": false,\n        \"fact_check_required\": true,\n        \"human_review_required\": true,\n        \"publication_authorized\": false\n    }'::JSONB\n\n    AND selected.script_payload->>'channel_profile_id'\n        = sr.channel_profile_id::TEXT\n\n    AND selected.script_payload->>'research_review_id'\n        = rv.id::TEXT\n\n    AND selected.script_payload->>'research_agent_report_id'\n        = rp.id::TEXT\n\n    AND selected.script_payload->>'research_brief_id'\n        = b.id::TEXT\n\n    AND selected.script_payload->>'supervisor_plan_id'\n        = p.id::TEXT\n\n    AND selected.script_payload->'source_evidence'\n        = s.script_payload->'source_evidence'\n\n    AND selected.script_payload->'topic'\n        = s.script_payload->'topic'\n\n    AND selected.script_payload->'audience'\n        = s.script_payload->'audience'\n\n    AND selected.script_payload->>'human_research_review_notes'\n        = rv.review_notes\n\n    AND (\n        (\n            cfg.requested_revision_id IS NULL\n            AND cfg.requested_version = 1\n        )\n\n        OR\n\n        (\n            cfg.requested_revision_id IS NOT NULL\n            AND v.id = cfg.requested_revision_id\n            AND v.version_number = cfg.requested_version\n            AND v.version_number IN (2, 3)\n            AND v.version_number = v.input_version + 1\n\n            AND rr.status = 'completed'\n            AND rr.completed_at IS NOT NULL\n            AND rr.input_version = v.input_version\n            AND rr.prompt_version = 'script_revision_v1'\n            AND v.revision_version = rr.prompt_version\n\n            AND v.fact_check_required = TRUE\n            AND v.publication_authorized = FALSE\n\n            AND v.content_format = s.content_format\n            AND v.segment_count = s.segment_count\n            AND v.estimated_duration_seconds =\n                s.estimated_duration_seconds\n\n            AND v.script_payload->>'original_script_id' = s.id::TEXT\n            AND v.script_payload->>'version_number' = v.version_number::TEXT\n            AND v.script_payload->>'revision_version' = v.revision_version\n\n            AND v.script_payload @> '{\n                \"agent_code\": \"SCR-04\",\n                \"fact_check_approved\": false,\n                \"downstream_dispatch_authorized\": false\n            }'::JSONB\n\n            AND (\n                (\n                    v.version_number = 2\n\n                    AND rr.input_version = 1\n                    AND rr.input_script_revision_id IS NULL\n                    AND rr.human_review_id IS NULL\n                    AND rr.human_review_decision IS NULL\n                    AND rr.input_script_snapshot = s.script_payload\n                )\n\n                OR\n\n                (\n                    v.version_number = 3\n\n                    AND rr.input_version = 2\n                    AND parent.version_number = 2\n                    AND parent.input_version = 1\n                    AND parent_run.status = 'completed'\n                    AND parent_run.input_script_snapshot = s.script_payload\n\n                    AND rr.input_script_snapshot = parent.script_payload\n\n                    AND hr.scriptwriter_script_id = s.id\n                    AND hr.script_revision_id = parent.id\n                    AND hr.script_version_number = 2\n                    AND hr.decision = 'revision_required'\n                    AND hr.decision = rr.human_review_decision\n                    AND hr.script_payload_snapshot = parent.script_payload\n\n                    AND v.script_payload #>>\n                        '{revision_audit,input_script_revision_id}'\n                        = parent.id::TEXT\n\n                    AND v.script_payload #>>\n                        '{revision_audit,human_review_id}'\n                        = hr.id::TEXT\n\n                    AND v.script_payload #>>\n                        '{revision_audit,human_review_decision}'\n                        = hr.decision\n                )\n            )\n        )\n    );",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.channel_profile_id,\n  $json.scriptwriter_script_id,\n  $json.script_revision_id,\n  $json.script_version_number,\n  $json.validation_version\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "7a6074c1-c8d5-432c-ab74-b4d94048b9ef",
+      "name": "Load Script Validation Context",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nconst cfg = $('Set Script Validation Config').first().json;\n\nconst check = (ok, msg) => {\n  if (!ok) throw new Error(msg);\n};\n\nconst text = (v, max = 5000) =>\n  typeof v === 'string' &&\n  v.trim().length > 0 &&\n  v.length <= max;\n\nconst unique = xs =>\n  Array.isArray(xs) &&\n  xs.every(x => text(x)) &&\n  new Set(xs).size === xs.length;\n\nconst stable = v =>\n  Array.isArray(v)\n    ? v.map(stable)\n    : v && typeof v === 'object'\n      ? Object.fromEntries(\n          Object.keys(v).sort().map(k => [k, stable(v[k])])\n        )\n      : v;\n\nconst equal = (a, b) =>\n  JSON.stringify(stable(a)) === JSON.stringify(stable(b));\n\nconst normalize = v => v.normalize('NFKC')\n  .replace(/[\\u2010-\\u2015]/g, '-')\n  .replace(/[‘’]/g, \"'\")\n  .replace(/[“”]/g, '\"')\n  .replace(/\\s+/gu, ' ')\n  .trim();\n\n// 1. Configuration and context\n\ncheck(rows.length === 1, 'Expected exactly one script context');\n\nconst c = rows[0].json;\nconst s = c.script_payload;\nconst o = c.original_script_payload;\nconst b = c.brief_payload;\nconst a = c.approved_report_payload;\nconst v = c.script_version_number;\nconst revised = v > 1;\n\ncheck(s && o && b && a, 'Script validation context not found');\n\ncheck(\n  c.validation_version === 'script_validation_v1' &&\n  cfg.validation_version === c.validation_version &&\n  cfg.channel_profile_id === c.channel_profile_id &&\n  cfg.scriptwriter_script_id === c.scriptwriter_script_id &&\n  cfg.script_version_number === v &&\n  [1, 2, 3].includes(v) &&\n  cfg.script_revision_id === (\n    revised ? c.script_revision_id : 'original'\n  ),\n  'Selected script does not match configuration'\n);\n\n// 2. Approval and research lineage\n\ncheck(\n  c.scriptwriter_status === 'completed' &&\n  c.script_version === 'scriptwriter_v1' &&\n  c.research_review_decision === 'approved' &&\n  c.report_review_status === 'reviewed' &&\n  c.script_review_status === 'pending_review' &&\n  c.supervisor_dispatch_status === 'not_dispatched',\n  'Invalid script eligibility or approval state'\n);\n\nfor (const k of [\n  'channel_profile_id',\n  'research_review_id',\n  'research_agent_report_id',\n  'research_brief_id',\n  'supervisor_plan_id'\n]) {\n  check(\n    text(c[k]) &&\n    s[k] === c[k] &&\n    o[k] === c[k],\n    'Lineage mismatch: ' + k\n  );\n}\n\ncheck(\n  s.script_version === c.script_version &&\n  s.research_review_decision === 'approved' &&\n  s.human_research_review_notes === c.review_notes &&\n  text(c.review_notes) &&\n  s.script_status === 'unverified_draft' &&\n  s.review_status === 'pending_review' &&\n  s.fact_check_required === true &&\n  s.human_review_required === true &&\n  s.automated_fact_checking === false &&\n  s.publication_authorized === false,\n  'Invalid draft safety state'\n);\n\n// 3. Version identity\n\nif (!revised) {\n\n  check(\n    c.script_input_type === 'original' &&\n    c.script_revision_id === null &&\n    c.revision_run_id === null &&\n    c.revision_version === null &&\n    c.input_version === null &&\n    c.input_script_revision_id === null &&\n    c.human_review_id === null &&\n    c.human_review_decision === null &&\n    s.agent_code === 'AGT-03' &&\n    equal(s, o),\n    'Invalid V1 script identity'\n  );\n\n} else {\n\n  check(\n    c.script_input_type === 'revised' &&\n    text(c.script_revision_id) &&\n    text(c.revision_run_id) &&\n    c.input_version === v - 1 &&\n    c.revision_version === 'script_revision_v1' &&\n    s.agent_code === 'SCR-04' &&\n    s.version_number === v &&\n    s.original_script_id === c.scriptwriter_script_id &&\n    s.revision_version === c.revision_version &&\n    s.fact_check_approved === false &&\n    s.downstream_dispatch_authorized === false,\n    'Invalid revised script identity'\n  );\n\n  const audit = s.revision_audit;\n\n  check(\n    audit?.reconstruction_method === 'deterministic_segment_merge',\n    'Missing revision reconstruction audit'\n  );\n\n  if (v === 3) {\n\n    check(\n      text(c.input_script_revision_id) &&\n      text(c.human_review_id) &&\n      c.human_review_decision === 'revision_required' &&\n      audit.input_version === 2 &&\n      audit.revision_mode === 'human_review_directed' &&\n      audit.input_script_revision_id === c.input_script_revision_id &&\n      audit.human_review_id === c.human_review_id &&\n      audit.human_review_decision === c.human_review_decision,\n      'Invalid V3 human review lineage'\n    );\n\n  } else {\n\n    check(\n      c.input_script_revision_id === null &&\n      c.human_review_id === null &&\n      c.human_review_decision === null,\n      'Unexpected V2 human review lineage'\n    );\n\n  }\n\n  const mutable = new Set([\n    'agent_code',\n    'revision_version',\n    'version_number',\n    'original_script_id',\n    'segments',\n    'claims',\n    'narration_word_count',\n    'estimated_words_per_minute',\n    'validation_scope',\n    'revision_findings',\n    'report_ref_map',\n    'revision_audit',\n    'fact_check_approved',\n    'downstream_dispatch_authorized'\n  ]);\n\n  const immutable = p => Object.fromEntries(\n    Object.entries(p).filter(([k]) => !mutable.has(k))\n  );\n\n  check(\n    equal(immutable(s), immutable(o)),\n    'Immutable script context changed'\n  );\n\n}\n\n// 4. Original research context\n\ncheck(\n  b.brief_version === 'research_v1' &&\n  b.evidence_scope === 'independently curated source material' &&\n  b.channel?.profile_id === c.channel_profile_id &&\n  a.report_version === 'research_agent_v1' &&\n  a.analysis_status === 'unverified_draft' &&\n  a.publication_authorized === false &&\n  a.research_brief_id === c.research_brief_id &&\n  a.supervisor_plan_id === c.supervisor_plan_id,\n  'Invalid approved research context'\n);\n\nfor (const k of [\n  'title',\n  'content_angle',\n  'content_format'\n]) {\n  check(\n    text(b.topic?.[k]) &&\n    s.topic?.[k] === b.topic[k] &&\n    a.topic?.[k] === b.topic[k],\n    'Topic mismatch: ' + k\n  );\n}\n\nfor (const k of [\n  'niche',\n  'content_language',\n  'target_region'\n]) {\n  check(\n    text(b.channel[k]) &&\n    s.audience?.[k] === b.channel[k],\n    'Audience mismatch: ' + k\n  );\n}\n\n// 5. Supervisor task\n\nconst task = c.assigned_task;\n\ncheck(\n  task?.agent_code === 'AGT-03' &&\n  task.sequence === 2 &&\n  task.task_status === 'not_dispatched' &&\n  task.requires_research_approval === true &&\n  task.requires_fact_check_approval === false &&\n  equal(task.depends_on, ['AGT-02']) &&\n  unique(task.source_refs) &&\n  task.source_refs.length > 0,\n  'Invalid scriptwriter task'\n);\n\n// 6. Source evidence integrity\n\nconst map = c.source_ref_map;\nconst ev = b.evidence;\nconst assessments = a.source_assessments;\nconst sources = s.source_evidence;\n\ncheck(\n  [map, ev, assessments, sources].every(Array.isArray) &&\n  map.length >= 2 &&\n  map.length === c.source_count &&\n  map.length === c.evidence_count &&\n  ev.length === map.length &&\n  assessments.length === map.length &&\n  unique(map.map(x => x.ref)) &&\n  unique(map.map(x => x.source_id)) &&\n  unique(ev.map(x => x.id)) &&\n  unique(assessments.map(x => x.source_ref)),\n  'Invalid evidence mappings or counts'\n);\n\nconst verified = map.map(m => {\n\n  const e = ev.find(x => x.id === m.source_id);\n\n  const r = assessments.find(\n    x => x.source_ref === m.ref\n  );\n\n  check(\n    e && r &&\n    r.source_id === m.source_id &&\n    text(m.source_url) &&\n    e.source_url === m.source_url &&\n    r.source_url === m.source_url &&\n    text(e.claim_text) &&\n    text(e.evidence_summary),\n    'Source identity mismatch: ' + m.ref\n  );\n\n  for (const k of [\n    'claim_text',\n    'evidence_summary',\n    'limitations'\n  ]) {\n    check(\n      (e[k] ?? null) === (r.original_evidence?.[k] ?? null),\n      'Approved evidence mismatch: ' + m.ref + '/' + k\n    );\n  }\n\n  return {\n    source_ref: m.ref,\n    source_id: m.source_id,\n    source_title: e.source_title,\n    source_url: e.source_url,\n    publisher: e.publisher,\n    source_type: e.source_type,\n    claim_text: e.claim_text,\n    evidence_summary: e.evidence_summary,\n    limitations: e.limitations ?? null\n  };\n\n});\n\ncheck(\n  task.source_refs.every(\n    ref => verified.some(x => x.source_ref === ref)\n  ),\n  'Unknown assigned source reference'\n);\n\nconst expected = verified.filter(\n  x => task.source_refs.includes(x.source_ref)\n);\n\ncheck(\n  equal(sources, expected),\n  'Stored source evidence mismatch'\n);\n\nconst allowedRefs = new Set(\n  sources.map(x => x.source_ref)\n);\n\n// 7. Script structure and duration\n\nconst seg = s.segments;\nconst claims = s.claims;\nconst duration = c.estimated_duration_seconds;\n\ncheck(\n  text(s.script_title, 200) &&\n  c.content_format === s.topic.content_format &&\n  Number.isInteger(duration) &&\n  (\n    (\n      c.content_format === 'shorts' &&\n      duration >= 15 &&\n      duration <= 90\n    ) ||\n    (\n      c.content_format === 'long_form' &&\n      duration >= 120 &&\n      duration <= 600\n    )\n  ) &&\n  duration === s.target_duration_seconds &&\n  duration === s.estimated_duration_seconds,\n  'Invalid script title, format or duration'\n);\n\ncheck(\n  Array.isArray(seg) &&\n  seg.length === c.segment_count &&\n  seg.length >= 4 &&\n  seg.length <= 100 &&\n  Array.isArray(claims) &&\n  claims.length === c.claim_count &&\n  claims.length >= 1 &&\n  claims.length <= 300,\n  'Invalid stored segment or claim count'\n);\n\nconst types = [\n  'hook',\n  'explanation',\n  'illustrative_example',\n  'takeaway'\n];\n\ncheck(\n  seg[0].segment_type === 'hook' &&\n  seg.at(-1).segment_type === 'takeaway' &&\n  types.every(t => seg.some(x => x.segment_type === t)),\n  'Missing required segment roles'\n);\n\ncheck(\n  unique(seg.map(x => x.segment_id)) &&\n  unique(claims.map(x => x.claim_id)) &&\n  claims.every((x, i) => x.claim_id === 'C' + (i + 1)),\n  'Duplicate or invalid segment/claim ID'\n);\n\n// 8. Normalization and segment validation\n\nconst logs = revised\n  ? s.revision_audit.normalization_log\n  : [];\n\ncheck(\n  Array.isArray(logs) &&\n  (\n    !revised ||\n    s.revision_audit.normalization_count === logs.length\n  ),\n  'Invalid normalization audit'\n);\n\nconst usedLogs = new Set();\nconst warnings = [];\nconst metrics = [];\nconst owned = new Set();\n\nlet elapsed = 0;\nlet words = 0;\n\nfor (const [i, x] of seg.entries()) {\n\n  const id = 'SEG-' + String(i + 1).padStart(2, '0');\n\n  check(\n    x.segment_id === id &&\n    x.sequence === i + 1 &&\n    types.includes(x.segment_type) &&\n    Number.isInteger(x.duration_seconds) &&\n    x.duration_seconds > 0 &&\n    x.start_second === elapsed &&\n    x.end_second === elapsed + x.duration_seconds,\n    'Invalid segment sequence or timing: ' + id\n  );\n\n  if (revised) {\n\n    const old = o.segments?.[i];\n\n    check(\n      old && [\n        'segment_id',\n        'sequence',\n        'segment_type',\n        'start_second',\n        'end_second',\n        'duration_seconds'\n      ].every(k => x[k] === old[k]),\n      'Original segment timing or role changed: ' + id\n    );\n\n  }\n\n  check(\n    text(x.narration) &&\n    typeof x.on_screen_text === 'string' &&\n    x.on_screen_text.length <= 500,\n    'Invalid segment text: ' + id\n  );\n\n  if (x.segment_type === 'illustrative_example') {\n\n    check(\n      x.on_screen_text.toLowerCase()\n        .includes('illustrative example'),\n      'Missing illustrative example label: ' + id\n    );\n\n  }\n\n  const local = claims.filter(\n    q => q.segment_id === id\n  );\n\n  check(\n    unique(x.claim_ids) &&\n    equal(x.claim_ids, local.map(q => q.claim_id)) &&\n    local.length <= 25 &&\n    (\n      x.segment_type !== 'explanation' ||\n      local.length > 0\n    ),\n    'Invalid claim ownership: ' + id\n  );\n\n  const seen = new Set();\n\n  for (const q of local) {\n\n    check(\n      text(q.claim_text, 1500) &&\n      q.fact_check_status === 'pending' &&\n      unique(q.source_refs) &&\n      q.source_refs.length > 0 &&\n      q.source_refs.every(ref => allowedRefs.has(ref)),\n      'Invalid registered claim: ' + q.claim_id\n    );\n\n    const key = revised\n      ? normalize(q.claim_text)\n      : q.claim_text;\n\n    check(\n      !seen.has(key),\n      'Duplicate claim text: ' + q.claim_id\n    );\n\n    seen.add(key);\n\n    const exact =\n      x.narration.includes(q.claim_text) ||\n      x.on_screen_text.includes(q.claim_text);\n\n    if (!exact) {\n\n      const li = logs.findIndex(\n        (l, j) =>\n          !usedLogs.has(j) &&\n          l.segment_id === id &&\n          l.claim_text === q.claim_text &&\n          l.normalization_type ===\n            'unicode_punctuation_or_whitespace'\n      );\n\n      check(\n        revised &&\n        li >= 0 &&\n        (\n          normalize(x.narration).includes(key) ||\n          normalize(x.on_screen_text).includes(key)\n        ),\n        'Claim text not found: ' + q.claim_id\n      );\n\n      usedLogs.add(li);\n\n    }\n\n    owned.add(q.claim_id);\n\n  }\n\n  elapsed = x.end_second;\n\n  const count = x.narration\n    .trim()\n    .split(/\\s+/u)\n    .length;\n\n  words += count;\n\n  const wpm = Math.round(\n    count * 60 / x.duration_seconds\n  );\n\n  metrics.push({\n    segment_id: id,\n    word_count: count,\n    estimated_wpm: wpm\n  });\n\n  if (wpm < 135 || wpm > 155) {\n\n    warnings.push({\n      segment_id: id,\n      estimated_wpm: wpm,\n      warning: 'Outside preferred 135-155 WPM range'\n    });\n\n  }\n\n}\n\n// 9. Final reconciliation\n\ncheck(\n  owned.size === claims.length &&\n  usedLogs.size === logs.length,\n  'Unowned claim or unmatched normalization audit'\n);\n\ncheck(\n  elapsed === duration &&\n  (!revised || o.segments.length === seg.length),\n  'Total duration or original segment count mismatch'\n);\n\nconst wpm = Math.round(words * 60 / elapsed);\n\ncheck(\n  words === s.narration_word_count &&\n  wpm === s.estimated_words_per_minute &&\n  wpm >= 90 &&\n  wpm <= 200,\n  'Invalid narration metrics or overall pace'\n);\n\n// 10. Read-only validation result\n\nreturn [{\n  json: {\n    workflow_code: 'SCR-02',\n    validation_version: c.validation_version,\n    verification_status: 'passed',\n    validation_status: 'passed',\n\n    channel_profile_id: c.channel_profile_id,\n    scriptwriter_script_id: c.scriptwriter_script_id,\n    script_revision_id: c.script_revision_id,\n    script_version_number: v,\n    script_input_type: c.script_input_type,\n\n    scriptwriter_run_id: c.scriptwriter_run_id,\n    research_review_id: c.research_review_id,\n\n    script_title: s.script_title,\n    content_format: c.content_format,\n    estimated_duration_seconds: elapsed,\n\n    verified_segment_count: seg.length,\n    verified_claim_count: owned.size,\n    verified_source_count: sources.length,\n    normalized_claim_count: usedLogs.size,\n\n    narration_word_count: words,\n    estimated_words_per_minute: wpm,\n\n    segment_pacing: metrics,\n    pacing_warning_count: warnings.length,\n    pacing_warnings: warnings,\n\n    validation_scope:\n      'stored_script_structure_timing_claim_membership_and_source_integrity',\n\n    execution_mode: 'read_only_validation',\n\n    structural_validation_passed: true,\n    independent_source_verification: false,\n    actual_audio_timing_verified: false,\n    factual_accuracy_verified: false,\n    complete_claim_coverage_verified: false,\n\n    fact_check_required: true,\n    human_review_required: true,\n\n    fact_check_approval_granted_by_validation: false,\n    script_approval_granted_by_validation: false,\n    creative_planning_authorized_by_validation: false,\n\n    automatic_dispatch_authorized: false,\n    publication_authorized: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "f11b86a5-2e4c-48d5-85c7-c69c5918f98f",
+      "name": "Validate Stored Script"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Script Validation Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Script Validation Config": {
+      "main": [
+        [
+          {
+            "node": "Load Script Validation Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Script Validation Context": {
+      "main": [
+        [
+          {
+            "node": "Validate Stored Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "3ff3513e-b303-4083-b567-1f6d22128943",
+  "versionCounter": 58,
+  "sourceWorkflowId": null,
+  "tags": []
+}

@@ -385,7 +385,7 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
@@ -577,3 +577,42 @@ for SCR-01.
 
 Factual accuracy, complete claim classification and measured
 narration timing remain outside the verified structural contract.
+
+
+## Standalone Script Validation Technologies
+
+| Component | Implementation |
+|---|---|
+| Workflow | SCR-02 |
+| Orchestration | n8n manual execution |
+| Database operation | Parameterized SELECT |
+| Script storage | Existing PostgreSQL JSONB payloads |
+| Version validation | SQL and JavaScript |
+| Source verification scope | Stored evidence integrity |
+| Structural checks | Deterministic JavaScript |
+| Claim membership | Exact text with audited revision compatibility |
+| Pacing estimation | Deterministic word-count calculation |
+| Validation output | n8n execution result |
+| Error handling | Existing SYS-01 reference |
+| Additional migration | None |
+| LLM API calls | None |
+| Automatic dispatch | Disabled |
+
+SCR-02 performs no new model inference.
+
+The validator recalculates segment and claim relationships,
+checks original evidence integrity and reconciles narration
+metrics against stored script metadata.
+
+Successful V1, V2 and V3 executions verified four segments
+and three source records per version.
+
+The overall estimated narration speeds were 127, 151 and
+135 WPM respectively.
+
+Factual correctness, actual speech duration and completeness
+of factual claim identification are outside the verified
+structural contract.
+
+No additional paid service, API key or database schema
+change is required.
