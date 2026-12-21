@@ -1,7 +1,7 @@
 # Technology Stack
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 4 - Script Workflow Development
+**Current Stage:** Phase 5 - Media Workflow Development
 **Last Updated:** 2026-12-21
 
 ## 1. Technology Selection Principles
@@ -258,6 +258,8 @@ remain pending.
 
 ## 8. Media Generation
 
+MED-01 provides deterministic storyboard draft construction using n8n, PostgreSQL and JavaScript. Actual media generation provider integration remains planned.
+
 The following services are planned:
 
 | Component | Candidate | Status |
@@ -385,7 +387,7 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
@@ -653,3 +655,38 @@ additional application run or report.
 No additional provider, API key or database migration is required.
 Independent source verification and actual audio timing remain
 outside the verified implementation.
+
+
+## Storyboard Creation Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n manual nine-node workflow |
+| Eligibility | PostgreSQL security-invoker view |
+| Context storage | PostgreSQL JSONB |
+| Manifest construction | Deterministic PostgreSQL and JavaScript |
+| Scene timeline | Integer milliseconds |
+| Persistence | PostgreSQL storyboard run and draft tables |
+| Integrity enforcement | PostgreSQL validation triggers |
+| Configuration | Typed fields and portable UUID placeholders |
+| Database access | Restricted PostgreSQL application role |
+| Additional LLM calls | None |
+| External media API calls | None |
+| Failure handling | SYS-01, fourteen application run tables |
+| Current output | Unverified storyboard draft |
+| Media production authorization | Blocked |
+
+Migration 021 provides the storyboard planning foundation.
+
+The tested V3 storyboard includes four timed scenes and twelve
+planned asset requirements, with eight preserved review warnings.
+
+No additional provider dependency or LLM token usage is introduced
+by MED-01. Actual media files have not been generated.
+
+Image generation, licensed footage retrieval, voice synthesis,
+audio timing validation, subtitle synchronization and rendering
+remain future implementation work.
+
+Provider selection must consider cost, reliability, licensing,
+commercial usage terms and automation compatibility.

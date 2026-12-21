@@ -62,7 +62,11 @@ flowchart TD
     SR["SCR-04 Script Revision"] -->|Reassess selected version| FO
     FA -->|Approved| A{"Script Approval"}
     FA -->|Revision| SR
-    A -->|Approved| M["Media Production"]
+    A -->|Creative planning only| CP["AGT-05 Creative Planning"]
+    CP --> SB["MED-01 Storyboard Draft"]
+    SB --> MA{"Future Media Authorization"}
+    MA -->|Approved| M["Media Production"]
+    MA -->|Revision required| CP
     A -->|Revision| SR
     M --> V["Video Rendering Worker"]
     V --> Q["Quality Assurance"]
@@ -136,7 +140,17 @@ Current manually executed sequence:
         -> Validate and persist storyboard and asset requirements
         -> Unverified creative draft pending human review
         -> AGT-06 manual SEO metadata preparation
-        -> Pending metadata review and planned media workflows
+        -> Pending metadata review
+
+Separate manual storyboard planning path:
+
+    Approved script and completed AGT-05 creative plan
+        -> MED-01 approval-context validation
+        -> Deterministic storyboard manifest construction
+        -> Persist immutable storyboard draft
+        -> Verify timeline and asset reference integrity
+        -> Pending human storyboard review
+        -> Future media production authorization
 
 The research and fact-check approval requirements are represented
 in the plan. AGT-03 enforces the recorded research approval gate.
@@ -218,6 +232,10 @@ Responsibilities include:
 - Score and prioritize content opportunities.
 
 ### 5.4 Media Production Layer
+
+MED-01 implements deterministic storyboard draft construction from approved script and creative plan snapshots.
+
+The following actual media production capabilities remain planned:
 
 - Generate or retrieve visual assets.
 - Generate voiceovers.
@@ -363,6 +381,8 @@ revised assessments reference the matching versioned script.
 - `public.analytics_agent_input_snapshots` — administrator-created synthetic fixtures.
 - `public.analytics_agent_runs` — synthetic analytics execution lifecycle.
 - `public.analytics_agent_reports` — structured test-only reports.
+- `public.media_storyboard_runs` — storyboard planning execution lifecycle.
+- `public.media_storyboards` — immutable deterministic storyboard drafts.
 
 Implemented eligibility views include:
 
@@ -371,8 +391,9 @@ Implemented eligibility views include:
 - `public.creative_agent_eligible_context`
 - `public.seo_agent_eligible_context`
 - `public.analytics_agent_eligible_context`
+- `public.media_storyboard_eligible_context`
 
-Migrations 001–020 define the currently implemented application schema.
+Migrations 001–021 define the currently implemented application schema.
 Independent verification, media production, downstream approvals,
 publishing and live analytics entities remain planned.
 
@@ -504,7 +525,9 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 4 - Script Workflow Development: SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. Production hardening and additional regression testing remain pending.
+Phase 5 - Media Workflow Development: MED-01 deterministic storyboard creation is implemented and tested for the recorded V3 Shorts draft. Actual media generation and separate media authorization remain pending.
+
+Phase 4 script workflows SCR-01 through SCR-04 are implemented and tested within the manual Shorts scope. Production hardening and additional regression testing remain pending.
 
 Phase 3 implementation status: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval, AGT-05 creative planning and AGT-06 SEO metadata preparation are implemented and tested. AGT-07 is partially implemented and synthetic-tested; live analytics remains pending. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
@@ -653,7 +676,7 @@ Database triggers enforce input lineage, synthetic scope, metric
 integrity, report linkage and run completion requirements.
 
 Successful synthetic execution 301 and separate controlled failure
-311 were verified. SYS-01 now covers thirteen application run tables.
+311 were verified. At the AGT-07 milestone, SYS-01 covered thirteen application run tables.
 
 AGT-07 remains manually executed and inactive. Its error workflow
 reference is persisted and verified, but its own failure path has
@@ -934,3 +957,116 @@ are not granted by SCR-03.
 Additional testing remains necessary for V3 end-to-end
 orchestration, the direct-manual AGT-04 regression, long-form
 scripts and the final corrected dynamic Boolean mapping.
+
+
+## MED-01 Deterministic Storyboard Architecture
+
+MED-01 produces an immutable planning artifact from an exact
+approved script version and completed AGT-05 creative plan.
+
+The workflow consumes the APR-02 creative planning gate but
+does not extend that approval to actual media generation.
+
+The storyboard planning path is independent of the AGT-06
+metadata review path.
+
+### Data Flow
+
+~~~mermaid
+flowchart TD
+    A["APR-02 Approved Script Context"] --> C["Eligible Storyboard Context"]
+    B["AGT-05 Creative Plan"] --> C
+    C --> D["Create Storyboard Run"]
+    D --> E["Validate Exact Context Snapshot"]
+    E --> F["Deterministic Manifest Validation"]
+    F --> G["Persist Storyboard Draft"]
+    G --> H["Verify Run Completion"]
+    H --> I["Pending Human Review"]
+
+    D -. Failure .-> X["SYS-01 Error Handler"]
+    E -. Failure .-> X
+    F -. Failure .-> X
+    G -. Failure .-> X
+    H -. Failure .-> X
+~~~
+
+### Persistence Architecture
+
+Migration 021 introduces the following database objects:
+
+| Object | Responsibility |
+|---|---|
+| media_storyboard_eligible_context | Recheck approved script and creative plan eligibility |
+| media_storyboard_runs | Track execution status and immutable input context |
+| media_storyboards | Persist validated storyboard drafts |
+| validate_media_storyboard_run() | Enforce run identity and completion integrity |
+| validate_media_storyboard() | Validate persisted storyboard payload and counts |
+
+The eligibility view derives a deterministic manifest from
+the approved script and original creative plan.
+
+SQL rechecks current eligibility before run creation,
+context loading, storyboard persistence and completion.
+
+JavaScript reconstructs the expected storyboard and checks
+source evidence, approved text, timeline continuity,
+asset references, review warnings and authorization flags.
+
+### Artifact Boundaries
+
+A storyboard draft contains:
+
+- Exact approved script lineage.
+- Original creative scene proposals.
+- Preserved factual claims and source evidence.
+- Millisecond-based scene boundaries.
+- Flat asset requirement manifest.
+- Original creative warnings and normalization records.
+- Pending review and licensing states.
+- Explicitly blocked production authorization.
+
+The artifact contains planned asset descriptions,
+not generated media files.
+
+### Permission Model
+
+The application role may read eligible context and insert
+validated storyboard runs and drafts.
+
+Only approved run lifecycle columns may be updated.
+Context snapshots and storyboard payloads are not writable
+through application-role UPDATE permissions.
+
+Run completion requires a matching persisted storyboard.
+
+### Error Handling
+
+SYS-01 adds matching failure updates for
+`public.media_storyboard_runs`.
+
+The Central Error Handler supports fourteen application run
+tables following Migration 021.
+
+Controlled failure execution 377 was reconciled against the
+persisted error log. The failed run retained its input context,
+created no storyboard and did not alter the successful drafts.
+
+Previous error-handling SQL was preserved. Full live regression
+of the previous thirteen integrations remains outstanding.
+
+### Verified Development Scope
+
+Executions 370 and 375 produced the recorded V3 Shorts storyboard
+with four scenes, twelve asset requirements, eight review warnings
+and a continuous estimated 45000-millisecond timeline.
+
+A mismatched version selector was rejected without creating
+a new storyboard run.
+
+Actual audio duration, independent factual verification,
+visual accuracy and asset licensing remain unverified.
+
+Separate human review and media authorization are prerequisite
+boundaries for future image, footage, voice and rendering workflows.
+
+Automatic dispatch and publication remain unauthorized.

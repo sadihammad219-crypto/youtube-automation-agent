@@ -1,0 +1,308 @@
+{
+  "updatedAt": "2026-12-21T13:15:25.812Z",
+  "createdAt": "2026-12-21T12:37:55.385Z",
+  "id": "jgx53u8MW9JxuhVn",
+  "name": "MED-01 | Storyboard Creation",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9849868e-7949-4d51-84fc-c0fb28854cd5",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b68d3084-8be8-436a-a74a-93cfd6645508",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "7a25218f-fafe-466b-a171-1fa013721933",
+              "name": "script_approval_id",
+              "value": "REPLACE_WITH_SCRIPT_APPROVAL_UUID",
+              "type": "string"
+            },
+            {
+              "id": "1ff38f24-5f30-498f-bac8-3176ca5e3c7a",
+              "name": "creative_agent_plan_id",
+              "value": "REPLACE_WITH_CREATIVE_AGENT_PLAN_UUID",
+              "type": "string"
+            },
+            {
+              "id": "9194b726-d984-4757-b01c-e29dbd8011f6",
+              "name": "script_version_number",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "8d6f9ad3-0c13-4a2a-b772-ad5fe2fc6422",
+              "name": "storyboard_version",
+              "value": "storyboard_v1",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "52e3b4c0-f80a-4d79-ae05-275d18e5c2bb",
+      "name": "Set Storyboard Config"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\ncheck(\n  items.length === 1,\n  'Expected exactly one storyboard configuration'\n);\n\nconst cfg = items[0].json;\n\nconst requiredFields = [\n  'channel_profile_id',\n  'script_approval_id',\n  'creative_agent_plan_id',\n  'script_version_number',\n  'storyboard_version'\n];\n\ncheck(\n  Object.keys(cfg).length === requiredFields.length &&\n  requiredFields.every(\n    key => Object.prototype.hasOwnProperty.call(cfg, key)\n  ),\n  'Invalid storyboard configuration fields'\n);\n\nconst uuid = value =>\n  typeof value === 'string' &&\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);\n\ncheck(\n  uuid(cfg.channel_profile_id) &&\n  uuid(cfg.script_approval_id) &&\n  uuid(cfg.creative_agent_plan_id),\n  'Invalid storyboard configuration identifiers'\n);\n\ncheck(\n  Number.isInteger(cfg.script_version_number) &&\n  [1, 2, 3].includes(cfg.script_version_number),\n  'Unsupported script version number'\n);\n\ncheck(\n  cfg.storyboard_version === 'storyboard_v1',\n  'Unsupported storyboard version'\n);\n\nreturn [\n  {\n    json: {\n      channel_profile_id:\n        cfg.channel_profile_id.toLowerCase(),\n\n      script_approval_id:\n        cfg.script_approval_id.toLowerCase(),\n\n      creative_agent_plan_id:\n        cfg.creative_agent_plan_id.toLowerCase(),\n\n      script_version_number:\n        cfg.script_version_number,\n\n      storyboard_version:\n        cfg.storyboard_version\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6177d285-4b14-423d-a56c-0ba205e63728",
+      "name": "Validate Storyboard Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH eligible AS (\n\n    SELECT *\n\n    FROM public.media_storyboard_eligible_context\n\n    WHERE channel_profile_id = $1::UUID\n\n        AND script_approval_id = $2::UUID\n\n        AND creative_agent_plan_id = $3::UUID\n\n        AND script_version_number = $4::INTEGER\n\n        AND storyboard_payload->>'storyboard_version' =\n            $5::TEXT\n\n        AND $5::TEXT = 'storyboard_v1'\n\n        AND NULLIF($6::TEXT, '') IS NOT NULL\n\n),\n\ninserted AS (\n\n    INSERT INTO public.media_storyboard_runs (\n\n        script_approval_id,\n        creative_agent_plan_id,\n        context_snapshot,\n        storyboard_version,\n        n8n_execution_id\n\n    )\n\n    SELECT\n        script_approval_id,\n        creative_agent_plan_id,\n        context_snapshot,\n        $5::TEXT,\n        $6::TEXT\n\n    FROM eligible\n\n    RETURNING *\n\n)\n\nSELECT\n    r.id,\n\n    r.script_approval_id,\n    r.creative_agent_plan_id,\n\n    e.creative_agent_run_id,\n    e.channel_profile_id,\n    e.scriptwriter_script_id,\n    e.script_revision_id,\n    e.script_version_number,\n    e.fact_check_review_id,\n    e.supervisor_plan_id,\n\n    r.storyboard_version,\n    r.n8n_execution_id,\n    r.status,\n    r.created_at,\n\n    e.scene_count,\n    e.asset_requirement_count,\n    e.review_warning_count,\n    e.estimated_duration_seconds,\n\n    (\n        e.storyboard_payload->>'timeline_duration_ms'\n    )::INTEGER AS timeline_duration_ms,\n\n    FALSE AS storyboard_approved,\n    FALSE AS media_generation_authorized,\n    FALSE AS publication_authorized\n\nFROM inserted r\n\nJOIN eligible e\n\n    ON e.creative_agent_plan_id =\n        r.creative_agent_plan_id\n\n    AND e.script_approval_id =\n        r.script_approval_id\n\n    AND e.context_snapshot =\n        r.context_snapshot;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.channel_profile_id,\n  $json.script_approval_id,\n  $json.creative_agent_plan_id,\n  $json.script_version_number,\n  $json.storyboard_version,\n  String($execution.id)\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        672,
+        0
+      ],
+      "id": "dcffe5eb-f59d-4c47-8582-5296b2ce4452",
+      "name": "Create Media Storyboard Run",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    r.id AS storyboard_run_id,\n    r.n8n_execution_id,\n    r.status,\n    r.storyboard_version,\n\n    e.channel_profile_id,\n    e.script_approval_id,\n    e.scriptwriter_script_id,\n    e.script_revision_id,\n    e.script_version_number,\n    e.fact_check_review_id,\n    e.supervisor_plan_id,\n\n    e.creative_agent_run_id,\n    e.creative_agent_plan_id,\n\n    e.script_title,\n    e.estimated_duration_seconds,\n    e.scene_count,\n    e.asset_requirement_count,\n    e.review_warning_count,\n\n    r.context_snapshot,\n\n    e.script_payload_snapshot,\n    e.creative_plan_snapshot,\n    e.storyboard_payload,\n\n    r.context_snapshot =\n        e.context_snapshot AS context_snapshot_matches,\n\n    (\n        e.storyboard_payload->>'timeline_duration_ms'\n    )::INTEGER AS timeline_duration_ms,\n\n    (\n        e.storyboard_payload->>'storyboard_approved'\n    )::BOOLEAN AS storyboard_approved,\n\n    (\n        e.storyboard_payload->>'media_generation_authorized'\n    )::BOOLEAN AS media_generation_authorized,\n\n    (\n        e.storyboard_payload->>'rendering_authorized'\n    )::BOOLEAN AS rendering_authorized,\n\n    (\n        e.storyboard_payload->>'publication_authorized'\n    )::BOOLEAN AS publication_authorized\n\nFROM public.media_storyboard_runs r\n\nJOIN public.media_storyboard_eligible_context e\n\n    ON e.creative_agent_plan_id =\n        r.creative_agent_plan_id\n\n    AND e.script_approval_id =\n        r.script_approval_id\n\n    AND e.context_snapshot =\n        r.context_snapshot\n\nWHERE r.id = $1::UUID\n\n    AND r.status = 'running'\n\n    AND r.storyboard_version =\n        e.storyboard_payload->>'storyboard_version'\n\n    AND e.storyboard_payload @> '{\n        \"workflow_code\": \"MED-01\",\n        \"review_status\": \"pending_review\",\n        \"storyboard_approved\": false,\n        \"media_generation_authorized\": false,\n        \"rendering_authorized\": false,\n        \"automatic_dispatch_authorized\": false,\n        \"publication_authorized\": false\n    }'::JSONB;",
+        "options": {
+          "queryReplacement": "={{ [ $json.id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        896,
+        0
+      ],
+      "id": "01051f85-3df5-419a-8a20-32fa1eb1674f",
+      "name": "Load Media Storyboard Context",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function check(ok, message) {\n  if (!ok) throw new Error(message);\n}\n\nconst rows = $input.all();\ncheck(rows.length === 1, 'Expected one storyboard context');\n\nconst c = rows[0].json;\nconst cfg = $('Validate Storyboard Config').first().json;\nconst created = $('Create Media Storyboard Run').first().json;\n\nconst object = x =>\n  x !== null && typeof x === 'object' && !Array.isArray(x);\n\nconst text = x =>\n  typeof x === 'string' && x.trim().length > 0;\n\nconst integer = x =>\n  Number.isSafeInteger(x) && x >= 0;\n\nconst uuid = x => typeof x === 'string' &&\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);\n\nconst stable = x => Array.isArray(x)\n  ? x.map(stable)\n  : object(x)\n    ? Object.fromEntries(\n        Object.keys(x).sort().map(k => [k, stable(x[k])])\n      )\n    : x;\n\nconst equal = (a, b) =>\n  JSON.stringify(stable(a)) === JSON.stringify(stable(b));\n\nconst context = c.context_snapshot;\nconst approved = context?.creative_context_snapshot;\nconst s = c.script_payload_snapshot;\nconst p = c.creative_plan_snapshot;\nconst m = c.storyboard_payload;\n\n// 1. Run identity\n\ncheck(\n  [context, approved, s, p, m].every(object) &&\n  c.status === 'running' &&\n  c.context_snapshot_matches === true &&\n  uuid(c.storyboard_run_id) &&\n  c.storyboard_run_id === created.id &&\n  c.n8n_execution_id === created.n8n_execution_id,\n  'Invalid storyboard run context'\n);\n\nconst configKeys = [\n  'channel_profile_id',\n  'script_approval_id',\n  'creative_agent_plan_id',\n  'script_version_number',\n  'storyboard_version'\n];\n\ncheck(\n  configKeys.every(\n    k => c[k] === cfg[k] && c[k] === created[k]\n  ) &&\n  c.storyboard_version === 'storyboard_v1',\n  'Storyboard configuration mismatch'\n);\n\n// 2. Human approval and creative lineage\n\nconst lineage = [\n  'channel_profile_id',\n  'script_approval_id',\n  'scriptwriter_script_id',\n  'script_revision_id',\n  'script_version_number',\n  'fact_check_review_id',\n  'supervisor_plan_id'\n];\n\ncheck(\n  lineage.every(\n    k => c[k] === created[k] &&\n      c[k] === approved[k] &&\n      c[k] === p[k]\n  ) &&\n  c.creative_agent_run_id === created.creative_agent_run_id &&\n  c.creative_agent_run_id === p.creative_agent_run_id &&\n  approved.script_approval_decision === 'approved' &&\n  approved.approval_scope === 'creative_planning_only' &&\n  approved.fact_check_approved === true &&\n  approved.script_approved === true &&\n  approved.creative_planning_authorized === true &&\n  approved.automatic_dispatch_authorized === false &&\n  approved.publication_authorized === false &&\n  equal(approved.reviewed_report_ids, p.reviewed_report_ids),\n  'Human approval or creative lineage mismatch'\n);\n\n// 3. Exact source snapshot verification\n\ncheck(\n  equal(context.creative_plan_snapshot, p) &&\n  equal(context.storyboard_payload, m) &&\n  equal(approved.script_payload_snapshot, s) &&\n  equal(p.claims, s.claims) &&\n  equal(p.source_evidence, s.source_evidence) &&\n  equal(p.topic, s.topic) &&\n  equal(p.audience, s.audience) &&\n  p.script_title === s.script_title &&\n  p.script_title === c.script_title,\n  'Stored snapshot or approved evidence mismatch'\n);\n\n// 4. Review and authorization boundaries\n\nconst blocked = [\n  'media_generation_authorized',\n  'automatic_dispatch_authorized',\n  'publication_authorized'\n];\n\nconst unverified = [\n  'visual_review_completed',\n  'asset_licensing_verified',\n  'actual_audio_timing_verified',\n  'independent_source_verification'\n];\n\ncheck(\n  p.agent_code === 'AGT-05' &&\n  p.plan_version === 'creative_agent_v1' &&\n  p.planning_scope === 'creative_planning_only' &&\n  p.review_status === 'pending_review' &&\n  p.human_review_required === true &&\n  p.content_format === 'shorts' &&\n  p.aspect_ratio === '9:16' &&\n  [...blocked, ...unverified].every(k => p[k] === false) &&\n  c.storyboard_approved === false &&\n  c.media_generation_authorized === false &&\n  c.rendering_authorized === false &&\n  c.publication_authorized === false,\n  'Unexpected production or review authorization'\n);\n\n// 5. Count and duration validation\n\ncheck(\n  [\n    s.segments,\n    s.claims,\n    s.source_evidence,\n    p.scenes,\n    p.review_warnings,\n    p.pacing_warnings,\n    p.normalization_log\n  ].every(Array.isArray) &&\n  integer(c.estimated_duration_seconds) &&\n  c.estimated_duration_seconds > 0 &&\n  p.estimated_duration_seconds === c.estimated_duration_seconds &&\n  s.estimated_duration_seconds === c.estimated_duration_seconds &&\n  c.scene_count > 0 &&\n  c.scene_count === s.segments.length &&\n  c.scene_count === p.scenes.length &&\n  c.scene_count === p.scene_count &&\n  c.scene_count === created.scene_count &&\n  c.review_warning_count === p.review_warnings.length &&\n  c.review_warning_count === created.review_warning_count,\n  'Storyboard source count or duration mismatch'\n);\n\n// 6. Deterministic scene and asset reconstruction\n\nconst assetTypes = [\n  'original_illustration',\n  'original_motion_graphic',\n  'text_overlay',\n  'fictional_interface_mockup',\n  'stock_footage_candidate'\n];\n\nconst assetIds = new Set();\nconst assetManifest = [];\nconst sceneIds = new Set();\nconst sourceIds = new Set(\n  s.source_evidence.map(x => x.source_ref)\n);\n\nlet elapsed = 0;\n\ncheck(\n  sourceIds.size === s.source_evidence.length &&\n  [...sourceIds].every(text),\n  'Invalid approved source references'\n);\n\nconst scenes = p.scenes.map((sc, i) => {\n\n  const seg = s.segments[i];\n\n  const expectedId =\n    'SCN-' + String(i + 1).padStart(2, '0');\n\n  check(\n    object(sc) && object(seg) &&\n    sc.scene_id === expectedId &&\n    sc.visual_review_status === 'pending_review' &&\n    Object.keys(seg).every(k => equal(sc[k], seg[k])) &&\n    seg.sequence === i + 1 &&\n    integer(seg.start_second) &&\n    integer(seg.end_second) &&\n    integer(seg.duration_seconds) &&\n    seg.duration_seconds > 0 &&\n    seg.start_second === elapsed &&\n    seg.end_second ===\n      seg.start_second + seg.duration_seconds,\n    'Approved scene or timeline mismatch: ' + expectedId\n  );\n\n  sceneIds.add(sc.scene_id);\n  elapsed = seg.end_second;\n\n  const linkedClaims = s.claims.filter(\n    x => x.segment_id === seg.segment_id\n  );\n\n  const expectedRefs = [...new Set(\n    linkedClaims.flatMap(x => x.source_refs)\n  )];\n\n  check(\n    equal(sc.source_refs, expectedRefs) &&\n    expectedRefs.every(x => sourceIds.has(x)),\n    'Scene source reference mismatch: ' + expectedId\n  );\n\n  check(\n    Array.isArray(sc.asset_requirements) &&\n    sc.asset_requirements.length >= 1 &&\n    sc.asset_requirements.length <= 3,\n    'Invalid scene asset requirements: ' + expectedId\n  );\n\n  sc.asset_requirements.forEach((a, j) => {\n\n    const assetId =\n      expectedId + '-A' +\n      String(j + 1).padStart(2, '0');\n\n    check(\n      object(a) &&\n      a.asset_id === assetId &&\n      !assetIds.has(assetId) &&\n      assetTypes.includes(a.asset_type) &&\n      text(a.description) &&\n      text(a.research_or_licensing_notes) &&\n      text(a.model_research_or_licensing_notes) &&\n      a.licensing_status === 'pending_verification' &&\n      a.asset_status === 'planned_not_generated',\n      'Invalid or unauthorized asset: ' + assetId\n    );\n\n    assetIds.add(assetId);\n\n    assetManifest.push({\n      ...a,\n      scene_id: sc.scene_id,\n      segment_id: sc.segment_id\n    });\n  });\n\n  return {\n    ...sc,\n    start_ms: seg.start_second * 1000,\n    end_ms: seg.end_second * 1000,\n    duration_ms: seg.duration_seconds * 1000\n  };\n});\n\n// 7. Final reconciliation\n\ncheck(\n  elapsed === c.estimated_duration_seconds &&\n  c.timeline_duration_ms === elapsed * 1000 &&\n  c.timeline_duration_ms === created.timeline_duration_ms &&\n  assetManifest.length === c.asset_requirement_count &&\n  assetManifest.length === p.asset_requirement_count &&\n  assetManifest.length === created.asset_requirement_count &&\n  p.review_warnings.every(\n    w =>\n      object(w) &&\n      text(w.code) &&\n      text(w.detail) &&\n      (w.scene_id === null || sceneIds.has(w.scene_id))\n  ),\n  'Timeline, asset or warning reconciliation failed'\n);\n\nconst expectedManifest = {\n  ...p,\n\n  workflow_code: 'MED-01',\n  storyboard_version: 'storyboard_v1',\n  planning_scope: 'storyboard_draft_only',\n\n  creative_agent_plan_id: c.creative_agent_plan_id,\n\n  timeline_duration_ms: elapsed * 1000,\n\n  review_warning_count: p.review_warnings.length,\n\n  scenes,\n  asset_manifest: assetManifest,\n\n  storyboard_approved: false,\n  rendering_authorized: false\n};\n\ncheck(\n  equal(expectedManifest, m),\n  'Deterministic storyboard reconstruction mismatch'\n);\n\n// 8. Validated output\n\nreturn [{\n  json: {\n    storyboard_run_id: c.storyboard_run_id,\n    n8n_execution_id: c.n8n_execution_id,\n\n    script_approval_id: c.script_approval_id,\n    creative_agent_plan_id: c.creative_agent_plan_id,\n\n    script_version_number: c.script_version_number,\n    storyboard_version: c.storyboard_version,\n\n    scene_count: scenes.length,\n    asset_requirement_count: assetManifest.length,\n    review_warning_count: p.review_warnings.length,\n    timeline_duration_ms: elapsed * 1000,\n\n    context_snapshot_matches: true,\n    manifest_validation_status: 'passed',\n\n    review_status: 'pending_review',\n\n    storyboard_approved: false,\n    media_generation_authorized: false,\n    rendering_authorized: false,\n    automatic_dispatch_authorized: false,\n    publication_authorized: false,\n\n    storyboard_payload: m\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "bb9165c9-d03b-4245-a493-fc7f36b5499f",
+      "name": "Validate Storyboard Manifest"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n\n    SELECT\n        $1::UUID AS storyboard_run_id,\n        $2::UUID AS creative_agent_plan_id,\n        $3::TEXT AS storyboard_version,\n        $4::JSONB AS storyboard_payload,\n        $5::INTEGER AS scene_count,\n        $6::INTEGER AS asset_requirement_count,\n        $7::INTEGER AS review_warning_count,\n        $8::TEXT AS validation_status\n\n),\n\neligible AS (\n\n    SELECT i.*\n\n    FROM input i\n\n    JOIN public.media_storyboard_runs r\n\n        ON r.id = i.storyboard_run_id\n\n        AND r.creative_agent_plan_id =\n            i.creative_agent_plan_id\n\n        AND r.storyboard_version =\n            i.storyboard_version\n\n    JOIN public.media_storyboard_eligible_context e\n\n        ON e.creative_agent_plan_id =\n            r.creative_agent_plan_id\n\n        AND e.script_approval_id =\n            r.script_approval_id\n\n        AND e.context_snapshot =\n            r.context_snapshot\n\n    WHERE r.status = 'running'\n\n        AND i.storyboard_version = 'storyboard_v1'\n\n        AND i.validation_status = 'passed'\n\n        AND i.storyboard_payload =\n            e.storyboard_payload\n\n        AND i.scene_count =\n            e.scene_count\n\n        AND i.asset_requirement_count =\n            e.asset_requirement_count\n\n        AND i.review_warning_count =\n            e.review_warning_count\n\n        AND i.storyboard_payload @> '{\n            \"workflow_code\": \"MED-01\",\n            \"review_status\": \"pending_review\",\n            \"storyboard_approved\": false,\n            \"media_generation_authorized\": false,\n            \"rendering_authorized\": false,\n            \"automatic_dispatch_authorized\": false,\n            \"publication_authorized\": false\n        }'::JSONB\n\n),\n\ninserted AS (\n\n    INSERT INTO public.media_storyboards (\n\n        storyboard_run_id,\n        creative_agent_plan_id,\n        storyboard_version,\n        storyboard_payload,\n        scene_count,\n        asset_requirement_count,\n        review_warning_count\n\n    )\n\n    SELECT\n        storyboard_run_id,\n        creative_agent_plan_id,\n        storyboard_version,\n        storyboard_payload,\n        scene_count,\n        asset_requirement_count,\n        review_warning_count\n\n    FROM eligible\n\n    ON CONFLICT (storyboard_run_id)\n    DO NOTHING\n\n    RETURNING *\n\n),\n\nsaved AS (\n\n    SELECT * FROM inserted\n\n    UNION ALL\n\n    SELECT s.*\n\n    FROM public.media_storyboards s\n\n    JOIN eligible e\n        ON s.storyboard_run_id =\n            e.storyboard_run_id\n\n    WHERE s.creative_agent_plan_id =\n            e.creative_agent_plan_id\n\n        AND s.storyboard_version =\n            e.storyboard_version\n\n        AND s.storyboard_payload =\n            e.storyboard_payload\n\n        AND s.scene_count =\n            e.scene_count\n\n        AND s.asset_requirement_count =\n            e.asset_requirement_count\n\n        AND s.review_warning_count =\n            e.review_warning_count\n\n        AND s.review_status = 'pending_review'\n\n        AND s.storyboard_approved = FALSE\n        AND s.media_generation_authorized = FALSE\n        AND s.rendering_authorized = FALSE\n        AND s.automatic_dispatch_authorized = FALSE\n        AND s.publication_authorized = FALSE\n\n        AND NOT EXISTS (\n            SELECT 1 FROM inserted\n        )\n)\n\nSELECT\n    s.id AS storyboard_id,\n    s.storyboard_run_id,\n    s.creative_agent_plan_id,\n\n    s.storyboard_version,\n\n    (\n        SELECT COUNT(*)::INTEGER\n        FROM inserted\n    ) AS inserted_count,\n\n    e.scene_count AS expected_scene_count,\n    s.scene_count AS saved_scene_count,\n\n    e.asset_requirement_count\n        AS expected_asset_requirement_count,\n\n    s.asset_requirement_count\n        AS saved_asset_requirement_count,\n\n    e.review_warning_count\n        AS expected_review_warning_count,\n\n    s.review_warning_count\n        AS saved_review_warning_count,\n\n    (\n        s.storyboard_payload->>'timeline_duration_ms'\n    )::INTEGER AS timeline_duration_ms,\n\n    s.storyboard_payload =\n        e.storyboard_payload AS storyboard_snapshot_matches,\n\n    s.review_status,\n    s.storyboard_approved,\n    s.media_generation_authorized,\n    s.rendering_authorized,\n    s.automatic_dispatch_authorized,\n    s.publication_authorized\n\nFROM saved s\n\nJOIN eligible e\n    ON e.storyboard_run_id =\n        s.storyboard_run_id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.storyboard_run_id,\n  $json.creative_agent_plan_id,\n  $json.storyboard_version,\n  JSON.stringify($json.storyboard_payload),\n  $json.scene_count,\n  $json.asset_requirement_count,\n  $json.review_warning_count,\n  $json.manifest_validation_status\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "ceef4a22-a4b5-49c3-8091-1b5adf48a7a3",
+      "name": "Save Media Storyboard",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n\n    SELECT\n        $1::UUID AS storyboard_run_id,\n        $2::UUID AS storyboard_id,\n        $3::UUID AS creative_agent_plan_id,\n        $4::TEXT AS storyboard_version,\n        $5::JSONB AS validated_payload,\n        $6::INTEGER AS expected_scene_count,\n        $7::INTEGER AS expected_asset_requirement_count,\n        $8::INTEGER AS expected_review_warning_count,\n        $9::INTEGER AS timeline_duration_ms,\n        $10::TEXT AS n8n_execution_id\n\n),\n\neligible AS (\n\n    SELECT\n        i.*,\n\n        e.channel_profile_id,\n        e.scriptwriter_script_id,\n        e.script_revision_id,\n        e.script_version_number,\n        e.fact_check_review_id,\n        e.supervisor_plan_id,\n        e.creative_agent_run_id,\n\n        s.scene_count AS saved_scene_count,\n\n        jsonb_array_length(\n            s.storyboard_payload->'scenes'\n        ) AS verified_scene_count,\n\n        s.asset_requirement_count\n            AS saved_asset_requirement_count,\n\n        jsonb_array_length(\n            s.storyboard_payload->'asset_manifest'\n        ) AS verified_asset_requirement_count,\n\n        s.review_warning_count\n            AS saved_review_warning_count,\n\n        jsonb_array_length(\n            s.storyboard_payload->'review_warnings'\n        ) AS verified_review_warning_count,\n\n        s.review_status,\n        s.storyboard_approved,\n        s.media_generation_authorized,\n        s.rendering_authorized,\n        s.automatic_dispatch_authorized,\n        s.publication_authorized\n\n    FROM input i\n\n    JOIN public.media_storyboard_runs r\n\n        ON r.id = i.storyboard_run_id\n\n        AND r.creative_agent_plan_id =\n            i.creative_agent_plan_id\n\n        AND r.storyboard_version =\n            i.storyboard_version\n\n        AND r.n8n_execution_id =\n            i.n8n_execution_id\n\n    JOIN public.media_storyboard_eligible_context e\n\n        ON e.creative_agent_plan_id =\n            r.creative_agent_plan_id\n\n        AND e.script_approval_id =\n            r.script_approval_id\n\n        AND e.context_snapshot =\n            r.context_snapshot\n\n    JOIN public.media_storyboards s\n\n        ON s.id = i.storyboard_id\n\n        AND s.storyboard_run_id = r.id\n\n        AND s.creative_agent_plan_id =\n            r.creative_agent_plan_id\n\n        AND s.storyboard_version =\n            r.storyboard_version\n\n    WHERE r.status = 'running'\n\n        AND s.storyboard_payload =\n            i.validated_payload\n\n        AND s.storyboard_payload =\n            e.storyboard_payload\n\n        AND s.storyboard_payload =\n            r.context_snapshot->'storyboard_payload'\n\n        AND s.scene_count =\n            i.expected_scene_count\n\n        AND s.scene_count =\n            e.scene_count\n\n        AND s.asset_requirement_count =\n            i.expected_asset_requirement_count\n\n        AND s.asset_requirement_count =\n            e.asset_requirement_count\n\n        AND s.review_warning_count =\n            i.expected_review_warning_count\n\n        AND s.review_warning_count =\n            e.review_warning_count\n\n        AND (\n            s.storyboard_payload->>'timeline_duration_ms'\n        )::INTEGER = i.timeline_duration_ms\n\n        AND i.timeline_duration_ms =\n            e.estimated_duration_seconds * 1000\n\n        AND s.review_status = 'pending_review'\n\n        AND s.storyboard_approved = FALSE\n        AND s.media_generation_authorized = FALSE\n        AND s.rendering_authorized = FALSE\n        AND s.automatic_dispatch_authorized = FALSE\n        AND s.publication_authorized = FALSE\n\n),\n\nupdated AS (\n\n    UPDATE public.media_storyboard_runs r\n\n    SET\n        status = 'completed',\n        completed_at = NOW(),\n        failed_stage = NULL,\n        failed_at = NULL\n\n    FROM eligible e\n\n    WHERE r.id = e.storyboard_run_id\n\n        AND r.status = 'running'\n\n    RETURNING r.*\n\n)\n\nSELECT\n    u.id,\n    e.storyboard_id,\n\n    u.script_approval_id,\n    u.creative_agent_plan_id,\n\n    e.creative_agent_run_id,\n    e.channel_profile_id,\n    e.scriptwriter_script_id,\n    e.script_revision_id,\n    e.script_version_number,\n    e.fact_check_review_id,\n    e.supervisor_plan_id,\n\n    u.storyboard_version,\n    u.n8n_execution_id,\n    u.status,\n\n    e.expected_scene_count,\n    e.saved_scene_count,\n    e.verified_scene_count,\n\n    e.expected_asset_requirement_count,\n    e.saved_asset_requirement_count,\n    e.verified_asset_requirement_count,\n\n    e.expected_review_warning_count,\n    e.saved_review_warning_count,\n    e.verified_review_warning_count,\n\n    e.timeline_duration_ms,\n\n    TRUE AS context_snapshot_matches,\n    TRUE AS storyboard_snapshot_matches,\n\n    e.review_status,\n    e.storyboard_approved,\n    e.media_generation_authorized,\n    e.rendering_authorized,\n    e.automatic_dispatch_authorized,\n    e.publication_authorized,\n\n    u.completed_at\n\nFROM updated u\n\nJOIN eligible e\n\n    ON e.storyboard_run_id = u.id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.storyboard_run_id,\n  $json.storyboard_id,\n  $json.creative_agent_plan_id,\n  $json.storyboard_version,\n  JSON.stringify(\n    $('Validate Storyboard Manifest').first().json.storyboard_payload\n  ),\n  $('Validate Storyboard Manifest').first().json.scene_count,\n  $('Validate Storyboard Manifest').first().json.asset_requirement_count,\n  $('Validate Storyboard Manifest').first().json.review_warning_count,\n  $('Validate Storyboard Manifest').first().json.timeline_duration_ms,\n  $('Validate Storyboard Manifest').first().json.n8n_execution_id\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "7be8b3ee-ae61-42a8-b07f-14187795edcb",
+      "name": "Update Storyboard Run Metadata",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\ncheck(items.length === 1, 'Expected one completion record');\n\nconst r = items[0].json;\n\nconst cfg = $('Validate Storyboard Config').first().json;\nconst created = $('Create Media Storyboard Run').first().json;\nconst ctx = $('Load Media Storyboard Context').first().json;\nconst validated = $('Validate Storyboard Manifest').first().json;\nconst saved = $('Save Media Storyboard').first().json;\n\nconst p = validated.storyboard_payload;\n\nfunction canonical(value) {\n  if (Array.isArray(value)) {\n    return value.map(canonical);\n  }\n\n  if (value !== null && typeof value === 'object') {\n    return Object.fromEntries(\n      Object.keys(value)\n        .sort()\n        .map(key => [key, canonical(value[key])])\n    );\n  }\n\n  return value;\n}\n\nfunction equal(a, b) {\n  return JSON.stringify(canonical(a)) ===\n         JSON.stringify(canonical(b));\n}\n\nfunction uuid(value) {\n  return typeof value === 'string' &&\n    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);\n}\n\n// 1. Completion status\n\ncheck(r.status === 'completed', 'Storyboard run not completed');\n\ncheck(\n  typeof r.completed_at === 'string' &&\n  Number.isFinite(Date.parse(r.completed_at)),\n  'Invalid completion timestamp'\n);\n\n// 2. Run and storyboard identity\n\ncheck(uuid(r.id), 'Invalid storyboard run ID');\ncheck(uuid(r.storyboard_id), 'Invalid storyboard ID');\n\ncheck(\n  r.id === created.id &&\n  r.id === ctx.storyboard_run_id &&\n  r.id === validated.storyboard_run_id &&\n  r.id === saved.storyboard_run_id,\n  'Storyboard run identity mismatch'\n);\n\ncheck(\n  r.storyboard_id === saved.storyboard_id,\n  'Saved storyboard identity mismatch'\n);\n\ncheck(\n  r.n8n_execution_id === created.n8n_execution_id &&\n  r.n8n_execution_id === ctx.n8n_execution_id &&\n  r.n8n_execution_id === validated.n8n_execution_id,\n  'Execution identity mismatch'\n);\n\n// 3. Configuration integrity\n\nconst configFields = [\n  'channel_profile_id',\n  'script_approval_id',\n  'creative_agent_plan_id',\n  'script_version_number',\n  'storyboard_version'\n];\n\nfor (const field of configFields) {\n  check(\n    r[field] === cfg[field] &&\n    r[field] === created[field] &&\n    r[field] === ctx[field],\n    `Configuration mismatch: ${field}`\n  );\n}\n\ncheck(\n  r.storyboard_version === 'storyboard_v1',\n  'Unexpected storyboard version'\n);\n\nfor (const field of [\n  'script_approval_id',\n  'creative_agent_plan_id',\n  'script_version_number',\n  'storyboard_version'\n]) {\n  check(\n    r[field] === validated[field],\n    `Validated context mismatch: ${field}`\n  );\n}\n\ncheck(\n  r.creative_agent_plan_id === saved.creative_agent_plan_id &&\n  r.storyboard_version === saved.storyboard_version,\n  'Saved storyboard context mismatch'\n);\n\n// 4. Script and creative lineage\n\nconst lineageFields = [\n  'scriptwriter_script_id',\n  'script_revision_id',\n  'fact_check_review_id',\n  'supervisor_plan_id',\n  'creative_agent_run_id'\n];\n\nfor (const field of lineageFields) {\n  check(\n    r[field] === created[field] &&\n    r[field] === ctx[field] &&\n    r[field] === p[field],\n    `Lineage mismatch: ${field}`\n  );\n}\n\n// 5. Snapshot integrity\n\ncheck(\n  ctx.context_snapshot_matches === true &&\n  validated.context_snapshot_matches === true &&\n  r.context_snapshot_matches === true,\n  'Context snapshot integrity failed'\n);\n\ncheck(\n  saved.storyboard_snapshot_matches === true &&\n  r.storyboard_snapshot_matches === true,\n  'Storyboard snapshot integrity failed'\n);\n\ncheck(\n  equal(ctx.storyboard_payload, p),\n  'Storyboard manifest changed after validation'\n);\n\ncheck(\n  equal(ctx.context_snapshot.storyboard_payload, p),\n  'Stored context storyboard mismatch'\n);\n\ncheck(\n  validated.manifest_validation_status === 'passed',\n  'Manifest validation did not pass'\n);\n\n// 6. Scene, asset and warning reconciliation\n\nconst countChecks = [\n  ['scene_count', 'scenes'],\n  ['asset_requirement_count', 'asset_manifest'],\n  ['review_warning_count', 'review_warnings']\n];\n\nfor (const [field, arrayField] of countChecks) {\n  const expected = validated[field];\n\n  check(\n    Number.isInteger(expected) &&\n    expected >= 0,\n    `Invalid expected count: ${field}`\n  );\n\n  check(\n    created[field] === expected &&\n    ctx[field] === expected &&\n    p[field] === expected &&\n    saved[`expected_${field}`] === expected &&\n    saved[`saved_${field}`] === expected &&\n    r[`expected_${field}`] === expected &&\n    r[`saved_${field}`] === expected &&\n    r[`verified_${field}`] === expected,\n    `Count reconciliation failed: ${field}`\n  );\n\n  check(\n    Array.isArray(p[arrayField]) &&\n    p[arrayField].length === expected,\n    `Manifest array count mismatch: ${arrayField}`\n  );\n}\n\ncheck(p.scene_count > 0, 'Storyboard has no scenes');\ncheck(p.asset_requirement_count > 0, 'Storyboard has no assets');\n\ncheck(\n  [0, 1].includes(saved.inserted_count),\n  'Invalid storyboard insertion count'\n);\n\n// 7. Timeline integrity\n\ncheck(\n  Number.isInteger(r.timeline_duration_ms) &&\n  r.timeline_duration_ms > 0 &&\n  r.timeline_duration_ms === created.timeline_duration_ms &&\n  r.timeline_duration_ms === ctx.timeline_duration_ms &&\n  r.timeline_duration_ms === validated.timeline_duration_ms &&\n  r.timeline_duration_ms === saved.timeline_duration_ms &&\n  r.timeline_duration_ms === p.timeline_duration_ms &&\n  r.timeline_duration_ms === p.estimated_duration_seconds * 1000,\n  'Storyboard timeline reconciliation failed'\n);\n\nlet cursor = 0;\n\nfor (const scene of p.scenes) {\n  check(\n    Number.isInteger(scene.start_ms) &&\n    Number.isInteger(scene.end_ms) &&\n    scene.start_ms === cursor &&\n    scene.end_ms > scene.start_ms &&\n    scene.duration_ms === scene.end_ms - scene.start_ms,\n    `Invalid scene timeline: ${scene.scene_id}`\n  );\n\n  cursor = scene.end_ms;\n}\n\ncheck(\n  cursor === r.timeline_duration_ms,\n  'Final scene timeline mismatch'\n);\n\n// 8. Storyboard scope\n\ncheck(\n  p.workflow_code === 'MED-01' &&\n  p.agent_code === 'AGT-05' &&\n  p.plan_version === 'creative_agent_v1' &&\n  p.storyboard_version === r.storyboard_version &&\n  p.planning_scope === 'storyboard_draft_only',\n  'Invalid storyboard planning scope'\n);\n\n// 9. Human approval integrity\n\nconst approval = ctx.context_snapshot.creative_context_snapshot;\n\ncheck(\n  approval.approval_scope === 'creative_planning_only' &&\n  approval.fact_check_approved === true &&\n  approval.script_approved === true &&\n  approval.creative_planning_authorized === true,\n  'Required human approval missing'\n);\n\ncheck(\n  r.review_status === 'pending_review' &&\n  saved.review_status === 'pending_review' &&\n  validated.review_status === 'pending_review' &&\n  p.review_status === 'pending_review' &&\n  p.human_review_required === true,\n  'Human review restrictions changed'\n);\n\n// 10. Production safety gates\n\nconst blockedFlags = [\n  'storyboard_approved',\n  'media_generation_authorized',\n  'rendering_authorized',\n  'automatic_dispatch_authorized',\n  'publication_authorized'\n];\n\nfor (const field of blockedFlags) {\n  check(\n    r[field] === false &&\n    saved[field] === false &&\n    validated[field] === false &&\n    p[field] === false,\n    `Unauthorized production flag: ${field}`\n  );\n}\n\nfor (const field of [\n  'visual_review_completed',\n  'asset_licensing_verified',\n  'actual_audio_timing_verified',\n  'independent_source_verification'\n]) {\n  check(\n    p[field] === false,\n    `Unverified assertion: ${field}`\n  );\n}\n\n// 11. Final completion output\n\nreturn [{\n  json: {\n    ...r,\n\n    workflow_code: 'MED-01',\n    source_agent_code: 'AGT-05',\n    verification_status: 'passed',\n\n    storyboard_status: 'unverified_draft',\n    planning_scope: 'storyboard_draft_only',\n\n    script_title: p.script_title,\n    content_format: p.content_format,\n    aspect_ratio: p.aspect_ratio,\n    estimated_duration_seconds: p.estimated_duration_seconds,\n\n    scene_count: p.scene_count,\n    asset_requirement_count: p.asset_requirement_count,\n    review_warning_count: p.review_warning_count,\n\n    manifest_validation_status: 'passed',\n    timeline_reconciliation_passed: true,\n\n    fact_check_approved: true,\n    script_approved: true,\n    creative_planning_authorized: true,\n\n    human_review_required: true,\n    visual_review_completed: false,\n    asset_licensing_verified: false,\n    actual_audio_timing_verified: false,\n    independent_source_verification: false,\n\n    storyboard_approved: false,\n    media_generation_authorized: false,\n    rendering_authorized: false,\n    automatic_dispatch_authorized: false,\n    publication_authorized: false,\n\n    validation_scope:\n      'deterministic_storyboard_snapshot_timeline_and_asset_reference_integrity'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "22a83c9b-7ba0-46b9-800d-602493520960",
+      "name": "Verify Storyboard Completion"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Storyboard Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Storyboard Config": {
+      "main": [
+        [
+          {
+            "node": "Validate Storyboard Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Storyboard Config": {
+      "main": [
+        [
+          {
+            "node": "Create Media Storyboard Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Media Storyboard Run": {
+      "main": [
+        [
+          {
+            "node": "Load Media Storyboard Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Media Storyboard Context": {
+      "main": [
+        [
+          {
+            "node": "Validate Storyboard Manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Storyboard Manifest": {
+      "main": [
+        [
+          {
+            "node": "Save Media Storyboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Media Storyboard": {
+      "main": [
+        [
+          {
+            "node": "Update Storyboard Run Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Storyboard Run Metadata": {
+      "main": [
+        [
+          {
+            "node": "Verify Storyboard Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "312c02b8-d5b1-4e37-8e2e-7ac6d4535016",
+  "versionCounter": 65,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": []
+}

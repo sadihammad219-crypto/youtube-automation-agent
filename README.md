@@ -80,7 +80,9 @@ See `docs/setup-guide.md` for complete instructions.
 
 ## Current Project Status
 
-**Phase 4 — Script Workflow Development: Implemented and Tested (Manual Shorts Scope)**
+**Phase 5 — Media Workflow Development: In Progress**
+
+Phase 4 script workflows are implemented and tested within the manual Shorts scope. MED-01 provides deterministic storyboard draft construction.
 
 Phase 3 core draft-generation agents are implemented. Live analytics and automatic specialist-agent dispatch remain pending.
 
@@ -90,7 +92,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, including verified failure tracking across thirteen application run tables.
+- `SYS-01 | Central Error Handler`, supporting failure tracking across fourteen application run tables.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
@@ -107,13 +109,14 @@ Implemented and verified:
 - `SCR-04 | Script Revision`, including targeted segment revision, deterministic reconstruction, versioned draft persistence and fact-check finding traceability.
 - `APR-02 | Script Approval`, including recorded human editorial approval, exact snapshot validation and a read-only creative planning authorization gate.
 - `AGT-05 | Creative Agent`, including approval-gated visual planning, timed storyboard scenes, proposed asset requirements and creative review warnings.
+- `MED-01 | Storyboard Creation`, including approval-gated deterministic scene timelines, asset manifests, preserved creative review warnings and verified storyboard persistence.
 - `AGT-06 | SEO Agent`, including version-specific metadata drafts, source-linked descriptions, title normalization and relevance-based keyword recommendations.
 - `AGT-07 | Analytics Agent`, partially implemented and tested using synthetic fixtures, deterministic metrics, structured interpretations and test-only reports.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
-- Shared workflow error logging and failure tracking across thirteen application run tables.
-- Database migrations 001–020.
-- Twenty repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04 and APR-02.
+- Shared workflow error logging and failure tracking across fourteen application run tables.
+- Database migrations 001–021.
+- Twenty-one repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02 and MED-01.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -136,7 +139,7 @@ Not yet implemented:
 - Live AGT-07 analytics integration and automatic task dispatch.
 - Automated stale-run recovery.
 - Independent external source verification, V4+ revision cycles, and approval revocation and supersession.
-- Media generation and video rendering.
+- Separate storyboard and media production authorization, actual asset generation, audio generation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.
 - Automated API data retention, historical derived-data cleanup and production compliance review.
@@ -257,7 +260,7 @@ was calculated independently in PostgreSQL. Original proposals,
 nine normalization entries and seven review warnings were preserved.
 
 Controlled failure execution 311 verified central error handling.
-SYS-01 now supports thirteen application run tables.
+At the AGT-07 milestone, SYS-01 supported thirteen application run tables.
 
 The failure test used the separate controlled-error workflow.
 AGT-07's own failure path remains untested.
@@ -366,8 +369,8 @@ AGT-04 manual execution remains available.
 Existing human review and approval records remain unchanged.
 
 No new database migration or separate orchestration run table
-is introduced. Migrations 001–020 and the thirteen-table Central
-Error Handler remain unchanged.
+was introduced by SCR-03. Migrations 001–020 and the thirteen-table Central
+Error Handler were preserved at that milestone.
 
 Successful orchestration does not establish factual correctness,
 independent source verification or human approval.
@@ -378,3 +381,53 @@ correction remain outstanding.
 
 All script workflows remain inactive for manual execution.
 Automatic dispatch and publication remain unauthorized.
+
+
+## Storyboard Creation
+
+MED-01 converts the exact approved script and completed
+AGT-05 creative plan into a deterministic storyboard draft.
+
+Migration 021 introduces approval-aware eligibility,
+storyboard run tracking, immutable storyboard snapshots
+and database validation triggers.
+
+The workflow does not invoke an additional LLM or external
+media generation API.
+
+| Verified property | Result |
+|---|---|
+| Successful executions | 370 and 375 |
+| Full workflow nodes | 9 |
+| Script version | V3 |
+| Content format | Shorts |
+| Aspect ratio | 9:16 |
+| Scene count | 4 |
+| Asset requirements | 12 |
+| Preserved review warnings | 8 |
+| Estimated timeline | 45 seconds |
+| Context and storyboard integrity | Passed |
+| Mismatched version rejection | Passed |
+| Controlled failure execution | 377 |
+| Error-log linkage | Passed |
+
+The controlled failure test produced no storyboard.
+The two completed storyboard drafts were preserved.
+
+SYS-01 now supports fourteen application run tables.
+Previous error-handling SQL was preserved; a fresh live
+regression of all previous integrations remains pending.
+
+The generated storyboard remains an unverified draft.
+Actual assets, licensing, visual accuracy and audio timing
+have not been verified.
+
+Separate human media review and production authorization
+are required before actual media generation.
+Rendering, automatic dispatch and publication remain unauthorized.
+
+MED-01 is exported as:
+
+`workflows/media/MED-01-storyboard-creation.json`
+
+Keep the workflow inactive for manual execution.

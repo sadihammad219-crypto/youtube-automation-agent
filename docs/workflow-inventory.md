@@ -1,7 +1,7 @@
 # Workflow Inventory
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 4 - Script Workflow Development
+**Current Stage:** Phase 5 - Media Workflow Development
 **Last Updated:** 2026-12-21
 
 ## 1. Purpose
@@ -85,7 +85,7 @@ A workflow must not be marked Tested without execution evidence.
 
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
-| MED-01 | Storyboard Creation | Convert approved scripts into scenes | Planned |
+| MED-01 | Storyboard Creation | Construct deterministic storyboard drafts from approved scripts and validated creative plans | Implemented and Tested |
 | MED-02 | Image Generation | Generate supporting visual assets | Planned |
 | MED-03 | Footage Collection | Retrieve suitable licensed footage | Planned |
 | MED-04 | Voice Generation | Produce narration audio | Planned |
@@ -211,7 +211,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained twenty-two workflows. Twenty repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04 and APR-02. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained twenty-three workflows. Twenty-one repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02 and MED-01. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -220,7 +220,7 @@ tested, deprecated or removed.
 
 Keep workflow status aligned with actual implementation evidence.
 
-Current stage: Phase 4 - Script Workflow Development.
+Current stage: Phase 5 - Media Workflow Development.
 
 
 ## RES-01 | Channel Configuration
@@ -2183,7 +2183,7 @@ They do not represent actual channel or audience performance.
 | Input snapshot | Preserved |
 | Report created by failed run | No |
 
-SYS-01 now supports thirteen application run tables.
+At the AGT-07 milestone, SYS-01 supported thirteen application run tables.
 All previous twelve error-handling integrations were preserved.
 
 The failure was triggered through the separate controlled-error
@@ -2613,6 +2613,186 @@ the current manual Shorts development scope.
 Human decisions remain separate from AI-generated assessments.
 Media generation and publication authorization remain pending.
 
+## MED-01 | Storyboard Creation
+
+**Status:** Implemented and Tested
+
+**Workflow ID:** `jgx53u8MW9JxuhVn`
+
+**Export:** `workflows/media/MED-01-storyboard-creation.json`
+
+**Execution mode:** Manual deterministic workflow
+
+**Storyboard version:** `storyboard_v1`
+
+### Purpose
+
+Construct an auditable storyboard draft from the exact
+human-approved script version and completed AGT-05 creative plan.
+
+MED-01 preserves approved narration, on-screen text, factual claims,
+source evidence, proposed visual requirements and unresolved
+review warnings.
+
+No additional LLM invocation or external media API call is required.
+
+### Workflow Nodes
+
+1. When clicking Execute workflow
+2. Set Storyboard Config
+3. Validate Storyboard Config
+4. Create Media Storyboard Run
+5. Load Media Storyboard Context
+6. Validate Storyboard Manifest
+7. Save Media Storyboard
+8. Update Storyboard Run Metadata
+9. Verify Storyboard Completion
+
+### Database Integration
+
+Migration `021_create_media_storyboard.sql` introduces:
+
+- `media_storyboard_eligible_context`
+- `media_storyboard_runs`
+- `media_storyboards`
+- `validate_media_storyboard_run()`
+- `validate_media_storyboard()`
+
+The eligibility view binds the storyboard to the exact approved
+script and creative plan snapshots.
+
+Database validation triggers protect immutable snapshots,
+storyboard persistence and run completion transitions.
+
+The application role receives SELECT access and restricted
+INSERT permissions. Run metadata updates use column-level
+permissions; storyboard payload modification is denied.
+
+### Storyboard Construction
+
+- Preserve exact approved script and creative plan lineage.
+- Retain all factual claims and source evidence.
+- Convert scene timeline boundaries into milliseconds.
+- Construct a flat asset requirement manifest.
+- Preserve creative review warnings and normalization records.
+- Reconcile scene, asset and warning counts.
+- Preserve pending asset licensing and visual review status.
+- Keep all production authorization flags false.
+
+### Successful Execution Evidence
+
+| Property | Result |
+|---|---|
+| Initial successful execution | 370 |
+| Full nine-node execution | 375 |
+| Script version | V3 |
+| Content format | Shorts |
+| Aspect ratio | 9:16 |
+| Estimated duration | 45 seconds |
+| Timeline duration | 45000 milliseconds |
+| Verified scenes | 4 |
+| Verified asset requirements | 12 |
+| Preserved review warnings | 8 |
+| Context snapshot integrity | Passed |
+| Storyboard snapshot integrity | Passed |
+| Timeline reconciliation | Passed |
+| Review status | pending_review |
+
+### Verified Scene Timeline
+
+| Scene | Segment | Start ms | End ms | Duration ms |
+|---|---|---:|---:|---:|
+| SCN-01 | SEG-01 | 0 | 12000 | 12000 |
+| SCN-02 | SEG-02 | 12000 | 24000 | 12000 |
+| SCN-03 | SEG-03 | 24000 | 36000 | 12000 |
+| SCN-04 | SEG-04 | 36000 | 45000 | 9000 |
+
+### Asset Requirements
+
+| Asset type | Count |
+|---|---:|
+| Fictional interface mockup | 1 |
+| Original illustration | 4 |
+| Original motion graphic | 3 |
+| Text overlay | 4 |
+| Total | 12 |
+
+All assets remain planned_not_generated.
+All licensing records remain pending_verification.
+
+### Negative Approval Gate Test
+
+A mismatched V2 selector was tested against the V3 approval
+and creative plan.
+
+The workflow rejected the invalid storyboard run context.
+The database retained two completed runs and two storyboards,
+with no additional run or unauthorized storyboard created.
+
+The V3 configuration was restored and verified during export.
+
+### Controlled Failure Evidence
+
+| Property | Result |
+|---|---|
+| Controlled failure execution | 377 |
+| Failed stage | Force Controlled Failure |
+| Run status | failed |
+| Central Error Handler | Successful |
+| Error-log execution linkage | Verified |
+| Failed run context snapshot | Preserved |
+| Storyboard created by failed run | No |
+| Successful runs preserved | 2 |
+| Failed runs | 1 |
+| Remaining running runs | 0 |
+
+The failure was triggered through the separate controlled-error
+test workflow, not the normal MED-01 execution path.
+
+SYS-01 supports fourteen application run tables.
+The previous thirteen-component SQL was preserved, and the new
+storyboard failure integration was tested.
+
+### Export Verification
+
+- Nine-node workflow inventory and connections verified.
+- Central Error Handler reference verified.
+- Parameterized PostgreSQL queries verified.
+- No downstream dispatch connection.
+- No external HTTP request node.
+- Portable profile, approval and creative plan UUID placeholders.
+- Known secret pattern and live application UUID scans passed.
+- MED-01 and SYS-01 JSON readback passed.
+- Temporary testing workflows excluded.
+- MED-01 remains inactive for manual execution.
+
+### Restrictions and Testing Limitations
+
+- Storyboards remain unverified drafts requiring human review.
+- The eight creative review warnings remain unresolved.
+- No visual asset, narration audio or video has been generated.
+- Asset licensing and visual accuracy have not been verified.
+- Estimated scene timing is not actual measured audio timing.
+- Independent source verification remains outstanding.
+- Creative planning approval does not authorize media generation.
+- Storyboard approval, media generation, rendering, automatic
+  dispatch and publication authorization remain false.
+- Broader script-version and long-form storyboard testing remain pending.
+- A fresh live regression of the previous thirteen error-handling
+  integrations has not been performed.
+- Separate media review and production authorization are required
+  before actual asset generation.
+
+## Phase 5 Implementation Status
+
+MED-01 Storyboard Creation is implemented and tested within the
+recorded V3 Shorts draft-planning scope.
+
+MED-02 through MED-08 remain planned. Actual media production,
+asset licensing verification, rendering, approval and publishing
+remain outside the completed MED-01 scope.
+
+
 ## Application Database Migrations
 
 | Migration | Purpose |
@@ -2637,3 +2817,4 @@ Media generation and publication authorization remain pending.
 | `018_create_creative_agent.sql` | Approval-gated creative runs, storyboard plans and snapshot validation triggers |
 | `019_create_seo_agent.sql` | SEO eligibility context, execution tracking, metadata drafts and snapshot validation triggers |
 | `020_create_analytics_agent.sql` | Synthetic input snapshots, deterministic metric calculation, analytics runs and test-only reports |
+| `021_create_media_storyboard.sql` | Approval-gated storyboard context, deterministic draft manifests, run tracking and persistence validation |

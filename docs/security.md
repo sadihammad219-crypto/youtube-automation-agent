@@ -334,7 +334,7 @@ Separate human decisions are recorded in administrator-written review tables. AP
 
 #### Failure Handling and Residual Risks
 
-SYS-01 supports failure recording across thirteen application
+SYS-01 supports failure recording across fourteen application
 run tables using matching n8n execution identifiers and
 running-status restrictions.
 
@@ -354,7 +354,7 @@ recovery of stale manual executions.
 
 ## 13. Security Status
 
-Current project stage: Phase 4 - Script Workflow Development. Production security hardening remains pending.
+Current project stage: Phase 5 - Media Workflow Development. Production security hardening remains pending.
 
 Local secret handling and network restrictions are configured.
 Production security hardening has not yet been completed.
@@ -476,7 +476,7 @@ The AGT-07 error workflow reference was corrected through the
 supported n8n REST API and verified without modifying internal database
 records directly. The temporary API key was subsequently revoked.
 
-All thirteen SYS-01 run-table integrations are preserved.
+At the AGT-07 milestone, all thirteen SYS-01 run-table integrations were preserved.
 
 Static export scans passed, but do not constitute a comprehensive
 security audit. Independent AGT-07 failure testing, live data
@@ -587,3 +587,61 @@ A new live regression after that correction remains outstanding.
 Authenticated review interfaces, execution-data retention,
 concurrent-run hardening and production security review remain
 pending.
+
+
+### MED-01 Storyboard Security
+
+Migration 021 introduces a separate deterministic storyboard
+planning boundary.
+
+#### Approval and Context Protection
+
+- Require matching human-approved script and creative plan lineage.
+- Recheck eligibility before run creation and storyboard persistence.
+- Validate the exact stored context and storyboard snapshots.
+- Reject mismatched script versions.
+- Preserve approved narration, claims, source evidence and warnings.
+- Treat all visual descriptions as unverified creative proposals.
+- Prevent creative planning approval from authorizing media generation.
+
+#### Database Permissions
+
+- Grant SELECT on storyboard context, runs and storyboard drafts.
+- Grant INSERT only on the storyboard run and draft tables.
+- Restrict UPDATE to permitted run lifecycle columns.
+- Deny application-role modification of stored context snapshots.
+- Deny application-role modification or deletion of storyboard drafts.
+- Validate run transitions and storyboard persistence using triggers.
+
+#### Execution and Export Protection
+
+- Use parameterized PostgreSQL queries.
+- Require successful manifest validation before saving a storyboard.
+- Reconcile persisted storyboard integrity before completion.
+- Keep MED-01 inactive for manual execution.
+- Replace live application UUIDs with portable placeholders.
+- Remove pinned data and unnecessary execution metadata from exports.
+- Preserve credential references without embedding secrets.
+- Keep the controlled-error webhook unpublished outside testing.
+
+SYS-01 now supports fourteen application run tables.
+Controlled failure execution 377 verified matching error-log
+linkage and preserved the failed storyboard run context.
+
+The previous thirteen-component SQL was preserved. A fresh
+live regression of those integrations remains outstanding.
+
+#### Production Authorization Boundary
+
+Storyboard approval, actual media generation, rendering,
+automatic dispatch and publication remain unauthorized.
+
+The eight recorded creative review warnings remain unresolved.
+No asset licensing, visual accuracy or actual audio timing
+verification has been performed.
+
+Separate human media approval and downstream authorization
+enforcement are required before actual media production.
+
+Known secret-pattern scans passed, but do not constitute
+a comprehensive security audit.

@@ -1,7 +1,7 @@
 # Setup and Development Guide
 
 **Project:** YouTube Automation Agent
-**Current Stage:** Phase 4 - Script Workflow Development
+**Current Stage:** Phase 5 - Media Workflow Development
 **Last Updated:** 2026-12-21
 
 ## 1. Overview
@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–020 create
+the n8n internal database. Application migrations 001–021 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -340,7 +340,7 @@ supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
-linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs and test-only reports.
+linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs, test-only reports, storyboard runs and deterministic storyboard drafts.
 
 RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
@@ -397,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 4 - Script Workflow Development. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard creation is implemented and tested. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -502,7 +502,7 @@ and human script review. A completed run is not publication approval.
 - Never disable claim-text or source-reference validation.
 - Check the exact failed execution and script persistence status
   before performing targeted manual recovery.
-- Keep the updated central error-handler query intact for all thirteen
+- Keep the updated central error-handler query intact for all fourteen
   supported run tables.
 - Unpublish temporary controlled-error workflows after testing.
 - Actual voiceover duration and independent factual accuracy
@@ -512,7 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–020 in order, including revision and human review references and the required application-role permissions.
+1. Apply migrations 001–021 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -879,7 +879,7 @@ Import the workflow:
 
 `workflows/agents/AGT-05-creative-agent.json`
 
-Import or update the current thirteen-table SYS-01 Central Error Handler after applying migrations through 020.
+Import or update the current fourteen-table SYS-01 Central Error Handler after applying migrations through 021.
 
 Configure the PostgreSQL and existing Groq Bearer Auth credentials.
 Select SYS-01 as the error workflow.
@@ -944,7 +944,7 @@ Import the SEO Agent workflow:
 
 `workflows/agents/AGT-06-seo-agent.json`
 
-Import or update the current thirteen-table Central Error Handler after applying migrations through 020:
+Import or update the current fourteen-table Central Error Handler after applying migrations through 021:
 
 `workflows/shared/SYS-01-central-error-handler.json`
 
@@ -1210,8 +1210,8 @@ SCR-02 error-handler execution test remain outstanding.
 
 ### SCR-03 Fact-Checking Configuration
 
-Ensure application migrations 001–020 have been applied.
-No additional migration is required.
+SCR-03 requires the existing application schema through Migration 020. For the current full project, apply migrations 001–021 in order.
+No additional migration is introduced by SCR-03.
 
 Import or update the following workflows:
 
@@ -1274,3 +1274,103 @@ an existing assessment result.
 V1 and V2 orchestration passed live testing. V3 orchestration,
 fresh direct-manual AGT-04 regression and live regression after
 the corrected dynamic Boolean mapping remain outstanding.
+
+
+### MED-01 Storyboard Configuration
+
+#### Prerequisites
+
+- Completed AGT-03 script generation.
+- Recorded human fact-check approval for the selected script version.
+- Separate APR-02 script approval for creative planning.
+- Completed AGT-05 creative plan matching the approved script.
+- Application database migrations through 021.
+
+Apply Migration 021 only if it has not already been applied.
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/021_create_media_storyboard.sql
+~~~
+
+Configure application permissions using the trusted database
+administrator account.
+
+~~~sql
+REVOKE ALL
+ON public.media_storyboard_eligible_context,
+   public.media_storyboard_runs,
+   public.media_storyboards
+FROM youtube_app;
+
+GRANT SELECT
+ON public.media_storyboard_eligible_context,
+   public.media_storyboard_runs,
+   public.media_storyboards
+TO youtube_app;
+
+GRANT INSERT
+ON public.media_storyboard_runs,
+   public.media_storyboards
+TO youtube_app;
+
+GRANT UPDATE (
+    status,
+    completed_at,
+    failed_at,
+    failed_stage
+)
+ON public.media_storyboard_runs
+TO youtube_app;
+~~~
+
+Verify that the application role cannot update context snapshots
+or storyboard payloads and cannot delete storyboard records.
+
+#### Workflow Import
+
+Import or update:
+
+- `workflows/shared/SYS-01-central-error-handler.json`
+- `workflows/media/MED-01-storyboard-creation.json`
+
+The updated Central Error Handler requires Migration 021.
+
+Bind the PostgreSQL credential to the four database nodes.
+Configure SYS-01 as the MED-01 error workflow.
+
+In Set Storyboard Config, replace:
+
+- REPLACE_WITH_CHANNEL_PROFILE_UUID
+- REPLACE_WITH_SCRIPT_APPROVAL_UUID
+- REPLACE_WITH_CREATIVE_AGENT_PLAN_UUID
+
+Set the matching numeric script_version_number.
+Use storyboard_version `storyboard_v1`.
+
+No additional LLM provider or API credential is required.
+
+Keep MED-01 inactive and execute manually.
+
+#### Verification
+
+Confirm:
+
+1. Exact approved script and creative plan context.
+2. Matching scene, asset and warning counts.
+3. Continuous millisecond timeline.
+4. Matching context and storyboard snapshots.
+5. Completed run with pending human review.
+6. All production authorization flags remain false.
+
+For the tested V3 sample, expect four scenes, twelve asset
+requirements, eight warnings and a 45000-millisecond timeline.
+
+A mismatched version must fail without creating a new run.
+Restore the correct configuration after negative testing.
+
+For controlled failure testing, use the separate temporary
+test workflow and confirm matching error-log linkage.
+Unpublish the test workflow immediately after testing.
+
+Do not enable actual media generation based solely on a
+successful MED-01 execution.
