@@ -342,7 +342,7 @@ scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
 linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs and test-only reports.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. AGT-07 is partially implemented and synthetic-tested. Live analytics, media production,
 authenticated review interfaces, remaining human approval gates
@@ -397,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 4 - Script Workflow Development. SCR-01 script generation orchestration and SCR-02 standalone script validation are implemented and tested. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 4 - Script Workflow Development. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -538,7 +538,7 @@ and human script review. A completed run is not publication approval.
 13. Execute and verify segment coverage, registered claim coverage,
     verdict counts, recommendation and provider token metadata.
 
-AGT-04 runs manually using supplied curated research evidence.
+AGT-04 supports direct-manual execution and SCR-03 snapshot-bound sub-workflow invocation using supplied curated research evidence.
 The stored assessment snapshot must match the selected
 original or revised script.
 
@@ -1207,3 +1207,70 @@ Review validation output from the relevant n8n execution.
 Live V1, V2, V3 and mismatched-version tests passed.
 Long-form validation, live normalization fallback and a dedicated
 SCR-02 error-handler execution test remain outstanding.
+
+### SCR-03 Fact-Checking Configuration
+
+Ensure application migrations 001–020 have been applied.
+No additional migration is required.
+
+Import or update the following workflows:
+
+- workflows/scripts/SCR-02-script-validation.json
+- workflows/agents/AGT-04-fact-checking-agent.json
+- workflows/scripts/SCR-03-fact-checking.json
+
+Bind the existing PostgreSQL and Groq credentials where required.
+Configure the SYS-01 error workflow reference for all three workflows.
+
+Verify that the Execute Script Validation and Execute Fact-checking
+Agent nodes reference the correct imported child workflows.
+Enable synchronous completion and typed input mapping.
+
+Configure SCR-03 using:
+
+| Field | Value |
+|---|---|
+| channel_profile_id | Eligible channel profile UUID |
+| scriptwriter_script_id | Original script UUID |
+| script_revision_id | original or matching revision UUID |
+| script_version_number | Number: 1, 2 or 3 |
+| validation_version | script_validation_v1 |
+| provider | groq |
+| model_id | openai/gpt-oss-120b |
+| prompt_version | fact_check_agent_v1 |
+
+Use the original selector for version 1 and the matching
+revision UUID for versions 2 or 3.
+
+Keep the fingerprint and structural_validation_passed fields
+dynamically mapped from the validated context.
+
+Save all workflows without publishing them.
+
+Execute SCR-03 manually and verify:
+
+- Structural validation passed.
+- Snapshot binding mode is validated_snapshot.
+- Script snapshot fingerprints match.
+- Claim counts reconcile.
+- Fact-checking completed successfully.
+- Review status remains pending_review.
+- Fact-check approval and publication authorization remain false.
+
+A recommendation of revision_required or additional_research_required
+does not indicate a technical workflow failure.
+
+If AGT-04 reports Missing fact-check context identifiers,
+inspect the selected version, fingerprint and run creation output.
+Do not weaken the database guard to bypass rejection.
+
+The incorrect-fingerprint test must not create a new application
+run or assessment report.
+
+Repeated successful assessments create additional reports.
+Do not rerun the complete workflow unnecessarily when inspecting
+an existing assessment result.
+
+V1 and V2 orchestration passed live testing. V3 orchestration,
+fresh direct-manual AGT-04 regression and live regression after
+the corrected dynamic Boolean mapping remain outstanding.

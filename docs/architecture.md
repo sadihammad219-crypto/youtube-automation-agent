@@ -55,10 +55,11 @@ flowchart TD
     RR -->|Approved| SG["SCR-01 Script Generation"]
     SG --> SC["AGT-03 Scriptwriter Agent"]
     RR -->|Revision| RA
-    SC --> SV["SCR-02 Script Validation"]
+    SC --> FO["SCR-03 Fact-checking Orchestration"]
+    FO --> SV["SCR-02 Script Validation"]
     SV --> FC["AGT-04 Evidence Assessment"]
     FC --> FA{"Human Fact-check Review"}
-    SR["SCR-04 Script Revision"] -->|Reassess selected version| FC
+    SR["SCR-04 Script Revision"] -->|Reassess selected version| FO
     FA -->|Approved| A{"Script Approval"}
     FA -->|Revision| SR
     A -->|Approved| M["Media Production"]
@@ -93,7 +94,7 @@ The AI layer consists of a Supervisor Agent and specialist agents.
 AGT-01 is implemented and tested for draft task planning. AGT-02 is
 implemented and tested for manual research analysis. AGT-03 is
 implemented and tested for approved-research draft script generation through manual and sub-workflow execution. SCR-01 provides synchronous script generation orchestration.
-AGT-04 is implemented and tested for revision-aware supplied-evidence assessment of original and revised scripts.
+AGT-04 is implemented and tested for revision-aware supplied-evidence assessment of original and revised scripts. SCR-03 invokes SCR-02 and AGT-04 synchronously with script snapshot binding.
 SCR-04 supports tested V1-to-V2 and human-review-directed V2-to-V3 Shorts revision.
 
 The current implementation uses Groq and the GPT-OSS 120B model
@@ -113,14 +114,16 @@ Current manually executed sequence:
         -> SCR-01 manual script generation orchestration
         -> AGT-03 synchronous sub-workflow execution
         -> Validate and persist unverified draft script
-        -> SCR-02 manual read-only structural validation
-        -> AGT-04 manual evidence assessment
+        -> SCR-03 manual fact-checking orchestration
+        -> SCR-02 synchronous read-only structural validation
+        -> Verify script identity and SHA-256 fingerprint
+        -> AGT-04 synchronous snapshot-bound evidence assessment
         -> Validate claim coverage and evidence references
         -> Recalculate verdict counts and recommendation
         -> Persist unverified assessment report
         -> SCR-04 manual targeted script revision
         -> Validate and persist version 2 draft
-        -> AGT-04 manual version 2 reassessment
+        -> SCR-03 snapshot-bound version 2 reassessment
         -> Validate revision-specific report and persist assessment
         -> Recorded V2 human revision-required decision
         -> SCR-04 human-directed V3 revision
@@ -501,7 +504,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 4 - Script Workflow Development: SCR-01 script generation orchestration and SCR-02 standalone script validation are implemented and tested. SCR-03 remains planned.
+Phase 4 - Script Workflow Development: SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. Production hardening and additional regression testing remain pending.
 
 Phase 3 implementation status: AGT-01 draft supervisor planning, AGT-02 manual research analysis, AGT-03 approved-research script generation, AGT-04 revision-aware supplied-evidence assessment, SCR-04 targeted script revision, APR-02 script approval, AGT-05 creative planning and AGT-06 SEO metadata preparation are implemented and tested. AGT-07 is partially implemented and synthetic-tested; live analytics remains pending. All six core research workflows remain implemented and tested. API data retention and production compliance review remain pending.
 
@@ -761,7 +764,7 @@ authorization remain false.
 Actual audio timing and factual classification completeness
 have not been independently verified.
 
-SCR-02 is separately implemented and tested for read-only validation of stored scripts. SCR-03 remains a planned fact-checking orchestration workflow.
+SCR-02 provides reusable read-only validation of stored scripts. SCR-03 implements synchronous validation and snapshot-bound fact-checking orchestration.
 
 
 ## SCR-02 Script Validation Architecture
@@ -772,18 +775,19 @@ script generation and factual evidence assessment.
 ~~~mermaid
 flowchart TD
     A["Manual Trigger"] --> B["Script Validation Config"]
-    B --> C["Read-only PostgreSQL Context Load"]
+    B --> K["Validate Script Validation Input"]
+    L["Reusable Sub-workflow Trigger"] --> K
+    K --> C["Read-only PostgreSQL Context Load"]
     D[("Existing V1/V2/V3 Script Records")] --> C
     E[("Approved Research and Evidence")] --> C
     F[("Revision and Human Review Records")] --> C
     C --> G["Deterministic JavaScript Validator"]
     G --> H{"Validation Result"}
-    H -->|Passed| I["Structural Validation Output"]
+    H -->|Passed| I["Validation Result and SHA-256 Fingerprint"]
     H -->|Failed| J["Workflow Error"]
 ~~~
 
-The workflow is manually initiated. A successful validation
-result does not automatically dispatch another workflow.
+The workflow supports manual execution and synchronous sub-workflow invocation. It returns the validation result and stored-script fingerprint without independently dispatching another workflow.
 
 ### Version Selection
 
@@ -851,5 +855,82 @@ Live normalization fallback, long-form generation validation
 and SCR-02-specific Central Error Handler execution testing
 remain unverified.
 
-The planned SCR-03 workflow will provide separate
-fact-checking orchestration.
+SCR-03 consumes the read-only validation output before invoking AGT-04.
+
+## SCR-03 Snapshot-Bound Fact-Checking Architecture
+
+~~~mermaid
+flowchart TD
+    A["Manual SCR-03 Execution"] --> B["Fact-checking Config"]
+    B --> C["Execute SCR-02"]
+    C --> D{"Structural Validation Passed?"}
+    D -->|No| X["Stop Workflow"]
+    D -->|Yes| E["Verify Identity and Fingerprint"]
+    E --> F["Execute AGT-04"]
+    F --> G{"Selected Version and Fingerprint Match?"}
+    G -->|No| X
+    G -->|Yes| H["Create Fact-check Run"]
+    H --> I["Supplied-evidence LLM Assessment"]
+    I --> J["Validate and Persist Report"]
+    J --> K["Reconcile Counts and Snapshot"]
+    K --> L["Pending Human Review"]
+~~~
+
+### Snapshot Integrity Contract
+
+SCR-02 computes the fingerprint using PostgreSQL:
+
+~~~sql
+encode(
+    sha256(convert_to(selected.script_payload::TEXT, 'UTF8')),
+    'hex'
+)
+~~~
+
+The selected script identity, revision selector, version number,
+validation version and fingerprint are returned to SCR-03.
+
+SCR-03 validates the returned context before invoking AGT-04.
+
+The AGT-04 sub-workflow input requires a successful structural
+validation flag and the supplied fingerprint. Its database
+creation guard compares that fingerprint with the selected
+stored script representation before inserting an application run.
+
+The completed assessment exposes the persisted run snapshot
+fingerprint. SCR-03 reconciles identity, version, fingerprint,
+execution identifiers, source counts, registered and unregistered
+claims, deterministic verdict counts and safety boundaries.
+
+The direct-manual AGT-04 path remains available and is explicitly
+distinguished from the validated-snapshot mode.
+
+### Persistence and Error Handling
+
+- SCR-02 remains read-only.
+- SCR-03 has no direct database or external API node.
+- AGT-04 retains ownership of fact-check run and report persistence.
+- No additional migration or orchestration run table is introduced.
+- Application run metadata references the AGT-04 child execution.
+- Parent and validation identifiers are exposed in n8n execution output.
+- All three workflows reference the existing SYS-01 error handler.
+- Existing thirteen-table centralized failure handling is unchanged.
+- Incorrect fingerprints are rejected before run insertion.
+
+### Verification and Authorization
+
+Live V1 and V2 orchestration completed successfully.
+The invalid-fingerprint test created no new run or report.
+Database verification confirmed preserved prior human decisions.
+
+Snapshot matching is not independent factual verification,
+cryptographic authentication of a human approval or proof of
+complete claim coverage.
+
+Human fact-check review and editorial approval remain separate.
+Creative planning, automatic dispatch and publication permission
+are not granted by SCR-03.
+
+Additional testing remains necessary for V3 end-to-end
+orchestration, the direct-manual AGT-04 regression, long-form
+scripts and the final corrected dynamic Boolean mapping.

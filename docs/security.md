@@ -547,3 +547,43 @@ No external API credentials or new database migration are required.
 Static secret scans passed. Independent production security review,
 execution-data retention and SCR-02-specific error handler execution
 testing remain outstanding.
+
+### SCR-03 Snapshot-Bound Fact-Checking Security
+
+- Validate explicit script identity and version selection.
+- Require successful SCR-02 structural validation.
+- Compute the fingerprint from the stored PostgreSQL JSONB
+  representation using SHA-256 and UTF-8 encoding.
+- Pass the validation result through typed sub-workflow inputs.
+- Reject mismatched fingerprints before fact-check run insertion.
+- Reconcile the completed assessment snapshot with the validated
+  script fingerprint.
+- Preserve existing parameterized database queries and guards.
+- Distinguish direct-manual AGT-04 execution from validated-snapshot
+  execution.
+- Keep existing human review and approval records unchanged.
+- Preserve the existing thirteen-table Central Error Handler.
+- Keep all three workflows inactive for manual execution.
+- Replace live application UUIDs in repository exports.
+- Reuse stored credentials without embedding API secrets.
+- Grant no automatic dispatch, creative planning or publication
+  permission through SCR-03.
+
+A deliberately incorrect fingerprint was rejected without
+creating a new run or assessment report. Static configuration
+and secret-pattern scans passed.
+
+Snapshot fingerprint matching verifies stored-content consistency,
+not authenticated reviewer identity or independent factual truth.
+
+Validation execution identifiers and caller-provided approval
+flags must not be treated as authentication credentials.
+The reusable workflow interface must remain restricted to trusted
+orchestration contexts.
+
+The final dynamic Boolean mapping was verified in the export.
+A new live regression after that correction remains outstanding.
+
+Authenticated review interfaces, execution-data retention,
+concurrent-run hardening and production security review remain
+pending.

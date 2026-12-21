@@ -1,0 +1,423 @@
+{
+  "updatedAt": "2026-12-21T12:05:58.540Z",
+  "createdAt": "2026-12-21T07:44:11.651Z",
+  "id": "XnamkL8dFE2qwDP7",
+  "name": "SCR-03 | Fact-checking",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -32
+      ],
+      "id": "a04cba89-2627-4294-8e60-f0c0110d6f6f",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd459b63-2095-4bc9-98d9-d224d0e9655d",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "4d4e72b2-e369-40d1-a5ef-838d884dd94c",
+              "name": "scriptwriter_script_id",
+              "value": "REPLACE_WITH_SCRIPT_UUID",
+              "type": "string"
+            },
+            {
+              "id": "1d0e481a-b818-4da2-bb40-8d2e1d070f5d",
+              "name": "script_revision_id",
+              "value": "original",
+              "type": "string"
+            },
+            {
+              "id": "7d7d013d-3b30-4063-a9b2-70c0dcf17c1c",
+              "name": "script_version_number",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "8373c0ea-79f2-4e5f-9d06-c09414246a1c",
+              "name": "validation_version",
+              "value": "script_validation_v1",
+              "type": "string"
+            },
+            {
+              "id": "14c09368-9c12-4af1-88e6-3312c78eb24e",
+              "name": "provider",
+              "value": "groq",
+              "type": "string"
+            },
+            {
+              "id": "f9f9d00c-a896-4269-bdfe-3f8ac682837e",
+              "name": "model_id",
+              "value": "openai/gpt-oss-120b",
+              "type": "string"
+            },
+            {
+              "id": "2f5527bc-b4e3-485f-9460-95f7a458450a",
+              "name": "prompt_version",
+              "value": "fact_check_agent_v1",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -16,
+        -32
+      ],
+      "id": "9b1db0fa-c467-4ee6-b915-434bcc36bcf8",
+      "name": "Set Fact-checking Config"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\n\nconst cfg = $('Set Fact-checking Config').first().json;\n\nfunction check(ok, message) {\n  if (!ok) throw new Error(message);\n}\n\ncheck(\n  rows.length === 1,\n  'Expected exactly one validation result'\n);\n\nconst v = rows[0].json;\n\nconst revised = cfg.script_version_number > 1;\n\ncheck(\n  v.workflow_code === 'SCR-02' &&\n  v.validation_version === cfg.validation_version &&\n  v.verification_status === 'passed' &&\n  v.validation_status === 'passed' &&\n  v.structural_validation_passed === true,\n\n  'Structural validation did not pass'\n);\n\ncheck(\n  v.channel_profile_id === cfg.channel_profile_id &&\n  v.scriptwriter_script_id === cfg.scriptwriter_script_id &&\n  v.script_version_number === cfg.script_version_number &&\n  v.script_revision_id === (\n    revised ? cfg.script_revision_id : null\n  ) &&\n  v.script_input_type === (\n    revised ? 'revised' : 'original'\n  ),\n\n  'Validated script identity mismatch'\n);\n\ncheck(\n  typeof v.script_snapshot_sha256 === 'string' &&\n  /^[0-9a-f]{64}$/.test(v.script_snapshot_sha256) &&\n  typeof v.validation_n8n_execution_id === 'string' &&\n  /^[0-9]+$/.test(v.validation_n8n_execution_id),\n\n  'Invalid validation snapshot or execution reference'\n);\n\ncheck(\n  [\n    v.verified_segment_count,\n    v.verified_claim_count,\n    v.verified_source_count\n  ].every(n => Number.isInteger(n) && n > 0),\n\n  'Invalid verified script counts'\n);\n\ncheck(\n  v.execution_mode === 'read_only_validation' &&\n  v.fact_check_required === true &&\n  v.human_review_required === true &&\n  v.independent_source_verification === false &&\n  v.factual_accuracy_verified === false &&\n  v.fact_check_approval_granted_by_validation === false &&\n  v.script_approval_granted_by_validation === false &&\n  v.creative_planning_authorized_by_validation === false &&\n  v.automatic_dispatch_authorized === false &&\n  v.publication_authorized === false,\n\n  'Validation authorization restrictions violated'\n);\n\ncheck(\n  cfg.provider === 'groq' &&\n  [\n    'openai/gpt-oss-120b',\n    'openai/gpt-oss-20b'\n  ].includes(cfg.model_id) &&\n  cfg.prompt_version === 'fact_check_agent_v1',\n\n  'Invalid fact-checking configuration'\n);\n\nreturn [{\n  json: {\n    channel_profile_id: cfg.channel_profile_id,\n    scriptwriter_script_id: cfg.scriptwriter_script_id,\n    script_revision_id: cfg.script_revision_id,\n    script_version_number: cfg.script_version_number,\n\n    provider: cfg.provider,\n    model_id: cfg.model_id,\n    prompt_version: cfg.prompt_version,\n\n    validation_version: v.validation_version,\n    script_snapshot_sha256: v.script_snapshot_sha256,\n    validation_n8n_execution_id: v.validation_n8n_execution_id,\n\n    structural_validation_passed: true\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -32
+      ],
+      "id": "2935ff59-62c7-475b-b83f-e9c48a36f372",
+      "name": "Validate Fact-checking Context"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "S9Hjb7UKLhIf6t7q",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/S9Hjb7UKLhIf6t7q",
+          "cachedResultName": "AGT-04 | Fact-checking Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "structural_validation_passed": "={{ $json.structural_validation_passed }}",
+            "channel_profile_id": "={{ $json.channel_profile_id }}",
+            "script_revision_id": "={{ $json.script_revision_id }}",
+            "scriptwriter_script_id": "={{ $json.scriptwriter_script_id }}",
+            "script_version_number": "={{ $json.script_version_number }}",
+            "model_id": "={{ $json.model_id }}",
+            "provider": "={{ $json.provider }}",
+            "prompt_version": "={{ $json.prompt_version }}",
+            "script_snapshot_sha256": "={{ $json.script_snapshot_sha256 }}",
+            "validation_version": "={{ $json.validation_version }}",
+            "validation_n8n_execution_id": "={{ $json.validation_n8n_execution_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "channel_profile_id",
+              "displayName": "channel_profile_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "scriptwriter_script_id",
+              "displayName": "scriptwriter_script_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "script_revision_id",
+              "displayName": "script_revision_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "script_version_number",
+              "displayName": "script_version_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "provider",
+              "displayName": "provider",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "validation_version",
+              "displayName": "validation_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "script_snapshot_sha256",
+              "displayName": "script_snapshot_sha256",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "validation_n8n_execution_id",
+              "displayName": "validation_n8n_execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "structural_validation_passed",
+              "displayName": "structural_validation_passed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        624,
+        -32
+      ],
+      "id": "984b799c-7445-4a28-8233-73c38258ac71",
+      "name": "Execute Fact-checking Agent"
+    },
+    {
+      "parameters": {
+        "jsCode": "function assert(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\nconst items = $input.all();\n\nassert(\n  items.length === 1,\n  'Expected exactly one fact-checking result'\n);\n\nconst r = items[0].json;\n\nconst cfg = $('Set Fact-checking Config')\n  .first().json;\n\nconst v = $('Execute Script Validation')\n  .first().json;\n\nconst prepared = $('Validate Fact-checking Context')\n  .first().json;\n\nconst uuid = value =>\n  typeof value === 'string' &&\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);\n\nconst executionId = value =>\n  typeof value === 'string' &&\n  /^\\d+$/.test(value);\n\nconst nonNegativeInteger = value =>\n  Number.isInteger(value) && value >= 0;\n\n// 1. Workflow completion\n\nassert(\n  r.agent_code === 'AGT-04' &&\n  r.status === 'completed' &&\n  r.verification_status === 'passed',\n  'Fact-checking agent did not complete successfully'\n);\n\nassert(\n  v.workflow_code === 'SCR-02' &&\n  v.verification_status === 'passed' &&\n  v.validation_status === 'passed' &&\n  v.structural_validation_passed === true &&\n  prepared.structural_validation_passed === true,\n  'Structural validation was not completed'\n);\n\n// 2. Script identity and version\n\nconst expectedRevisionId =\n  cfg.script_revision_id === 'original'\n    ? null\n    : cfg.script_revision_id;\n\nconst expectedInputType =\n  expectedRevisionId === null\n    ? 'original'\n    : 'revised';\n\nassert(\n  [v, r, prepared].every(\n    x =>\n      x.channel_profile_id === cfg.channel_profile_id &&\n      x.scriptwriter_script_id === cfg.scriptwriter_script_id &&\n      x.script_version_number === cfg.script_version_number\n  ),\n  'Script identity or version mismatch'\n);\n\nassert(\n  v.script_revision_id === expectedRevisionId &&\n  r.script_revision_id === expectedRevisionId &&\n  prepared.script_revision_id === cfg.script_revision_id &&\n  r.script_input_type === expectedInputType &&\n  v.script_input_type === expectedInputType,\n  'Script revision selection mismatch'\n);\n\n// 3. Research lineage\n\nassert(\n  r.scriptwriter_run_id === v.scriptwriter_run_id &&\n  r.research_review_id === v.research_review_id &&\n  r.research_review_decision === 'approved' &&\n  r.script_title === v.script_title &&\n  r.content_format === v.content_format,\n  'Validated research or script lineage mismatch'\n);\n\n// 4. Snapshot binding\n\nassert(\n  /^[0-9a-f]{64}$/.test(v.script_snapshot_sha256) &&\n  r.script_snapshot_sha256 === v.script_snapshot_sha256 &&\n  prepared.script_snapshot_sha256 === v.script_snapshot_sha256 &&\n  r.snapshot_binding_mode === 'validated_snapshot' &&\n  r.snapshot_integrity_verified === true,\n  'Validated script snapshot mismatch'\n);\n\n// 5. Execution and report identifiers\n\nassert(\n  uuid(r.id) &&\n  uuid(r.fact_check_report_id) &&\n  executionId(r.n8n_execution_id) &&\n  executionId(v.validation_n8n_execution_id) &&\n  prepared.validation_n8n_execution_id ===\n    v.validation_n8n_execution_id,\n  'Invalid execution or report identifiers'\n);\n\n// 6. Provider and prompt version\n\nassert(\n  r.provider === cfg.provider &&\n  r.model_id === cfg.model_id &&\n  r.report_version === cfg.prompt_version &&\n  v.validation_version === cfg.validation_version &&\n  prepared.validation_version === cfg.validation_version,\n  'Provider or prompt configuration mismatch'\n);\n\n// 7. Segment and source reconciliation\n\nassert(\n  Number.isInteger(v.verified_segment_count) &&\n  v.verified_segment_count > 0 &&\n  r.expected_segment_count === v.verified_segment_count &&\n  r.saved_segment_count === v.verified_segment_count &&\n  r.verified_segment_count === v.verified_segment_count &&\n  r.source_count === v.verified_source_count &&\n  r.source_count > 0,\n  'Segment or source reconciliation failed'\n);\n\n// 8. Claim reconciliation\n\nassert(\n  nonNegativeInteger(r.registered_claim_count) &&\n  nonNegativeInteger(r.unregistered_claim_count) &&\n  r.registered_claim_count === v.verified_claim_count &&\n  r.expected_claim_count === r.saved_claim_count &&\n  r.saved_claim_count === r.verified_claim_count &&\n  r.verified_claim_count ===\n    r.registered_claim_count + r.unregistered_claim_count,\n  'Claim reconciliation failed'\n);\n\nconst verdictCounts = [\n  r.supported_count,\n  r.partially_supported_count,\n  r.unsupported_count,\n  r.contradicted_count,\n  r.not_verifiable_count\n];\n\nassert(\n  verdictCounts.every(nonNegativeInteger) &&\n  verdictCounts.reduce((a, b) => a + b, 0) ===\n    r.verified_claim_count,\n  'Claim verdict reconciliation failed'\n);\n\n// 9. Recommendation verification\n\nassert(\n  [\n    r.normalization_count,\n    r.editorial_warning_count,\n    r.revision_segment_count\n  ].every(nonNegativeInteger),\n  'Invalid assessment warning counts'\n);\n\nlet expectedRecommendation;\n\nif (\n  r.unsupported_count > 0 ||\n  r.not_verifiable_count > 0\n) {\n  expectedRecommendation = 'additional_research_required';\n\n} else if (\n  r.contradicted_count > 0 ||\n  r.partially_supported_count > 0 ||\n  r.unregistered_claim_count > 0 ||\n  r.normalization_count > 0 ||\n  r.editorial_warning_count > 0 ||\n  r.revision_segment_count > 0\n) {\n  expectedRecommendation = 'revision_required';\n\n} else {\n  expectedRecommendation = 'ready_for_human_review';\n}\n\nassert(\n  r.recommendation === expectedRecommendation,\n  'Fact-checking recommendation mismatch'\n);\n\n// 10. Provider token reconciliation\n\nassert(\n  [\n    r.prompt_tokens,\n    r.completion_tokens,\n    r.total_tokens\n  ].every(nonNegativeInteger) &&\n  r.total_tokens ===\n    r.prompt_tokens + r.completion_tokens &&\n  typeof r.response_id === 'string' &&\n  r.response_id.length > 0,\n  'Provider metadata reconciliation failed'\n);\n\n// 11. Approval and safety boundaries\n\nassert(\n  v.execution_mode === 'read_only_validation' &&\n  v.fact_check_approval_granted_by_validation === false &&\n  v.script_approval_granted_by_validation === false &&\n  v.creative_planning_authorized_by_validation === false &&\n  v.automatic_dispatch_authorized === false &&\n  v.publication_authorized === false &&\n  r.assessment_scope === 'supplied_evidence_only' &&\n  r.assessment_status === 'unverified_ai_assessment' &&\n  r.review_status === 'pending_review' &&\n  r.human_review_required === true &&\n  r.independent_source_verification === false &&\n  r.fact_check_approved === false &&\n  r.downstream_dispatch_authorized === false &&\n  r.publication_authorized === false,\n  'Approval or safety boundary violation'\n);\n\n// 12. Final orchestration summary\n\nreturn [\n  {\n    json: {\n      ...r,\n\n      workflow_code: 'SCR-03',\n      verification_status: 'passed',\n\n      fact_checking_mode:\n        'manual_validated_subworkflow',\n\n      parent_n8n_execution_id:\n        String($execution.id),\n\n      validation_n8n_execution_id:\n        v.validation_n8n_execution_id,\n\n      fact_check_run_id: r.id,\n\n      fact_check_n8n_execution_id:\n        r.n8n_execution_id,\n\n      validation_version:\n        v.validation_version,\n\n      structural_validation_passed: true,\n\n      validated_script_snapshot_matches: true,\n\n      claim_reconciliation_passed: true,\n\n      fact_checking_completed: true,\n\n      pacing_warning_count:\n        v.pacing_warning_count,\n\n      pacing_warnings:\n        v.pacing_warnings,\n\n      actual_audio_timing_verified: false,\n\n      fact_check_approved: false,\n\n      script_approval_granted_by_workflow: false,\n\n      creative_planning_authorized_by_workflow: false,\n\n      automatic_dispatch_authorized: false,\n\n      publication_authorized: false,\n\n      human_review_required: true\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        -32
+      ],
+      "id": "7dfcc31f-e74f-4c14-b6a6-4dfe280bf739",
+      "name": "Verify Fact-checking Completion"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "q0zt9yWg8rs9jfc9",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/q0zt9yWg8rs9jfc9",
+          "cachedResultName": "SCR-02 | Script Validation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "channel_profile_id": "={{ $json.channel_profile_id }}",
+            "scriptwriter_script_id": "={{ $json.scriptwriter_script_id }}",
+            "script_revision_id": "={{ $json.script_revision_id }}",
+            "validation_version": "={{ $json.validation_version }}",
+            "script_version_number": "={{ $json.script_version_number }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "channel_profile_id",
+              "displayName": "channel_profile_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "scriptwriter_script_id",
+              "displayName": "scriptwriter_script_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "script_revision_id",
+              "displayName": "script_revision_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "script_version_number",
+              "displayName": "script_version_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "validation_version",
+              "displayName": "validation_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        208,
+        -32
+      ],
+      "id": "49b9aa41-3ef4-4449-b286-546bf068ed00",
+      "name": "Execute Script Validation"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Fact-checking Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Fact-checking Config": {
+      "main": [
+        [
+          {
+            "node": "Execute Script Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Fact-checking Context": {
+      "main": [
+        [
+          {
+            "node": "Execute Fact-checking Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Fact-checking Agent": {
+      "main": [
+        [
+          {
+            "node": "Verify Fact-checking Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Script Validation": {
+      "main": [
+        [
+          {
+            "node": "Validate Fact-checking Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "524b6068-f352-43ef-9954-c01c05e09f1b",
+  "versionCounter": 93,
+  "sourceWorkflowId": null,
+  "tags": []
+}

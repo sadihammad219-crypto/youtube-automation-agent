@@ -67,7 +67,7 @@ A workflow must not be marked Tested without execution evidence.
 | AGT-01 | Supervisor Agent | Generate and validate draft specialist-agent task plans | Implemented and Tested |
 | AGT-02 | Research Agent | Analyze curated evidence, research gaps and editorial recommendations | Implemented and Tested |
 | AGT-03 | Scriptwriter Agent | Generate structured drafts through manual or sub-workflow execution using deterministic claim construction | Implemented and Tested |
-| AGT-04 | Fact-checking Agent | Assess original V1 and revised V2/V3 script claims against supplied curated evidence | Implemented and Tested |
+| AGT-04 | Fact-checking Agent | Assess original and revised scripts through manual or snapshot-bound sub-workflow execution | Implemented and Tested |
 | AGT-05 | Creative Agent | Generate approval-gated visual concepts, storyboards and asset requirements | Implemented and Tested |
 | AGT-06 | SEO Agent | Prepare approval-context-validated SEO metadata and optimization recommendations | Implemented and Tested |
 | AGT-07 | Analytics Agent | Validate synthetic analytics metrics and prepare test-only interpretations | Partially Implemented — Synthetic-Tested |
@@ -77,8 +77,8 @@ A workflow must not be marked Tested without execution evidence.
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
 | SCR-01 | Script Generation | Orchestrate approved-research script generation through AGT-03 | Implemented and Tested |
-| SCR-02 | Script Validation | Validate stored V1/V2/V3 scripts, timing, claim membership and source integrity | Implemented and Tested |
-| SCR-03 | Fact-checking | Review claims and record supporting sources | Planned |
+| SCR-02 | Script Validation | Validate stored scripts and return a SHA-256 snapshot fingerprint through manual or sub-workflow execution | Implemented and Tested |
+| SCR-03 | Fact-checking | Orchestrate fresh script validation and snapshot-bound evidence assessment | Implemented and Tested |
 | SCR-04 | Script Revision | Revise draft scripts using linked fact-check findings and human review directives | Implemented and Tested |
 
 ## 8. Media Workflows
@@ -211,7 +211,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained twenty-one workflows. Nineteen repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01, SCR-02, SCR-04 and APR-02. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained twenty-two workflows. Twenty repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04 and APR-02. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
 
 ## 17. Future Maintenance
 
@@ -1067,6 +1067,14 @@ AGT-03 enforces the research approval gate. AGT-05 enforces separate human fact-
 9. Update Fact Check Run Metadata
 10. Verify Fact Check Run Completion
 
+Reusable input branch:
+
+- Receive Fact-checking Request
+- Validate Fact-checking Input
+- Create Fact Check Agent Run (shared execution path)
+
+Total workflow nodes: 12.
+
 ### Database
 
 - `public.fact_check_agent_runs`
@@ -1205,7 +1213,7 @@ These recommendations do not constitute human fact-check approval.
 ### Revision-aware Integration
 
 AGT-04 supports the original V1 script and separately persisted
-V2 and V3 revisions through the same ten-node workflow.
+V2 and V3 revisions through the revision-aware workflow. The current workflow has twelve nodes, including a reusable sub-workflow input branch.
 
 Configuration:
 
@@ -1681,7 +1689,7 @@ application permissions on the human review tables.
 
 ### Export Verification
 
-- SCR-04 and AGT-04 retain ten connected nodes each.
+- At the V3 integration milestone, SCR-04 and AGT-04 had ten connected nodes each. AGT-04 subsequently gained two reusable input nodes.
 - Human review and parent revision database guards verified.
 - Version-aware JavaScript configuration verified.
 - Groq Bearer Auth credential references verified.
@@ -2327,7 +2335,7 @@ newly generated V1 drafts.
 - The regression narration was shorter than the requested word range.
 - A fresh direct-manual AGT-03 regression remains outstanding.
 - Long-form execution and automatic supervisor dispatch remain untested.
-- SCR-02 standalone structural validation is implemented and tested separately. SCR-03 remains planned.
+- SCR-02 structural validation and SCR-03 fact-checking orchestration are implemented and tested separately.
 
 ## SCR-02 | Script Validation
 
@@ -2339,14 +2347,22 @@ newly generated V1 drafts.
 
 **Validation version:** `script_validation_v1`
 
-**Execution mode:** Read-only manual validation
+**Execution mode:** Read-only manual or synchronous sub-workflow validation
 
 ### Nodes
 
 1. When clicking Execute workflow
 2. Set Script Validation Config
-3. Load Script Validation Context
-4. Validate Stored Script
+3. Validate Script Validation Input
+4. Load Script Validation Context
+5. Validate Stored Script
+
+Reusable input branch:
+
+- Receive Script Validation Request
+- Validate Script Validation Input (shared execution path)
+
+Total workflow nodes: 6.
 
 ### Implementation
 
@@ -2463,7 +2479,139 @@ Automatic downstream dispatch remains blocked.
 - A new SCR-02-specific Central Error Handler execution test
   has not been performed.
 - Temporary test workflows remain unpublished and excluded.
-- SCR-03 fact-checking orchestration remains planned.
+- SCR-03 consumes the structural validation result and exact stored-script fingerprint through synchronous sub-workflow invocation.
+
+## SCR-03 | Fact-checking
+
+**Status:** Implemented and Tested
+
+**Workflow ID:** `XnamkL8dFE2qwDP7`
+
+**Export:** `workflows/scripts/SCR-03-fact-checking.json`
+
+**Execution mode:** Manual validated sub-workflow orchestration
+
+### Nodes
+
+1. When clicking Execute workflow
+2. Set Fact-checking Config
+3. Execute Script Validation
+4. Validate Fact-checking Context
+5. Execute Fact-checking Agent
+6. Verify Fact-checking Completion
+
+### Integration
+
+- Invokes SCR-02 synchronously before AGT-04.
+- Requires explicit script identity, version and successful structural validation.
+- Computes the SHA-256 fingerprint from the stored PostgreSQL JSONB
+  script representation using UTF-8 encoding.
+- Passes the validated fingerprint and validation execution identifier
+  into AGT-04.
+- Checks the selected script version and fingerprint before creating
+  an AGT-04 run.
+- Reconciles the completed assessment fingerprint with the
+  structurally validated script fingerprint.
+- Preserves the existing AGT-04 manual execution branch.
+- Preserves existing research approval, revision lineage, claim
+  verification and database persistence guards.
+- Reuses the existing fact-check run and report tables.
+- Introduces no application database migration or separate SCR-03 run table.
+- Returns the parent, validation and fact-check execution identifiers
+  in the orchestration output.
+
+### Successful Execution Evidence
+
+| Metric | Original V1 | Revised V2 |
+|---|---|---|
+| SCR-03 parent execution | 356 | 364 |
+| SCR-02 validation execution | 351 | 365 |
+| AGT-04 assessment execution | 355 | 366 |
+| Verified segments | 4 | 4 |
+| Registered claims | 8 | 3 |
+| Unregistered claims | 0 | 1 |
+| Assessed claims | 8 | 4 |
+| Supported claims | 8 | 3 |
+| Partially supported claims | 0 | 1 |
+| Snapshot integrity | Passed | Passed |
+| Claim reconciliation | Passed | Passed |
+| Recommendation | ready_for_human_review | revision_required |
+| Review status | pending_review | pending_review |
+| Publication authorized | false | false |
+
+Database readback confirmed that selected script fingerprints
+matched persisted run snapshots.
+
+The original V1 assessment history contained three completed
+runs (346, 349 and 355) and one failed run (352).
+The failed run had no associated assessment report.
+
+Repeated V1 assessments of the same script snapshot produced
+different recommendations. AI assessment remains subject to human review.
+
+### Negative Test Evidence
+
+A deliberately incorrect 64-character SHA-256 fingerprint
+was passed to AGT-04.
+
+The workflow stopped with Missing fact-check context identifiers.
+Database verification confirmed:
+
+- Total V1 runs: 4, unchanged.
+- Completed runs: 3.
+- Failed runs: 1.
+- Running runs: 0.
+- Saved reports: 3, unchanged.
+- Unexpected new runs: 0.
+
+The valid fingerprint expression was restored.
+
+The V2 configuration test also identified a case-sensitive
+revision field-name mismatch. Correcting the field name allowed
+the complete V2 orchestration to pass.
+
+### Configuration and Export Verification
+
+- SCR-02: six nodes, including the reusable validation branch.
+- AGT-04: twelve nodes, including the reusable assessment branch.
+- SCR-03: six connected orchestration nodes.
+- Manual execution paths preserved.
+- Typed input contracts and synchronous invocation checked.
+- Existing database and JavaScript guards preserved.
+- Restored original V1 SCR-03 configuration.
+- Boolean structural-validation input corrected from a fixed true
+  value to a dynamic expression during the export audit.
+- Corrected Boolean mapping verified in the saved workflow export;
+  a fresh live regression after this correction remains outstanding.
+- SYS-01 Central Error Handler unchanged.
+- Existing thirteen-table centralized failure handling preserved.
+- All three exports passed portability, secret-pattern and JSON checks.
+- All three application workflows remain inactive for manual use.
+
+### Approval and Testing Limitations
+
+SCR-03 grants no human fact-check approval, script approval,
+creative planning authorization, automatic dispatch or publication permission.
+
+The recorded V2 human revision decision and V3 human script
+approval remained unchanged after database verification.
+
+SHA-256 matching establishes consistency with the selected
+stored script representation. It does not establish factual truth,
+independent source verification or authenticated approval.
+
+Production limitations include actual audio timing verification,
+complete factual-claim detection, long-form assessment and automatic
+orchestration. Fresh direct-manual AGT-04 regression and V3
+end-to-end SCR-03 orchestration remain outstanding.
+
+## Phase 4 Implementation Status
+
+SCR-01 through SCR-04 are implemented and tested within
+the current manual Shorts development scope.
+
+Human decisions remain separate from AI-generated assessments.
+Media generation and publication authorization remain pending.
 
 ## Application Database Migrations
 

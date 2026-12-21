@@ -385,7 +385,7 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
@@ -584,7 +584,7 @@ narration timing remain outside the verified structural contract.
 | Component | Implementation |
 |---|---|
 | Workflow | SCR-02 |
-| Orchestration | n8n manual execution |
+| Orchestration | n8n manual or synchronous sub-workflow execution |
 | Database operation | Parameterized SELECT |
 | Script storage | Existing PostgreSQL JSONB payloads |
 | Version validation | SQL and JavaScript |
@@ -616,3 +616,40 @@ structural contract.
 
 No additional paid service, API key or database schema
 change is required.
+
+## Snapshot-Bound Fact-Checking Technologies
+
+| Component | Implementation |
+|---|---|
+| Parent workflow | SCR-03 |
+| Structural validation | SCR-02 |
+| Evidence assessment | AGT-04 |
+| Orchestration | n8n synchronous sub-workflows |
+| Input contract | Typed fields and JavaScript validation |
+| Snapshot storage | Existing PostgreSQL JSONB |
+| Fingerprint | PostgreSQL SHA-256 over UTF-8 JSONB text |
+| Assessment provider | Groq |
+| Model | openai/gpt-oss-120b |
+| Report persistence | Existing fact_check_agent_reports |
+| Run tracking | Existing fact_check_agent_runs |
+| Error handling | Existing SYS-01 |
+| Additional migration | None |
+| Automatic dispatch | Not authorized |
+
+SCR-02 and SCR-03 do not independently invoke an LLM.
+AGT-04 owns evidence-assessment inference and report persistence.
+
+| Execution | Script version | Prompt tokens | Completion tokens | Total tokens |
+|---|---:|---:|---:|---:|
+| 355 | 1 | 2127 | 1498 | 3625 |
+| 366 | 2 | 1917 | 1349 | 3266 |
+
+Successful orchestration reconciled stored script fingerprints,
+registered claim counts and assessment results.
+
+An incorrect fingerprint was rejected without creating an
+additional application run or report.
+
+No additional provider, API key or database migration is required.
+Independent source verification and actual audio timing remain
+outside the verified implementation.

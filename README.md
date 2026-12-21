@@ -80,7 +80,7 @@ See `docs/setup-guide.md` for complete instructions.
 
 ## Current Project Status
 
-**Phase 4 — Script Workflow Development: In Progress**
+**Phase 4 — Script Workflow Development: Implemented and Tested (Manual Shorts Scope)**
 
 Phase 3 core draft-generation agents are implemented. Live analytics and automatic specialist-agent dispatch remain pending.
 
@@ -101,7 +101,8 @@ Implemented and verified:
 - `AGT-02 | Research Agent`, including source-linked research analysis, research gaps, editorial recommendations and verified report persistence.
 - `AGT-03 | Scriptwriter Agent`, including recorded human research approval, manual and sub-workflow execution, deterministic claim construction, timed segments and verified draft persistence.
 - `SCR-01 | Script Generation`, including synchronous AGT-03 invocation, validated configuration and completion verification.
-- `SCR-02 | Script Validation`, including read-only V1/V2/V3 structural validation, source integrity, claim membership and narration pacing checks.
+- `SCR-02 | Script Validation`, including read-only V1/V2/V3 structural validation, reusable sub-workflow execution, source integrity and SHA-256 script snapshot fingerprinting.
+- `SCR-03 | Fact-checking`, including synchronous structural validation, snapshot-bound AGT-04 assessment and completion reconciliation.
 - `AGT-04 | Fact-checking Agent`, including revision-aware supplied-evidence assessment of original and revised scripts, unregistered claim detection, verdict reconciliation and verified report persistence.
 - `SCR-04 | Script Revision`, including targeted segment revision, deterministic reconstruction, versioned draft persistence and fact-check finding traceability.
 - `APR-02 | Script Approval`, including recorded human editorial approval, exact snapshot validation and a read-only creative planning authorization gate.
@@ -112,7 +113,7 @@ Implemented and verified:
 - Profile-linked keyword, trend and competitor research.
 - Shared workflow error logging and failure tracking across thirteen application run tables.
 - Database migrations 001–020.
-- Nineteen repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01, SCR-02, SCR-04 and APR-02.
+- Twenty repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04 and APR-02.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -131,7 +132,6 @@ SCR-04 creates a separate V2 Shorts draft from the original script and linked AG
 The revision workflow records change history, finding coverage, claim references, normalization events and estimated narration pacing. Revised scripts can be reassessed through AGT-04. V1/V2 execution and controlled failure evidence predates the V3 integration. V3 revision (253), reassessment (264), snapshot linkage and separate human fact-check approval were verified during stepwise development. New V3-specific controlled failure and clean all-version live regression remain pending. Downstream dispatch and publication remain unauthorized.
 
 Not yet implemented:
-- SCR-03 fact-checking orchestration.
 - Automated external source discovery and candidate generation.
 - Live AGT-07 analytics integration and automatic task dispatch.
 - Automated stale-run recovery.
@@ -339,4 +339,42 @@ Structural validation does not establish factual correctness,
 complete factual claim coverage or measured audio timing.
 
 SCR-02 grants no human approval or downstream authorization.
-SCR-03 fact-checking orchestration remains planned.
+SCR-03 now consumes SCR-02 validation results through synchronous sub-workflow execution.
+
+## Snapshot-Bound Fact-Checking
+
+SCR-03 orchestrates fresh SCR-02 structural validation and
+AGT-04 supplied-evidence assessment of the same stored script.
+
+SCR-02 returns a PostgreSQL-computed SHA-256 script fingerprint.
+AGT-04 checks the selected version and fingerprint before creating
+an assessment run, and SCR-03 reconciles the completed result.
+
+| Verified execution | Original V1 | Revised V2 |
+|---|---|---|
+| SCR-03 execution | 356 | 364 |
+| SCR-02 execution | 351 | 365 |
+| AGT-04 execution | 355 | 366 |
+| Snapshot integrity | Passed | Passed |
+| Claim reconciliation | Passed | Passed |
+| Review status | pending_review | pending_review |
+
+An invalid fingerprint was rejected without creating a
+new application run or assessment report.
+
+AGT-04 manual execution remains available.
+Existing human review and approval records remain unchanged.
+
+No new database migration or separate orchestration run table
+is introduced. Migrations 001–020 and the thirteen-table Central
+Error Handler remain unchanged.
+
+Successful orchestration does not establish factual correctness,
+independent source verification or human approval.
+
+V3 end-to-end SCR-03 testing, fresh direct-manual AGT-04 regression
+and live regression after the final dynamic Boolean mapping
+correction remain outstanding.
+
+All script workflows remain inactive for manual execution.
+Automatic dispatch and publication remain unauthorized.

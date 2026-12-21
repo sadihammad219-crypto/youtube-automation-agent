@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 4 - Script Workflow Development. SCR-01 and SCR-02 are implemented and tested; SCR-03 remains planned. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
+Current stage: Phase 4 - Script Workflow Development. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -472,7 +472,7 @@ Independent factual verification, comprehensive claim
 classification, actual audio timing, long-form generation
 and fresh direct-manual AGT-03 regression remain outstanding.
 
-SCR-02 is implemented and tested separately; SCR-03 remains planned.
+SCR-02 provides reusable structural validation. SCR-03 implements synchronous snapshot-bound fact-checking orchestration.
 
 
 ### SCR-02 Script Validation Requirements Status
@@ -512,3 +512,40 @@ handler execution testing remain pending.
 
 Structural validation alone does not authorize downstream
 production or publication.
+
+### SCR-03 Fact-Checking Requirements Status
+
+SCR-03 extends FR-07 source traceability, FR-12 quality
+verification and FR-18 execution tracking through version-aware
+structural validation and evidence-assessment orchestration.
+
+| Acceptance criterion | Status |
+|---|---|
+| Synchronous SCR-02 invocation | Passed |
+| Typed validation context | Passed |
+| Stored script SHA-256 fingerprint | Passed |
+| Snapshot-bound AGT-04 execution | Passed |
+| Original V1 orchestration | Passed |
+| Revised V2 orchestration | Passed |
+| Claim and source reconciliation | Passed |
+| Invalid fingerprint rejection | Passed |
+| Rejection without new run or report | Passed |
+| Existing human decisions preserved | Passed |
+| Publication authorization blocked | Passed |
+
+Successful parent executions 356 and 364 verified the original
+and revised script orchestration paths respectively.
+
+No additional application database migration or separate
+orchestration run table is introduced.
+
+The current implementation does not establish independent
+factual verification, complete claim detection or measured
+audio timing.
+
+V3 end-to-end orchestration, fresh direct-manual AGT-04
+regression and live testing after the final dynamic Boolean
+mapping correction remain outstanding.
+
+All human approvals, automatic dispatch and publication
+authorization remain separate requirements.
