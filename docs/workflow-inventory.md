@@ -86,7 +86,7 @@ A workflow must not be marked Tested without execution evidence.
 | ID | Workflow Name | Responsibility | Status |
 |---|---|---|---|
 | MED-01 | Storyboard Creation | Construct deterministic storyboard drafts from approved scripts and validated creative plans | Implemented and Tested |
-| MED-02 | Image Generation | Generate supporting visual assets | Planned |
+| MED-02 | Image Generation | Generate explicitly authorized original static image drafts | Implemented and Tested |
 | MED-03 | Footage Collection | Retrieve suitable licensed footage | Planned |
 | MED-04 | Voice Generation | Produce narration audio | Planned |
 | MED-05 | Subtitle Preparation | Prepare synchronized subtitles | Planned |
@@ -211,7 +211,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained twenty-three workflows. Twenty-one repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02 and MED-01. AGT-07 is synthetic-tested only. The temporary controlled-error and Groq structured-output test workflows are unpublished and excluded.
+The latest local n8n export contained twenty-five workflows. Twenty-two repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, MED-01 and MED-02. AGT-07 is synthetic-tested only. Three temporary test workflows are unpublished and excluded: controlled-error, Groq structured-output and Cloudflare model metadata tests.
 
 ## 17. Future Maintenance
 
@@ -2749,7 +2749,7 @@ The V3 configuration was restored and verified during export.
 The failure was triggered through the separate controlled-error
 test workflow, not the normal MED-01 execution path.
 
-SYS-01 supports fourteen application run tables.
+At the MED-01 milestone, SYS-01 supported fourteen application run tables.
 The previous thirteen-component SQL was preserved, and the new
 storyboard failure integration was tested.
 
@@ -2770,7 +2770,7 @@ storyboard failure integration was tested.
 
 - Storyboards remain unverified drafts requiring human review.
 - The eight creative review warnings remain unresolved.
-- No visual asset, narration audio or video has been generated.
+- MED-01 itself does not generate visual assets, narration audio or video.
 - Asset licensing and visual accuracy have not been verified.
 - Estimated scene timing is not actual measured audio timing.
 - Independent source verification remains outstanding.
@@ -2788,10 +2788,211 @@ storyboard failure integration was tested.
 MED-01 Storyboard Creation is implemented and tested within the
 recorded V3 Shorts draft-planning scope.
 
-MED-02 through MED-08 remain planned. Actual media production,
-asset licensing verification, rendering, approval and publishing
-remain outside the completed MED-01 scope.
+MED-02 Image Generation is implemented and tested within the
+explicitly authorized four-image draft generation scope.
 
+MED-03 through MED-08 remain planned. Final visual approval,
+asset licensing verification, production composition, narration,
+rendering and publication remain pending.
+
+
+## MED-02 | Image Generation
+
+**Status:** Implemented and Tested — Authorized Draft Generation
+
+**Workflow ID:** `AOt21ljjVnQ2ytm5`
+
+**Export:** `workflows/media/MED-02-image-generation.json`
+
+**Generation version:** `image_generation_v1`
+
+**Execution mode:** Manual, authorization-gated live draft generation
+
+### Purpose
+
+Generate original static image drafts from explicitly approved
+storyboard asset requirements while preserving script lineage,
+authorization boundaries, request integrity and review restrictions.
+
+### Workflow Nodes
+
+1. When clicking Execute workflow
+2. Set Image Generation Config
+3. Validate Image Generation Config
+4. Create Image Generation Run
+5. Load Authorized Image Requests
+6. Validate Image Request Plan
+7. Loop Over Image Requests
+8. Reserve Image Generation Request
+9. Validate New Image Request Reservation
+10. Request Draft Image
+11. Validate Generated Image Response
+12. Save Generated Image Draft
+13. Update Image Request Metadata
+14. Verify Image Request Completion
+15. Validate Completed Image Batch
+16. Update Image Generation Run Metadata
+17. Verify Image Generation Completion
+
+Requests execute sequentially with batch size one. The final
+completion branch reconciles the entire authorized image batch.
+
+### Human Authorization and Provider
+
+- Approval is bound to the exact V3 script and storyboard snapshots.
+- Four original illustration requirements were explicitly approved.
+- Eight other storyboard asset requirements remain outside this scope.
+- All eight storyboard review warnings remain preserved.
+- Provider: Cloudflare Workers AI.
+- Model: `@cf/black-forest-labs/flux-1-schnell`.
+- Billing plan: `workers_free`, human-attested.
+- Provider connectivity and model catalog verified.
+- Generation request limit: four.
+- Requests per asset: one.
+- Diffusion steps: four.
+- Paid usage, automatic retries and paid fallback are prohibited.
+- Rendering, automatic dispatch and publication remain unauthorized.
+
+Billing plan and available quota were confirmed by the operator.
+Actual billing and usage were not independently audited.
+
+### Database Integration
+
+Migration `022_create_media_image_scope_approval.sql` introduces:
+
+- `media_image_scope_candidates`
+- `media_image_scope_approvals`
+- `media_image_scope_approved_context`
+
+Migration `023_create_media_image_generation.sql` introduces:
+
+- `media_image_generation_scope_candidates`
+- `media_image_generation_authorizations`
+- `media_image_generation_eligible_context`
+- `media_image_request_candidates`
+- `media_image_generation_runs`
+- `media_image_generation_requests`
+- `media_generated_images`
+
+Database constraints and validation triggers protect immutable
+approval snapshots, authorized prompts, request reservations,
+image persistence and completion transitions.
+
+Generated images are stored as bounded PostgreSQL BYTEA values
+with byte counts, MIME types, dimensions and SHA-256 fingerprints.
+
+The application role cannot create human authorization records,
+modify immutable payloads or delete stored image evidence.
+Lifecycle updates use restricted column-level permissions.
+
+### Successful Execution Evidence
+
+| Property | Result |
+|---|---|
+| Live n8n execution | 390 |
+| Execution mode | live_draft |
+| Script version | V3 |
+| Authorized requests | 4 |
+| Completed requests | 4 |
+| Verified generated images | 4 |
+| Unique image hashes | 4 |
+| Image format | JPEG |
+| Image dimensions | 1024 x 1024 |
+| Total persisted bytes | 1323854 |
+| Authorization snapshot integrity | Passed |
+| Request and response linkage | Passed |
+| Database image hash reconciliation | Passed |
+| Batch reconciliation | Passed |
+| External Pillow full image decoding | Passed |
+| Review status | pending_review |
+| Licensing status | pending_verification |
+| Publication authorized | false |
+
+### Generated Image Drafts
+
+| Asset ID | Byte count |
+|---|---:|
+| SCN-01-A01 | 510532 |
+| SCN-02-A01 | 335810 |
+| SCN-03-A02 | 225356 |
+| SCN-04-A03 | 252156 |
+
+All four files were extracted and independently decoded as
+1024 x 1024 RGB images. File integrity checks passed.
+
+External decoding evidence does not alter immutable database
+draft records or grant visual and licensing approval.
+
+### Preflight and Negative Tests
+
+- Exact workflow inventory and connections verified.
+- SQL preparation and JavaScript syntax verification passed.
+- Synthetic database integration verified four image records
+  and rolled back without external API calls.
+- Duplicate request reservation rejected.
+- Modified authorized prompt rejected.
+- Premature batch completion rejected.
+- Valid PNG and JPEG response fixtures accepted.
+- Malformed, unsupported and oversized image fixtures rejected.
+- Invalid HTTP and provider responses rejected.
+- Execution context mismatch rejected.
+- Duplicate live-run creation blocked.
+- Synthetic test transactions rolled back successfully.
+
+### Central Error Handler Integration
+
+SYS-01 now supports fifteen application run tables and
+additional image-generation request failure tracking.
+
+| Execution | Result |
+|---|---|
+| 386 | Controlled failure; stale published handler revision detected |
+| 388 | Controlled failure; corrected published handler verified |
+| 390 | Successful authorized live generation |
+
+The original execution 386 error log was preserved and its
+stale running record was reconciled to failed.
+
+Execution 388 verified the corrected active error-handler version.
+Request-level failure handling was additionally verified using
+a rolled-back synthetic SQL integration test.
+
+Final database reconciliation:
+
+- Failed controlled runs: 2.
+- Completed live runs: 1.
+- Running runs: 0.
+- Completed live requests: 4.
+- Generated image drafts: 4.
+
+### Export Verification
+
+- Seventeen-node workflow and connections verified.
+- Central Error Handler reference verified.
+- Portable profile and generation authorization selectors.
+- Cloudflare credential referenced without embedding its token.
+- No hardcoded live account ID or generated image bytes.
+- Automatic retries disabled.
+- MED-02 and SYS-01 JSON readback passed.
+- Temporary test workflows excluded.
+- MED-02 remains inactive for controlled manual execution.
+
+### Restrictions and Testing Limitations
+
+- Generated images remain unverified drafts.
+- Final human visual approval and output licensing verification
+  remain outstanding.
+- Square images require later 9:16 video composition.
+- Actual narration timing and mobile readability remain unverified.
+- The model weight license does not establish output-specific rights.
+- Direct node execution or manual replay may bypass normal
+  reservation sequencing; trusted-editor controls remain necessary.
+- Database reservations do not independently prove provider-side
+  request counts or billing.
+- Production concurrency, artifact retention and broader regression
+  testing remain pending.
+- No narration, rendering, automatic dispatch or publication
+  was authorized or performed by MED-02.
 
 ## Application Database Migrations
 
@@ -2818,3 +3019,5 @@ remain outside the completed MED-01 scope.
 | `019_create_seo_agent.sql` | SEO eligibility context, execution tracking, metadata drafts and snapshot validation triggers |
 | `020_create_analytics_agent.sql` | Synthetic input snapshots, deterministic metric calculation, analytics runs and test-only reports |
 | `021_create_media_storyboard.sql` | Approval-gated storyboard context, deterministic draft manifests, run tracking and persistence validation |
+| `022_create_media_image_scope_approval.sql` | Human approval of exact static image draft requirements and preserved warning snapshots |
+| `023_create_media_image_generation.sql` | Provider authorization, request reservations, generated image storage and lifecycle validation |

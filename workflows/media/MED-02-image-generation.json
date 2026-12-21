@@ -1,0 +1,551 @@
+{
+  "updatedAt": "2026-12-21T16:37:03.161Z",
+  "createdAt": "2026-12-21T15:49:48.467Z",
+  "id": "AOt21ljjVnQ2ytm5",
+  "name": "MED-02 | Image Generation",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c0a98944-4018-41c2-8b72-5df2ec4462ec",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) throw new Error(message);\n}\n\ncheck(\n  items.length === 1,\n  'Expected exactly one configuration item'\n);\n\nconst cfg = items[0].json;\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\ncheck(\n  typeof cfg.channel_profile_id === 'string' &&\n  uuidPattern.test(cfg.channel_profile_id),\n  'Invalid channel profile ID'\n);\n\ncheck(\n  typeof cfg.generation_authorization_id === 'string' &&\n  uuidPattern.test(cfg.generation_authorization_id),\n  'Invalid generation authorization ID'\n);\n\ncheck(\n  Number.isInteger(cfg.script_version_number) &&\n  cfg.script_version_number >= 1,\n  'Invalid script version number'\n);\n\ncheck(\n  cfg.generation_version === 'image_generation_v1',\n  'Invalid generation version'\n);\n\nconst executionId = String($execution.id ?? '');\n\ncheck(\n  executionId.length > 0,\n  'Missing n8n execution ID'\n);\n\nreturn [{\n  json: {\n    channel_profile_id:\n      cfg.channel_profile_id.toLowerCase(),\n\n    generation_authorization_id:\n      cfg.generation_authorization_id.toLowerCase(),\n\n    script_version_number:\n      cfg.script_version_number,\n\n    generation_version:\n      cfg.generation_version,\n\n    n8n_execution_id:\n      executionId,\n\n    execution_mode:\n      'live_draft'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        16
+      ],
+      "id": "5ff060ea-cfa9-4a6a-9235-1f1925daa29c",
+      "name": "Validate Image Generation Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH created AS (\n    INSERT INTO public.media_image_generation_runs (\n        generation_authorization_id,\n        context_snapshot,\n        n8n_execution_id,\n        generation_version,\n        execution_mode,\n        expected_request_count,\n        status\n    )\n    SELECT\n        e.generation_authorization_id,\n        e.context_snapshot,\n        $5::TEXT,\n        $4::TEXT,\n        $6::TEXT,\n        e.max_generation_requests,\n        'running'\n    FROM public.media_image_generation_eligible_context e\n    WHERE e.generation_authorization_id = $1::UUID\n        AND e.channel_profile_id = $2::UUID\n        AND e.script_version_number = $3::INTEGER\n        AND $4::TEXT = 'image_generation_v1'\n        AND length(btrim($5::TEXT)) > 0\n        AND $6::TEXT = 'live_draft'\n        AND e.provider = 'cloudflare'\n        AND e.model_id =\n            '@cf/black-forest-labs/flux-1-schnell'\n        AND e.billing_plan = 'workers_free'\n        AND e.image_generation_authorized = TRUE\n        AND e.provider_selection_approved = TRUE\n        AND e.paid_usage_authorized = FALSE\n        AND e.automatic_retries_authorized = FALSE\n        AND e.paid_fallback_authorized = FALSE\n        AND e.rendering_authorized = FALSE\n        AND e.automatic_dispatch_authorized = FALSE\n        AND e.publication_authorized = FALSE\n        AND e.requests_per_asset = 1\n        AND e.diffusion_steps = 4\n        AND e.approved_image_asset_count =\n            e.max_generation_requests\n        AND (\n            SELECT COUNT(*)\n            FROM public.media_image_request_candidates q\n            WHERE q.generation_authorization_id =\n                e.generation_authorization_id\n        ) = e.max_generation_requests\n        AND NOT EXISTS (\n            SELECT 1\n            FROM public.media_image_generation_runs r\n            WHERE r.generation_authorization_id =\n                e.generation_authorization_id\n                AND r.execution_mode = 'live_draft'\n        )\n    RETURNING\n        id,\n        generation_authorization_id,\n        n8n_execution_id,\n        generation_version,\n        execution_mode,\n        expected_request_count,\n        status,\n        created_at\n)\nSELECT\n    c.*,\n    e.channel_profile_id,\n    e.script_version_number,\n    e.provider,\n    e.model_id,\n    e.image_generation_authorized,\n    e.paid_usage_authorized,\n    e.publication_authorized\nFROM created c\nJOIN public.media_image_generation_eligible_context e\n    ON e.generation_authorization_id =\n        c.generation_authorization_id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.generation_authorization_id,\n  $json.channel_profile_id,\n  $json.script_version_number,\n  $json.generation_version,\n  $json.n8n_execution_id,\n  $json.execution_mode\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        624,
+        16
+      ],
+      "id": "0aea9553-9ec8-455d-89fe-e79c4eccaba4",
+      "name": "Create Image Generation Run",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    r.id AS image_generation_run_id,\n    r.generation_authorization_id,\n    r.n8n_execution_id,\n    r.generation_version,\n    r.execution_mode,\n    r.expected_request_count,\n    r.status AS run_status,\n\n    e.channel_profile_id,\n    e.script_version_number,\n    e.provider,\n    e.model_id,\n    e.cloudflare_account_id,\n    e.billing_plan,\n    e.max_generation_requests,\n    e.requests_per_asset,\n    e.diffusion_steps,\n    e.image_generation_authorized,\n    e.paid_usage_authorized,\n    e.automatic_retries_authorized,\n    e.paid_fallback_authorized,\n    e.rendering_authorized,\n    e.automatic_dispatch_authorized,\n    e.publication_authorized,\n\n    q.asset_id,\n    q.asset_scope_snapshot,\n    q.request_payload\n\nFROM public.media_image_generation_runs r\n\nJOIN public.media_image_generation_eligible_context e\n    ON e.generation_authorization_id =\n        r.generation_authorization_id\n\nJOIN public.media_image_request_candidates q\n    ON q.generation_authorization_id =\n        r.generation_authorization_id\n\nWHERE r.id = NULLIF($1::TEXT, '')::UUID\n    AND r.n8n_execution_id = $2::TEXT\n    AND r.generation_authorization_id =\n        NULLIF($3::TEXT, '')::UUID\n    AND r.status = 'running'\n    AND r.execution_mode = 'live_draft'\n    AND r.context_snapshot = e.context_snapshot\n    AND r.expected_request_count =\n        e.max_generation_requests\n    AND e.image_generation_authorized = TRUE\n    AND e.paid_usage_authorized = FALSE\n    AND e.automatic_retries_authorized = FALSE\n    AND e.paid_fallback_authorized = FALSE\n    AND e.rendering_authorized = FALSE\n    AND e.automatic_dispatch_authorized = FALSE\n    AND e.publication_authorized = FALSE\n\nORDER BY q.asset_id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.id ?? '',\n  String($execution.id),\n  $json.generation_authorization_id ?? ''\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        848,
+        16
+      ],
+      "id": "fb2525f7-3f22-43ba-a9fe-5642afd9896a",
+      "name": "Load Authorized Image Requests",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst rows = items.map(item => item.json);\n\nfunction check(condition, message) {\n  if (!condition) throw new Error(message);\n}\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\ncheck(\n  rows.length >= 1 && rows.length <= 4,\n  'Invalid authorized request count'\n);\n\nconst first = rows[0];\n\ncheck(\n  uuidPattern.test(first.image_generation_run_id ?? ''),\n  'Valid image generation run not found'\n);\n\ncheck(\n  uuidPattern.test(first.generation_authorization_id ?? ''),\n  'Missing generation authorization'\n);\n\ncheck(\n  Number.isInteger(first.expected_request_count) &&\n  rows.length === first.expected_request_count &&\n  rows.length === first.max_generation_requests,\n  'Authorized request count mismatch'\n);\n\nconst assetIds = new Set();\n\nfor (const row of rows) {\n  check(\n    row.image_generation_run_id ===\n      first.image_generation_run_id &&\n    row.generation_authorization_id ===\n      first.generation_authorization_id &&\n    row.channel_profile_id === first.channel_profile_id &&\n    row.script_version_number === first.script_version_number &&\n    row.cloudflare_account_id === first.cloudflare_account_id,\n    'Inconsistent generation context'\n  );\n\n  check(\n    row.run_status === 'running' &&\n    row.execution_mode === 'live_draft' &&\n    row.generation_version === 'image_generation_v1' &&\n    String(row.n8n_execution_id) === String($execution.id),\n    'Invalid generation run state'\n  );\n\n  check(\n    row.provider === 'cloudflare' &&\n    row.model_id === '@cf/black-forest-labs/flux-1-schnell' &&\n    /^[0-9a-f]{32}$/.test(row.cloudflare_account_id ?? '') &&\n    row.billing_plan === 'workers_free',\n    'Unauthorized provider configuration'\n  );\n\n  check(\n    row.expected_request_count === rows.length &&\n    row.max_generation_requests === rows.length &&\n    row.requests_per_asset === 1 &&\n    row.diffusion_steps === 4,\n    'Generation request limits mismatch'\n  );\n\n  check(\n    row.image_generation_authorized === true &&\n    row.paid_usage_authorized === false &&\n    row.automatic_retries_authorized === false &&\n    row.paid_fallback_authorized === false &&\n    row.rendering_authorized === false &&\n    row.automatic_dispatch_authorized === false &&\n    row.publication_authorized === false,\n    'Authorization safety boundary violated'\n  );\n\n  check(\n    typeof row.asset_id === 'string' &&\n    /^SCN-\\d{2}-A\\d{2}$/.test(row.asset_id),\n    'Invalid asset identifier'\n  );\n\n  check(\n    !assetIds.has(row.asset_id),\n    `Duplicate asset: ${row.asset_id}`\n  );\n\n  assetIds.add(row.asset_id);\n\n  const scope = row.asset_scope_snapshot;\n\n  check(\n    scope &&\n    scope.asset_id === row.asset_id &&\n    scope.asset_snapshot?.asset_type === 'original_illustration' &&\n    scope.asset_snapshot?.asset_status === 'planned_not_generated' &&\n    scope.asset_snapshot?.licensing_status === 'pending_verification',\n    `Unauthorized asset scope: ${row.asset_id}`\n  );\n\n  const payload = row.request_payload;\n\n  check(\n    payload &&\n    typeof payload.prompt === 'string' &&\n    payload.prompt.trim().length > 0 &&\n    Array.from(payload.prompt).length <= 2048 &&\n    payload.steps === 4 &&\n    Object.keys(payload).length === 2,\n    `Invalid request payload: ${row.asset_id}`\n  );\n}\n\nreturn rows.map((row, index) => ({\n  json: {\n    ...row,\n    request_plan_validation_passed: true,\n    verified_request_candidate_count: rows.length\n  },\n  pairedItem: {\n    item: index\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        16
+      ],
+      "id": "52aa7ba4-b01a-4958-8d3b-631096a1a6f6",
+      "name": "Validate Image Request Plan"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1296,
+        16
+      ],
+      "id": "3d42d61e-8b62-4eef-8d64-ff87be740e90",
+      "name": "Loop Over Image Requests"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH reserved AS (\n    INSERT INTO public.media_image_generation_requests (\n        image_generation_run_id,\n        generation_authorization_id,\n        asset_id,\n        asset_scope_snapshot,\n        request_payload,\n        status\n    )\n    SELECT\n        r.id,\n        r.generation_authorization_id,\n        q.asset_id,\n        q.asset_scope_snapshot,\n        q.request_payload,\n        'running'\n    FROM public.media_image_generation_runs r\n\n    JOIN public.media_image_generation_eligible_context e\n        ON e.generation_authorization_id =\n            r.generation_authorization_id\n\n    JOIN public.media_image_request_candidates q\n        ON q.generation_authorization_id =\n            r.generation_authorization_id\n\n    WHERE r.id = $1::UUID\n        AND r.generation_authorization_id = $2::UUID\n        AND q.asset_id = $3::TEXT\n        AND r.n8n_execution_id = $4::TEXT\n        AND $5::BOOLEAN = TRUE\n        AND r.status = 'running'\n        AND r.execution_mode = 'live_draft'\n        AND r.context_snapshot = e.context_snapshot\n        AND e.image_generation_authorized = TRUE\n        AND e.paid_usage_authorized = FALSE\n        AND e.automatic_retries_authorized = FALSE\n        AND e.paid_fallback_authorized = FALSE\n        AND e.rendering_authorized = FALSE\n        AND e.automatic_dispatch_authorized = FALSE\n        AND e.publication_authorized = FALSE\n\n        AND NOT EXISTS (\n            SELECT 1\n            FROM public.media_image_generation_requests prev\n            WHERE prev.generation_authorization_id =\n                r.generation_authorization_id\n                AND prev.asset_id = q.asset_id\n        )\n\n        AND NOT EXISTS (\n            SELECT 1\n            FROM public.media_image_generation_requests prev\n            WHERE prev.image_generation_run_id = r.id\n                AND prev.status <> 'completed'\n        )\n\n    RETURNING\n        id AS image_generation_request_id,\n        image_generation_run_id,\n        generation_authorization_id,\n        asset_id,\n        asset_scope_snapshot,\n        request_payload,\n        status AS request_status,\n        reserved_at\n)\nSELECT\n    q.*,\n    r.n8n_execution_id,\n    r.status AS run_status,\n    r.expected_request_count,\n    e.provider,\n    e.model_id,\n    e.cloudflare_account_id,\n    e.billing_plan,\n    e.diffusion_steps,\n    e.image_generation_authorized,\n    e.paid_usage_authorized,\n    e.automatic_retries_authorized,\n    e.paid_fallback_authorized,\n    e.rendering_authorized,\n    e.automatic_dispatch_authorized,\n    e.publication_authorized,\n    TRUE AS reserved_new_request\nFROM reserved q\n\nJOIN public.media_image_generation_runs r\n    ON r.id = q.image_generation_run_id\n\nJOIN public.media_image_generation_eligible_context e\n    ON e.generation_authorization_id =\n        q.generation_authorization_id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.image_generation_run_id,\n  $json.generation_authorization_id,\n  $json.asset_id,\n  String($execution.id),\n  $json.request_plan_validation_passed\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        32,
+        256
+      ],
+      "id": "ca42f5fb-c9fc-4073-bc96-fa22599f07a2",
+      "name": "Reserve Image Generation Request",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) throw new Error(message);\n}\n\ncheck(\n  items.length === 1,\n  'Expected exactly one request reservation'\n);\n\nconst row = items[0].json;\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\ncheck(\n  row.reserved_new_request === true &&\n  uuidPattern.test(row.image_generation_request_id ?? '') &&\n  uuidPattern.test(row.image_generation_run_id ?? '') &&\n  uuidPattern.test(row.generation_authorization_id ?? ''),\n  'New authorized request reservation not found'\n);\n\ncheck(\n  row.run_status === 'running' &&\n  row.request_status === 'running' &&\n  String(row.n8n_execution_id) === String($execution.id),\n  'Invalid reservation execution context'\n);\n\ncheck(\n  row.provider === 'cloudflare' &&\n  row.model_id === '@cf/black-forest-labs/flux-1-schnell' &&\n  /^[0-9a-f]{32}$/.test(row.cloudflare_account_id ?? '') &&\n  row.billing_plan === 'workers_free',\n  'Unauthorized image provider'\n);\n\ncheck(\n  row.image_generation_authorized === true &&\n  row.paid_usage_authorized === false &&\n  row.automatic_retries_authorized === false &&\n  row.paid_fallback_authorized === false &&\n  row.rendering_authorized === false &&\n  row.automatic_dispatch_authorized === false &&\n  row.publication_authorized === false,\n  'Image generation safety gate violated'\n);\n\ncheck(\n  Number.isInteger(row.expected_request_count) &&\n  row.expected_request_count >= 1 &&\n  row.expected_request_count <= 4,\n  'Invalid authorized request limit'\n);\n\ncheck(\n  typeof row.asset_id === 'string' &&\n  row.asset_scope_snapshot?.asset_id === row.asset_id &&\n  row.asset_scope_snapshot?.asset_snapshot?.asset_type ===\n    'original_illustration',\n  'Invalid reserved asset'\n);\n\nconst payload = row.request_payload;\n\ncheck(\n  payload &&\n  typeof payload.prompt === 'string' &&\n  payload.prompt.trim().length > 0 &&\n  Array.from(payload.prompt).length <= 2048 &&\n  payload.steps === 4 &&\n  row.diffusion_steps === 4 &&\n  Object.keys(payload).length === 2,\n  'Invalid reserved image request payload'\n);\n\nreturn [{\n  json: {\n    ...row,\n    request_reservation_verified: true\n  },\n  pairedItem: {\n    item: 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        256
+      ],
+      "id": "a18c3e29-95b0-4d10-9e82-7103a86e76a7",
+      "name": "Validate New Image Request Reservation"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \n  $json.request_reservation_verified === true &&\n  String($json.n8n_execution_id) === String($execution.id)\n    ? 'https://api.cloudflare.com/client/v4/accounts/' +\n      $json.cloudflare_account_id +\n      '/ai/run/@cf/black-forest-labs/flux-1-schnell'\n    : ''\n}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request_payload) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        416,
+        256
+      ],
+      "id": "cb461142-d1c4-4297-9cb5-947341e61f39",
+      "name": "Request Draft Image",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "Mn1dxfV2ZgcZJaEG",
+          "name": "Cloudflare Workers AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) throw new Error(message);\n}\n\ncheck(\n  items.length === 1,\n  'Expected exactly one image response'\n);\n\nconst response = items[0].json;\n\nconst reservation =\n  $('Validate New Image Request Reservation')\n    .itemMatching(0).json;\n\ncheck(\n  reservation.request_reservation_verified === true &&\n  String(reservation.n8n_execution_id) === String($execution.id),\n  'Image response reservation mismatch'\n);\n\ncheck(\n  Number.isInteger(response.statusCode) &&\n  response.statusCode >= 200 &&\n  response.statusCode < 300,\n  'Unexpected Cloudflare HTTP status'\n);\n\nconst body = response.body;\n\ncheck(\n  body &&\n  typeof body === 'object' &&\n  body.success === true,\n  'Cloudflare image generation unsuccessful'\n);\n\ncheck(\n  Array.isArray(body.errors) &&\n  body.errors.length === 0,\n  'Cloudflare returned provider errors'\n);\n\nconst imageBase64 = body.result?.image;\n\nconst MAX_BYTES = 8 * 1024 * 1024;\n\ncheck(\n  typeof imageBase64 === 'string' &&\n  imageBase64.length > 0 &&\n  imageBase64.length <= 4 * Math.ceil(MAX_BYTES / 3) &&\n  imageBase64.length % 4 === 0,\n  'Invalid Base64 image length'\n);\n\ncheck(\n  /^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64) &&\n  !/\\s/.test(imageBase64),\n  'Invalid Base64 image characters'\n);\n\nconst padding = imageBase64.endsWith('==')\n  ? 2\n  : imageBase64.endsWith('=')\n    ? 1\n    : 0;\n\nconst byteCount = imageBase64.length / 4 * 3 - padding;\n\ncheck(\n  byteCount > 0 && byteCount <= MAX_BYTES,\n  'Image exceeds authorized storage size'\n);\n\nconst alphabet =\n  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';\n\nconst lookup = new Int16Array(128).fill(-1);\n\nfor (let i = 0; i < alphabet.length; i++) {\n  lookup[alphabet.charCodeAt(i)] = i;\n}\n\nconst lastValue = lookup[\n  imageBase64.charCodeAt(imageBase64.length - padding - 1)\n];\n\ncheck(\n  (padding !== 2 || (lastValue & 15) === 0) &&\n  (padding !== 1 || (lastValue & 3) === 0),\n  'Non-canonical Base64 padding'\n);\n\nconst bytes = new Uint8Array(byteCount);\n\nlet offset = 0;\n\nfor (let i = 0; i < imageBase64.length; i += 4) {\n  const a = lookup[imageBase64.charCodeAt(i)];\n  const b = lookup[imageBase64.charCodeAt(i + 1)];\n\n  const c = imageBase64[i + 2] === '='\n    ? 0\n    : lookup[imageBase64.charCodeAt(i + 2)];\n\n  const d = imageBase64[i + 3] === '='\n    ? 0\n    : lookup[imageBase64.charCodeAt(i + 3)];\n\n  const value = (a << 18) | (b << 12) | (c << 6) | d;\n\n  if (offset < byteCount) {\n    bytes[offset++] = (value >> 16) & 255;\n  }\n\n  if (offset < byteCount) {\n    bytes[offset++] = (value >> 8) & 255;\n  }\n\n  if (offset < byteCount) {\n    bytes[offset++] = value & 255;\n  }\n}\n\ncheck(\n  offset === byteCount,\n  'Decoded image byte count mismatch'\n);\n\nfunction matchesAt(expected, start) {\n  return start >= 0 &&\n    start + expected.length <= bytes.length &&\n    expected.every((value, i) => bytes[start + i] === value);\n}\n\nconst pngSignature = [\n  137, 80, 78, 71, 13, 10, 26, 10\n];\n\nlet mimeType;\nlet width;\nlet height;\n\nif (matchesAt(pngSignature, 0)) {\n\n  mimeType = 'image/png';\n\n  check(bytes.length >= 45, 'Incomplete PNG image');\n\n  const view = new DataView(\n    bytes.buffer,\n    bytes.byteOffset,\n    bytes.byteLength\n  );\n\n  check(\n    view.getUint32(8, false) === 13 &&\n    matchesAt([73, 72, 68, 82], 12),\n    'Invalid PNG IHDR header'\n  );\n\n  width = view.getUint32(16, false);\n  height = view.getUint32(20, false);\n\n  const pngEnd = [\n    0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130\n  ];\n\n  check(\n    matchesAt(pngEnd, bytes.length - pngEnd.length),\n    'PNG end marker missing'\n  );\n\n} else if (matchesAt([255, 216, 255], 0)) {\n\n  mimeType = 'image/jpeg';\n\n  check(\n    matchesAt([255, 217], bytes.length - 2),\n    'JPEG end marker missing'\n  );\n\n  const sofMarkers = new Set([\n    0xC0, 0xC1, 0xC2, 0xC3,\n    0xC5, 0xC6, 0xC7,\n    0xC9, 0xCA, 0xCB,\n    0xCD, 0xCE, 0xCF\n  ]);\n\n  let position = 2;\n  let scanFound = false;\n\n  while (position < bytes.length - 1) {\n\n    check(\n      bytes[position] === 0xFF,\n      'Invalid JPEG marker'\n    );\n\n    while (\n      position < bytes.length &&\n      bytes[position] === 0xFF\n    ) {\n      position++;\n    }\n\n    check(\n      position < bytes.length,\n      'Incomplete JPEG marker'\n    );\n\n    const marker = bytes[position++];\n\n    if (marker === 0xD9) break;\n\n    if (marker === 0x01) continue;\n\n    check(\n      position + 2 <= bytes.length,\n      'Incomplete JPEG segment'\n    );\n\n    const length =\n      bytes[position] * 256 + bytes[position + 1];\n\n    check(\n      length >= 2 &&\n      position + length <= bytes.length,\n      'Invalid JPEG segment length'\n    );\n\n    if (sofMarkers.has(marker)) {\n\n      check(\n        length >= 8,\n        'Invalid JPEG frame header'\n      );\n\n      height =\n        bytes[position + 3] * 256 +\n        bytes[position + 4];\n\n      width =\n        bytes[position + 5] * 256 +\n        bytes[position + 6];\n    }\n\n    if (marker === 0xDA) {\n      scanFound = true;\n      break;\n    }\n\n    position += length;\n  }\n\n  check(\n    Number.isInteger(width) &&\n    Number.isInteger(height) &&\n    scanFound,\n    'JPEG frame or scan header missing'\n  );\n\n} else {\n  throw new Error('Unsupported generated image format');\n}\n\ncheck(\n  Number.isInteger(width) &&\n  Number.isInteger(height) &&\n  width >= 1 &&\n  width <= 4096 &&\n  height >= 1 &&\n  height <= 4096,\n  'Generated image dimensions outside allowed limits'\n);\n\nconst metadata = {\n  success: true,\n  requested_provider: reservation.provider,\n  requested_model_id: reservation.model_id,\n  asset_id: reservation.asset_id,\n  request_id: reservation.image_generation_request_id,\n  http_status: response.statusCode,\n  image_encoding: 'base64',\n  image_header_validation_passed: true,\n  full_image_decode_verified: false\n};\n\nreturn [{\n  json: {\n    image_generation_request_id:\n      reservation.image_generation_request_id,\n\n    image_generation_run_id:\n      reservation.image_generation_run_id,\n\n    generation_authorization_id:\n      reservation.generation_authorization_id,\n\n    asset_id:\n      reservation.asset_id,\n\n    n8n_execution_id:\n      reservation.n8n_execution_id,\n\n    image_base64: imageBase64,\n    image_mime_type: mimeType,\n    width_pixels: width,\n    height_pixels: height,\n    byte_count: byteCount,\n\n    provider_response_metadata: metadata,\n\n    image_response_validation_passed: true,\n    full_image_decode_verified: false,\n    visual_review_completed: false,\n    asset_licensing_verified: false,\n    publication_authorized: false\n  },\n\n  pairedItem: {\n    item: 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        256
+      ],
+      "id": "4891cf46-235b-4692-b889-cc43e30b3550",
+      "name": "Validate Generated Image Response"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH decoded AS (\n    SELECT decode($5::TEXT, 'base64') AS image_bytes\n),\n\nsaved AS (\n    INSERT INTO public.media_generated_images (\n        image_generation_request_id,\n        image_generation_run_id,\n        generation_authorization_id,\n        asset_id,\n        image_bytes,\n        image_mime_type,\n        width_pixels,\n        height_pixels,\n        provider_response_metadata\n    )\n    SELECT\n        q.id,\n        q.image_generation_run_id,\n        q.generation_authorization_id,\n        q.asset_id,\n        d.image_bytes,\n        $6::TEXT,\n        $7::INTEGER,\n        $8::INTEGER,\n        $10::JSONB\n\n    FROM public.media_image_generation_requests q\n\n    JOIN public.media_image_generation_runs r\n        ON r.id = q.image_generation_run_id\n        AND r.generation_authorization_id =\n            q.generation_authorization_id\n\n    JOIN public.media_image_generation_eligible_context e\n        ON e.generation_authorization_id =\n            q.generation_authorization_id\n\n    JOIN public.media_image_request_candidates c\n        ON c.generation_authorization_id =\n            q.generation_authorization_id\n        AND c.asset_id = q.asset_id\n\n    CROSS JOIN decoded d\n\n    WHERE q.id = $1::UUID\n        AND q.image_generation_run_id = $2::UUID\n        AND q.generation_authorization_id = $3::UUID\n        AND q.asset_id = $4::TEXT\n        AND q.status = 'running'\n        AND r.status = 'running'\n        AND r.execution_mode = 'live_draft'\n        AND r.n8n_execution_id = $11::TEXT\n        AND $12::BOOLEAN = TRUE\n\n        AND r.context_snapshot = e.context_snapshot\n        AND q.asset_scope_snapshot =\n            c.asset_scope_snapshot\n        AND q.request_payload = c.request_payload\n\n        AND e.image_generation_authorized = TRUE\n        AND e.paid_usage_authorized = FALSE\n        AND e.automatic_retries_authorized = FALSE\n        AND e.paid_fallback_authorized = FALSE\n        AND e.rendering_authorized = FALSE\n        AND e.automatic_dispatch_authorized = FALSE\n        AND e.publication_authorized = FALSE\n\n        AND octet_length(d.image_bytes) = $9::INTEGER\n        AND octet_length(d.image_bytes)\n            BETWEEN 1 AND 8388608\n\n        AND $6::TEXT IN ('image/jpeg', 'image/png')\n        AND $7::INTEGER BETWEEN 1 AND 4096\n        AND $8::INTEGER BETWEEN 1 AND 4096\n\n        AND NOT EXISTS (\n            SELECT 1\n            FROM public.media_generated_images i\n            WHERE i.image_generation_request_id = q.id\n        )\n\n    RETURNING\n        id AS generated_image_id,\n        image_generation_request_id,\n        image_generation_run_id,\n        generation_authorization_id,\n        asset_id,\n        image_mime_type,\n        width_pixels,\n        height_pixels,\n        byte_count,\n        image_sha256,\n        asset_status,\n        review_status,\n        licensing_status,\n        visual_review_completed,\n        asset_licensing_verified,\n        rendering_authorized,\n        automatic_dispatch_authorized,\n        publication_authorized,\n        created_at\n)\n\nSELECT\n    saved.*,\n    $11::TEXT AS n8n_execution_id,\n    TRUE AS generated_image_saved\nFROM saved;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.image_generation_request_id,\n  $json.image_generation_run_id,\n  $json.generation_authorization_id,\n  $json.asset_id,\n  $json.image_base64,\n  $json.image_mime_type,\n  $json.width_pixels,\n  $json.height_pixels,\n  $json.byte_count,\n  JSON.stringify($json.provider_response_metadata),\n  String($execution.id),\n  $json.image_response_validation_passed\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        768,
+        256
+      ],
+      "id": "98b4d0c8-d561-4c12-8e6c-b019d6d8c216",
+      "name": "Save Generated Image Draft",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH completed AS (\n    UPDATE public.media_image_generation_requests q\n    SET\n        status = 'completed',\n        completed_at = NOW()\n\n    FROM public.media_generated_images i,\n         public.media_image_generation_runs r,\n         public.media_image_generation_eligible_context e\n\n    WHERE q.id = NULLIF($1::TEXT, '')::UUID\n        AND q.image_generation_run_id =\n            NULLIF($2::TEXT, '')::UUID\n        AND q.generation_authorization_id =\n            NULLIF($3::TEXT, '')::UUID\n        AND q.asset_id = $4::TEXT\n        AND q.status = 'running'\n\n        AND i.id = NULLIF($5::TEXT, '')::UUID\n        AND i.image_generation_request_id = q.id\n        AND i.image_generation_run_id =\n            q.image_generation_run_id\n        AND i.generation_authorization_id =\n            q.generation_authorization_id\n        AND i.asset_id = q.asset_id\n\n        AND r.id = q.image_generation_run_id\n        AND r.generation_authorization_id =\n            q.generation_authorization_id\n        AND r.n8n_execution_id = $6::TEXT\n        AND r.status = 'running'\n        AND r.execution_mode = 'live_draft'\n\n        AND e.generation_authorization_id =\n            r.generation_authorization_id\n        AND r.context_snapshot = e.context_snapshot\n        AND $7::BOOLEAN = TRUE\n\n        AND i.byte_count = octet_length(i.image_bytes)\n        AND i.image_sha256 =\n            encode(sha256(i.image_bytes), 'hex')\n\n        AND i.asset_status = 'generated_unverified_draft'\n        AND i.review_status = 'pending_review'\n        AND i.licensing_status = 'pending_verification'\n\n        AND i.visual_review_completed = FALSE\n        AND i.asset_licensing_verified = FALSE\n        AND i.rendering_authorized = FALSE\n        AND i.automatic_dispatch_authorized = FALSE\n        AND i.publication_authorized = FALSE\n\n        AND e.image_generation_authorized = TRUE\n        AND e.paid_usage_authorized = FALSE\n        AND e.automatic_retries_authorized = FALSE\n        AND e.paid_fallback_authorized = FALSE\n        AND e.rendering_authorized = FALSE\n        AND e.automatic_dispatch_authorized = FALSE\n        AND e.publication_authorized = FALSE\n\n    RETURNING\n        q.id AS image_generation_request_id,\n        q.image_generation_run_id,\n        q.generation_authorization_id,\n        q.asset_id,\n        q.status AS request_status,\n        q.completed_at,\n        r.n8n_execution_id,\n        r.expected_request_count,\n        i.id AS generated_image_id,\n        i.image_mime_type,\n        i.width_pixels,\n        i.height_pixels,\n        i.byte_count,\n        i.image_sha256,\n        i.asset_status,\n        i.review_status,\n        i.licensing_status,\n        i.visual_review_completed,\n        i.asset_licensing_verified,\n        i.rendering_authorized,\n        i.automatic_dispatch_authorized,\n        i.publication_authorized\n)\n\nSELECT\n    completed.*,\n    TRUE AS request_completion_verified\nFROM completed;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.image_generation_request_id ?? '',\n  $json.image_generation_run_id ?? '',\n  $json.generation_authorization_id ?? '',\n  $json.asset_id ?? '',\n  $json.generated_image_id ?? '',\n  String($execution.id),\n  $json.generated_image_saved ?? false\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        960,
+        256
+      ],
+      "id": "0229bc08-c1d2-414f-a707-4e1fab093924",
+      "name": "Update Image Request Metadata",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) throw new Error(message);\n}\n\ncheck(\n  items.length === 1,\n  'Expected exactly one completed image request'\n);\n\nconst row = items[0].json;\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\ncheck(\n  uuidPattern.test(row.image_generation_request_id ?? '') &&\n  uuidPattern.test(row.image_generation_run_id ?? '') &&\n  uuidPattern.test(row.generation_authorization_id ?? '') &&\n  uuidPattern.test(row.generated_image_id ?? ''),\n  'Missing persisted image or request identifiers'\n);\n\ncheck(\n  row.request_completion_verified === true &&\n  row.request_status === 'completed' &&\n  String(row.n8n_execution_id) === String($execution.id),\n  'Image request completion not verified'\n);\n\ncheck(\n  typeof row.asset_id === 'string' &&\n  /^SCN-\\d{2}-A\\d{2}$/.test(row.asset_id),\n  'Invalid completed asset identifier'\n);\n\ncheck(\n  Number.isInteger(row.expected_request_count) &&\n  row.expected_request_count >= 1 &&\n  row.expected_request_count <= 4,\n  'Invalid expected request count'\n);\n\ncheck(\n  /^[0-9a-f]{64}$/.test(row.image_sha256 ?? ''),\n  'Invalid persisted image SHA-256'\n);\n\ncheck(\n  Number.isInteger(row.byte_count) &&\n  row.byte_count > 0 &&\n  row.byte_count <= 8388608,\n  'Invalid persisted image byte count'\n);\n\ncheck(\n  ['image/jpeg', 'image/png'].includes(row.image_mime_type) &&\n  Number.isInteger(row.width_pixels) &&\n  row.width_pixels >= 1 &&\n  row.width_pixels <= 4096 &&\n  Number.isInteger(row.height_pixels) &&\n  row.height_pixels >= 1 &&\n  row.height_pixels <= 4096,\n  'Invalid persisted image metadata'\n);\n\ncheck(\n  row.asset_status === 'generated_unverified_draft' &&\n  row.review_status === 'pending_review' &&\n  row.licensing_status === 'pending_verification',\n  'Unexpected image draft review state'\n);\n\ncheck(\n  row.visual_review_completed === false &&\n  row.asset_licensing_verified === false &&\n  row.rendering_authorized === false &&\n  row.automatic_dispatch_authorized === false &&\n  row.publication_authorized === false,\n  'Image review or production authorization violated'\n);\n\nreturn [{\n  json: {\n    ...row,\n    request_verification_status: 'passed'\n  },\n  pairedItem: {\n    item: 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        256
+      ],
+      "id": "4c0d79b0-c175-4715-b9df-2de2b87a9fa2",
+      "name": "Verify Image Request Completion"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH submitted AS (\n    SELECT *\n    FROM jsonb_to_recordset($4::JSONB) AS x(\n        asset_id TEXT,\n        image_generation_request_id UUID,\n        generated_image_id UUID,\n        image_sha256 TEXT\n    )\n),\n\nreconciled AS (\n    SELECT\n        r.id AS run_id,\n        COUNT(DISTINCT q.id)::INTEGER\n            AS verified_request_count,\n        COUNT(DISTINCT i.id)::INTEGER\n            AS verified_image_count\n\n    FROM public.media_image_generation_runs r\n\n    JOIN public.media_image_generation_eligible_context e\n        ON e.generation_authorization_id =\n            r.generation_authorization_id\n\n    JOIN public.media_image_generation_requests q\n        ON q.image_generation_run_id = r.id\n        AND q.generation_authorization_id =\n            r.generation_authorization_id\n\n    JOIN public.media_generated_images i\n        ON i.image_generation_request_id = q.id\n        AND i.image_generation_run_id = r.id\n        AND i.generation_authorization_id =\n            r.generation_authorization_id\n        AND i.asset_id = q.asset_id\n\n    JOIN public.media_image_request_candidates c\n        ON c.generation_authorization_id =\n            r.generation_authorization_id\n        AND c.asset_id = q.asset_id\n\n    JOIN submitted x\n        ON x.asset_id = q.asset_id\n        AND x.image_generation_request_id = q.id\n        AND x.generated_image_id = i.id\n        AND x.image_sha256 = i.image_sha256\n\n    WHERE r.id = $1::UUID\n        AND r.generation_authorization_id = $2::UUID\n        AND r.n8n_execution_id = $3::TEXT\n        AND $5::BOOLEAN = TRUE\n        AND r.status = 'running'\n        AND r.execution_mode = 'live_draft'\n\n        AND r.expected_request_count = $6::INTEGER\n        AND r.expected_request_count =\n            e.max_generation_requests\n        AND jsonb_array_length($4::JSONB) =\n            r.expected_request_count\n\n        AND r.context_snapshot = e.context_snapshot\n        AND q.asset_scope_snapshot = c.asset_scope_snapshot\n        AND q.request_payload = c.request_payload\n        AND q.status = 'completed'\n\n        AND i.byte_count = octet_length(i.image_bytes)\n        AND i.image_sha256 =\n            encode(sha256(i.image_bytes), 'hex')\n\n        AND i.asset_status = 'generated_unverified_draft'\n        AND i.review_status = 'pending_review'\n        AND i.licensing_status = 'pending_verification'\n        AND i.visual_review_completed = FALSE\n        AND i.asset_licensing_verified = FALSE\n        AND i.rendering_authorized = FALSE\n        AND i.automatic_dispatch_authorized = FALSE\n        AND i.publication_authorized = FALSE\n\n        AND e.image_generation_authorized = TRUE\n        AND e.paid_usage_authorized = FALSE\n        AND e.automatic_retries_authorized = FALSE\n        AND e.paid_fallback_authorized = FALSE\n        AND e.rendering_authorized = FALSE\n        AND e.automatic_dispatch_authorized = FALSE\n        AND e.publication_authorized = FALSE\n\n    GROUP BY\n        r.id,\n        r.expected_request_count\n\n    HAVING\n        COUNT(*) = r.expected_request_count\n        AND COUNT(DISTINCT q.id) =\n            r.expected_request_count\n        AND COUNT(DISTINCT i.id) =\n            r.expected_request_count\n        AND COUNT(DISTINCT q.asset_id) =\n            r.expected_request_count\n),\n\nupdated AS (\n    UPDATE public.media_image_generation_runs r\n    SET\n        status = 'completed',\n        completed_at = NOW()\n\n    FROM reconciled a\n\n    WHERE r.id = a.run_id\n        AND r.status = 'running'\n\n    RETURNING\n        r.id AS image_generation_run_id,\n        r.generation_authorization_id,\n        r.n8n_execution_id,\n        r.generation_version,\n        r.execution_mode,\n        r.status,\n        r.expected_request_count,\n        r.completed_at,\n        a.verified_request_count,\n        a.verified_image_count\n)\n\nSELECT\n    u.*,\n    e.channel_profile_id,\n    e.storyboard_id,\n    e.image_scope_approval_id,\n    e.script_approval_id,\n    e.scriptwriter_script_id,\n    e.script_revision_id,\n    e.script_version_number,\n    e.script_title,\n    e.provider,\n    e.model_id,\n    e.billing_plan,\n    e.billing_plan_verification,\n    e.billing_plan_independently_verified,\n    e.diffusion_steps,\n    e.image_generation_authorized,\n    e.paid_usage_authorized,\n    e.automatic_retries_authorized,\n    e.paid_fallback_authorized,\n    e.rendering_authorized,\n    e.automatic_dispatch_authorized,\n    e.publication_authorized,\n    TRUE AS batch_reconciliation_passed\nFROM updated u\n\nJOIN public.media_image_generation_eligible_context e\n    ON e.generation_authorization_id =\n        u.generation_authorization_id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.image_generation_run_id,\n  $json.generation_authorization_id,\n  String($execution.id),\n  JSON.stringify($json.completed_images),\n  $json.batch_validation_passed,\n  $json.expected_request_count\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1008,
+        -176
+      ],
+      "id": "fde380c2-5905-4a84-9650-bf1e44e72ff6",
+      "name": "Update Image Generation Run Metadata",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) throw new Error(message);\n}\n\ncheck(\n  items.length === 1,\n  'Expected exactly one completed generation run'\n);\n\nconst row = items[0].json;\n\nconst batch =\n  $('Validate Completed Image Batch').first().json;\n\ncheck(\n  row.image_generation_run_id ===\n    batch.image_generation_run_id &&\n  row.generation_authorization_id ===\n    batch.generation_authorization_id &&\n  String(row.n8n_execution_id) === String($execution.id),\n  'Generation run completion context mismatch'\n);\n\ncheck(\n  row.status === 'completed' &&\n  row.execution_mode === 'live_draft' &&\n  row.generation_version === 'image_generation_v1' &&\n  row.batch_reconciliation_passed === true,\n  'Image generation completion not verified'\n);\n\ncheck(\n  Number.isInteger(row.expected_request_count) &&\n  row.expected_request_count >= 1 &&\n  row.expected_request_count <= 4 &&\n  row.verified_request_count === row.expected_request_count &&\n  row.verified_image_count === row.expected_request_count &&\n  batch.completed_images.length === row.expected_request_count,\n  'Final image request count mismatch'\n);\n\ncheck(\n  row.provider === 'cloudflare' &&\n  row.model_id === '@cf/black-forest-labs/flux-1-schnell' &&\n  row.billing_plan === 'workers_free' &&\n  row.billing_plan_verification === 'human_attested' &&\n  row.billing_plan_independently_verified === false &&\n  row.diffusion_steps === 4,\n  'Final provider or billing configuration mismatch'\n);\n\ncheck(\n  row.image_generation_authorized === true &&\n  row.paid_usage_authorized === false &&\n  row.automatic_retries_authorized === false &&\n  row.paid_fallback_authorized === false &&\n  row.rendering_authorized === false &&\n  row.automatic_dispatch_authorized === false &&\n  row.publication_authorized === false,\n  'Final authorization safety gate violated'\n);\n\nreturn [{\n  json: {\n    ...row,\n\n    workflow_code: 'MED-02',\n    verification_status: 'passed',\n\n    generation_status:\n      'generated_unverified_drafts',\n\n    generation_scope:\n      'original_static_image_draft_generation_only',\n\n    generated_image_count:\n      row.verified_image_count,\n\n    generated_images:\n      batch.completed_images,\n\n    provider_inference_response_received: true,\n    image_header_validation_passed: true,\n    request_image_integrity_verified: true,\n    full_image_decode_verified: false,\n    aspect_ratio_verified_for_video: false,\n\n    review_status: 'pending_review',\n    licensing_status: 'pending_verification',\n    human_review_required: true,\n    visual_review_completed: false,\n    asset_licensing_verified: false,\n\n    validation_scope:\n      'provider_response_image_headers_database_persistence_and_authorization_integrity'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        -176
+      ],
+      "id": "6accad8c-34c8-4ba0-bb2c-4fdfee6f15c3",
+      "name": "Verify Image Generation Completion"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0066923d-854c-4a47-9799-f78f7d0efada",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "483c2b8d-7ce0-416e-ad58-c2bb40bd9396",
+              "name": "generation_authorization_id",
+              "value": "REPLACE_WITH_GENERATION_AUTHORIZATION_UUID",
+              "type": "string"
+            },
+            {
+              "id": "0bdaec2e-b78b-4d56-9246-4d8d83ee6bf6",
+              "name": "script_version_number",
+              "value": "3",
+              "type": "number"
+            },
+            {
+              "id": "7874dd0f-970f-4c01-b78f-d49a620f7eb4",
+              "name": "generation_version",
+              "value": "image_generation_v1",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "cb35f076-7f6d-4494-a0f9-dff1a331507e",
+      "name": "Set Image Generation Config"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\n\nfunction check(condition, message) {\n  if (!condition) throw new Error(message);\n}\n\ncheck(\n  rows.length >= 1 && rows.length <= 4,\n  'Invalid completed image batch size'\n);\n\nconst first = rows[0];\n\ncheck(\n  Number.isInteger(first.expected_request_count) &&\n  rows.length === first.expected_request_count,\n  'Incomplete authorized image batch'\n);\n\nconst assetIds = new Set();\nconst requestIds = new Set();\nconst imageIds = new Set();\n\nfor (const row of rows) {\n  check(\n    row.image_generation_run_id ===\n      first.image_generation_run_id &&\n    row.generation_authorization_id ===\n      first.generation_authorization_id &&\n    row.expected_request_count === first.expected_request_count &&\n    String(row.n8n_execution_id) === String($execution.id),\n    'Completed image batch context mismatch'\n  );\n\n  check(\n    row.request_status === 'completed' &&\n    row.request_verification_status === 'passed',\n    'Unverified image request in completed batch'\n  );\n\n  check(\n    !assetIds.has(row.asset_id) &&\n    !requestIds.has(row.image_generation_request_id) &&\n    !imageIds.has(row.generated_image_id),\n    'Duplicate completed image or request'\n  );\n\n  check(\n    row.review_status === 'pending_review' &&\n    row.licensing_status === 'pending_verification' &&\n    row.visual_review_completed === false &&\n    row.asset_licensing_verified === false &&\n    row.rendering_authorized === false &&\n    row.automatic_dispatch_authorized === false &&\n    row.publication_authorized === false,\n    'Image batch authorization mismatch'\n  );\n\n  assetIds.add(row.asset_id);\n  requestIds.add(row.image_generation_request_id);\n  imageIds.add(row.generated_image_id);\n}\n\nconst completedImages = rows.map(row => ({\n  asset_id: row.asset_id,\n  image_generation_request_id:\n    row.image_generation_request_id,\n  generated_image_id: row.generated_image_id,\n  image_sha256: row.image_sha256,\n  image_mime_type: row.image_mime_type,\n  width_pixels: row.width_pixels,\n  height_pixels: row.height_pixels,\n  byte_count: row.byte_count\n}));\n\nreturn [{\n  json: {\n    image_generation_run_id:\n      first.image_generation_run_id,\n\n    generation_authorization_id:\n      first.generation_authorization_id,\n\n    n8n_execution_id:\n      String($execution.id),\n\n    expected_request_count:\n      first.expected_request_count,\n\n    completed_request_count:\n      requestIds.size,\n\n    generated_image_count:\n      imageIds.size,\n\n    completed_images:\n      completedImages,\n\n    batch_validation_passed:\n      true\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -176
+      ],
+      "id": "bb4bb42d-6767-4258-b179-3dd83ec67eeb",
+      "name": "Validate Completed Image Batch"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Image Generation Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Image Generation Config": {
+      "main": [
+        [
+          {
+            "node": "Create Image Generation Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Image Generation Run": {
+      "main": [
+        [
+          {
+            "node": "Load Authorized Image Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Authorized Image Requests": {
+      "main": [
+        [
+          {
+            "node": "Validate Image Request Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Image Request Plan": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Image Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Image Requests": {
+      "main": [
+        [
+          {
+            "node": "Validate Completed Image Batch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reserve Image Generation Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve Image Generation Request": {
+      "main": [
+        [
+          {
+            "node": "Validate New Image Request Reservation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate New Image Request Reservation": {
+      "main": [
+        [
+          {
+            "node": "Request Draft Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Draft Image": {
+      "main": [
+        [
+          {
+            "node": "Validate Generated Image Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Generated Image Response": {
+      "main": [
+        [
+          {
+            "node": "Save Generated Image Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Generated Image Draft": {
+      "main": [
+        [
+          {
+            "node": "Update Image Request Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Image Request Metadata": {
+      "main": [
+        [
+          {
+            "node": "Verify Image Request Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Image Request Completion": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Image Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Image Generation Run Metadata": {
+      "main": [
+        [
+          {
+            "node": "Verify Image Generation Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Image Generation Config": {
+      "main": [
+        [
+          {
+            "node": "Validate Image Generation Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Completed Image Batch": {
+      "main": [
+        [
+          {
+            "node": "Update Image Generation Run Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "64d5f4fe-ff70-4cd7-8520-302f1b7752c9",
+  "versionCounter": 145,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": []
+}

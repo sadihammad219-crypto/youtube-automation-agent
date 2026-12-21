@@ -82,7 +82,7 @@ See `docs/setup-guide.md` for complete instructions.
 
 **Phase 5 — Media Workflow Development: In Progress**
 
-Phase 4 script workflows are implemented and tested within the manual Shorts scope. MED-01 provides deterministic storyboard draft construction.
+Phase 4 script workflows are implemented and tested within the manual Shorts scope. MED-01 provides deterministic storyboard draft construction. MED-02 provides explicitly authorized static image draft generation.
 
 Phase 3 core draft-generation agents are implemented. Live analytics and automatic specialist-agent dispatch remain pending.
 
@@ -92,7 +92,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, supporting failure tracking across fourteen application run tables.
+- `SYS-01 | Central Error Handler`, supporting failure tracking across fifteen application run tables and image-generation requests.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
@@ -110,13 +110,14 @@ Implemented and verified:
 - `APR-02 | Script Approval`, including recorded human editorial approval, exact snapshot validation and a read-only creative planning authorization gate.
 - `AGT-05 | Creative Agent`, including approval-gated visual planning, timed storyboard scenes, proposed asset requirements and creative review warnings.
 - `MED-01 | Storyboard Creation`, including approval-gated deterministic scene timelines, asset manifests, preserved creative review warnings and verified storyboard persistence.
+- `MED-02 | Image Generation`, including separate human scope approval, provider authorization, bounded image requests, immutable image storage and verified batch completion.
 - `AGT-06 | SEO Agent`, including version-specific metadata drafts, source-linked descriptions, title normalization and relevance-based keyword recommendations.
 - `AGT-07 | Analytics Agent`, partially implemented and tested using synthetic fixtures, deterministic metrics, structured interpretations and test-only reports.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
-- Shared workflow error logging and failure tracking across fourteen application run tables.
-- Database migrations 001–021.
-- Twenty-one repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02 and MED-01.
+- Shared workflow error logging and failure tracking across fifteen application run tables, including additional image-generation request failure tracking.
+- Database migrations 001–023.
+- Twenty-two repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, MED-01 and MED-02.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -139,7 +140,7 @@ Not yet implemented:
 - Live AGT-07 analytics integration and automatic task dispatch.
 - Automated stale-run recovery.
 - Independent external source verification, V4+ revision cycles, and approval revocation and supersession.
-- Separate storyboard and media production authorization, actual asset generation, audio generation and video rendering.
+- Final storyboard and image approval, asset licensing verification, footage collection, audio generation, subtitle preparation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.
 - Automated API data retention, historical derived-data cleanup and production compliance review.
@@ -414,7 +415,7 @@ media generation API.
 The controlled failure test produced no storyboard.
 The two completed storyboard drafts were preserved.
 
-SYS-01 now supports fourteen application run tables.
+At the MED-01 milestone, SYS-01 supported fourteen application run tables.
 Previous error-handling SQL was preserved; a fresh live
 regression of all previous integrations remains pending.
 
@@ -431,3 +432,56 @@ MED-01 is exported as:
 `workflows/media/MED-01-storyboard-creation.json`
 
 Keep the workflow inactive for manual execution.
+
+## Authorized Image Draft Generation
+
+MED-02 generates original static image drafts from an exact
+human-approved storyboard asset scope.
+
+Migration 022 introduces immutable image scope approval records.
+Migration 023 introduces provider authorization, generation run
+tracking, request reservations and validated image persistence.
+
+The implemented provider is Cloudflare Workers AI using
+`@cf/black-forest-labs/flux-1-schnell`.
+
+The operator confirmed the Workers Free plan and available quota.
+Authorization permits four requests with four diffusion steps each,
+one request per approved asset, and no paid fallback or automatic retries.
+
+| Verified property | Result |
+|---|---|
+| Successful live execution | 390 |
+| Workflow nodes | 17 |
+| Script version | V3 |
+| Authorized image requests | 4 |
+| Completed requests | 4 |
+| Persisted images | 4 |
+| Unique image hashes | 4 |
+| Image format | JPEG |
+| Dimensions | 1024 x 1024 |
+| Total stored bytes | 1323854 |
+| Database integrity | Passed |
+| Full external image decoding | Passed |
+| Review status | pending_review |
+| Licensing status | pending_verification |
+
+Generated images are stored as bounded BYTEA values in PostgreSQL
+with SHA-256 fingerprints and verified request linkage.
+
+Controlled failure executions 386 and 388 verified failure tracking
+and correction of a stale published error-handler revision.
+SYS-01 now supports fifteen run tables and image request tracking.
+
+MED-02 remains a manual draft-generation workflow.
+Provider billing was not independently audited.
+Final visual review, output licensing, 9:16 composition and audio
+timing verification remain pending.
+
+Rendering, automatic dispatch and publication remain unauthorized.
+
+Workflow export:
+
+`workflows/media/MED-02-image-generation.json`
+
+Phase 5 remains in progress. MED-03 through MED-08 remain planned.

@@ -334,9 +334,9 @@ Separate human decisions are recorded in administrator-written review tables. AP
 
 #### Failure Handling and Residual Risks
 
-SYS-01 supports failure recording across fourteen application
-run tables using matching n8n execution identifiers and
-running-status restrictions.
+SYS-01 supports failure recording across fifteen application
+run tables and image-generation requests using matching n8n
+execution identifiers and running-status restrictions.
 
 Controlled failure execution 219 verified error-log linkage
 without generating a revision for the failed execution.
@@ -624,7 +624,7 @@ planning boundary.
 - Preserve credential references without embedding secrets.
 - Keep the controlled-error webhook unpublished outside testing.
 
-SYS-01 now supports fourteen application run tables.
+At the MED-01 milestone, SYS-01 supported fourteen application run tables.
 Controlled failure execution 377 verified matching error-log
 linkage and preserved the failed storyboard run context.
 
@@ -633,8 +633,8 @@ live regression of those integrations remains outstanding.
 
 #### Production Authorization Boundary
 
-Storyboard approval, actual media generation, rendering,
-automatic dispatch and publication remain unauthorized.
+MED-01 itself does not authorize storyboard approval, actual media
+generation, rendering, automatic dispatch or publication.
 
 The eight recorded creative review warnings remain unresolved.
 No asset licensing, visual accuracy or actual audio timing
@@ -645,3 +645,76 @@ enforcement are required before actual media production.
 
 Known secret-pattern scans passed, but do not constitute
 a comprehensive security audit.
+
+### MED-02 Image Generation Security
+
+#### Approval and Spending Controls
+
+- Require exact storyboard, script and asset snapshot lineage.
+- Record human scope approval separately from provider authorization.
+- Restrict generation to four approved original illustration assets.
+- Permit one request reservation per approved asset.
+- Block duplicate live generation runs for the same authorization.
+- Reject unauthorized request payload modifications.
+- Disable automatic retries and paid fallback.
+- Require operator confirmation of the free plan and available quota.
+- Do not interpret a human billing attestation as independent billing verification.
+
+#### Credential and HTTP Protection
+
+- Store the Cloudflare API token in an n8n Bearer Auth credential.
+- Never include API tokens in workflow JSON exports or documentation.
+- Load the authorized account reference from database context.
+- Restrict requests to the approved provider and model.
+- Disable HTTP redirects and unauthorized TLS certificate acceptance.
+- Use a bounded HTTP timeout.
+- Do not enable pagination, proxy overrides or automatic retries.
+
+#### Database and Artifact Protection
+
+Migration 022 protects immutable image scope approval records.
+Migration 023 protects authorization snapshots, generation runs,
+request payloads and generated image bytes.
+
+- Human authorization objects are read-only to the application role.
+- Grant INSERT only on required generation run, request and image tables.
+- Restrict UPDATE to explicitly permitted lifecycle columns.
+- Deny application-role deletion of generation evidence.
+- Validate request reservations and run completion using database triggers.
+- Validate image headers, Base64 encoding and size limits before storage.
+- Store bounded BYTEA values with byte counts and SHA-256 fingerprints.
+- Extract local review artifacts outside the Git repository.
+
+#### Failure Handling
+
+SYS-01 now tracks fifteen application run tables and
+image-generation request failures.
+
+A stale published error-handler revision was detected during
+controlled execution 386. The saved handler was published,
+and the stale run was reconciled using its original error log.
+
+Controlled execution 388 verified the corrected active handler.
+
+Request-level failure handling was separately verified in a
+rolled-back SQL integration test without external API requests.
+
+Verify the saved and published SYS-01 revisions match after
+configuration changes. Keep temporary controlled tests unpublished.
+
+#### Residual Risks
+
+- Trusted n8n editor access remains necessary because direct HTTP
+  node execution or manual replay can bypass normal reservation sequencing.
+- Database reservation limits are not independent provider-side
+  request or billing counters.
+- Execution history may retain encoded image response data.
+- Production retention, storage isolation and concurrency hardening
+  remain outstanding.
+- Automated stale-run recovery and full prior-integration regression
+  remain pending.
+- Full image decoding does not establish visual safety or licensing.
+
+MED-02 remains inactive for manual execution.
+Generated images remain pending human review and licensing verification.
+Rendering, automatic dispatch and publication remain unauthorized.

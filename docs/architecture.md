@@ -64,8 +64,11 @@ flowchart TD
     FA -->|Revision| SR
     A -->|Creative planning only| CP["AGT-05 Creative Planning"]
     CP --> SB["MED-01 Storyboard Draft"]
-    SB --> MA{"Future Media Authorization"}
-    MA -->|Approved| M["Media Production"]
+    SB --> IS{"Human Image Scope Approval"}
+    IS -->|Approved scope| IA{"Provider and Request Authorization"}
+    IA -->|Authorized| IG["MED-02 Static Image Drafts"]
+    IG --> MA{"Future Production Media Review"}
+    MA -->|Separately authorized| M["Media Production"]
     MA -->|Revision required| CP
     A -->|Revision| SR
     M --> V["Video Rendering Worker"]
@@ -150,7 +153,14 @@ Separate manual storyboard planning path:
         -> Persist immutable storyboard draft
         -> Verify timeline and asset reference integrity
         -> Pending human storyboard review
-        -> Future media production authorization
+        -> Separate human image draft scope approval
+        -> Separate provider and bounded request authorization
+        -> MED-02 manual static image draft generation
+        -> Reserve each authorized image request
+        -> Validate and persist generated image
+        -> Reconcile completed image batch
+        -> Pending visual and licensing review
+        -> Future production media authorization
 
 The research and fact-check approval requirements are represented
 in the plan. AGT-03 enforces the recorded research approval gate.
@@ -235,9 +245,13 @@ Responsibilities include:
 
 MED-01 implements deterministic storyboard draft construction from approved script and creative plan snapshots.
 
-The following actual media production capabilities remain planned:
+MED-02 implements separately authorized original static image draft
+generation through Cloudflare Workers AI.
 
-- Generate or retrieve visual assets.
+The following production capabilities remain planned:
+
+- Retrieve licensed footage and prepare remaining visual assets.
+- Verify and compose generated image drafts for the target aspect ratio.
 - Generate voiceovers.
 - Prepare subtitles.
 - Assemble video scenes.
@@ -383,6 +397,11 @@ revised assessments reference the matching versioned script.
 - `public.analytics_agent_reports` — structured test-only reports.
 - `public.media_storyboard_runs` — storyboard planning execution lifecycle.
 - `public.media_storyboards` — immutable deterministic storyboard drafts.
+- `public.media_image_scope_approvals` — immutable human image draft scope decisions.
+- `public.media_image_generation_authorizations` — provider and bounded request authorization.
+- `public.media_image_generation_runs` — authorized generation lifecycle.
+- `public.media_image_generation_requests` — individual asset request reservations.
+- `public.media_generated_images` — validated image bytes and integrity metadata.
 
 Implemented eligibility views include:
 
@@ -392,9 +411,14 @@ Implemented eligibility views include:
 - `public.seo_agent_eligible_context`
 - `public.analytics_agent_eligible_context`
 - `public.media_storyboard_eligible_context`
+- `public.media_image_scope_candidates`
+- `public.media_image_scope_approved_context`
+- `public.media_image_generation_scope_candidates`
+- `public.media_image_generation_eligible_context`
+- `public.media_image_request_candidates`
 
-Migrations 001–021 define the currently implemented application schema.
-Independent verification, media production, downstream approvals,
+Migrations 001–023 define the currently implemented application schema.
+Independent verification, remaining media production, downstream approvals,
 publishing and live analytics entities remain planned.
 
 The application role `youtube_app` uses explicitly granted table and
@@ -458,7 +482,10 @@ APR-02 performs no external API requests and creates no agent runs.
 An approved decision authorizes creative planning eligibility only.
 AGT-05 enforces the gate at run creation, context loading, plan persistence and run completion.
 
-Authenticated review interfaces and subsequent media and publication
+Separate human image scope and bounded provider authorization gates
+are implemented through Migrations 022 and 023.
+
+Authenticated review interfaces, final media approval and publication
 approval gates remain planned.
 
 An automated process must not publish a video merely because
@@ -500,8 +527,8 @@ The following components are planned but not yet implemented:
 - Additional script revision cycles beyond V3.
 - Audio-based narration timing verification.
 - Revision concurrency hardening and complete retry accounting.
-- Image and voice generation integrations.
-- Video rendering worker and media storage.
+- Remaining visual asset generation, footage collection and voice generation integrations.
+- Video rendering worker and production media storage.
 - Authenticated human review interfaces and downstream approval workflows.
 - YouTube OAuth publishing and analytics.
 - Production monitoring, backup restoration testing and deployment hardening.
@@ -525,7 +552,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 5 - Media Workflow Development: MED-01 deterministic storyboard creation is implemented and tested for the recorded V3 Shorts draft. Actual media generation and separate media authorization remain pending.
+Phase 5 - Media Workflow Development: MED-01 deterministic storyboard creation and MED-02 separately authorized static image draft generation are implemented and tested for the recorded V3 Shorts draft. Final visual approval, licensing verification, remaining media workflows and production authorization remain pending.
 
 Phase 4 script workflows SCR-01 through SCR-04 are implemented and tested within the manual Shorts scope. Production hardening and additional regression testing remain pending.
 
@@ -1070,3 +1097,114 @@ Separate human review and media authorization are prerequisite
 boundaries for future image, footage, voice and rendering workflows.
 
 Automatic dispatch and publication remain unauthorized.
+
+## MED-02 Authorized Image Generation Architecture
+
+### Approval Boundaries
+
+Migration 022 binds human image scope approval to exact storyboard,
+script and asset snapshots.
+
+Migration 023 independently binds provider selection and generation
+authorization to the approved image scope.
+
+The tested authorization permits four original static illustrations.
+Creative planning approval alone cannot authorize image generation.
+The image draft authorization cannot authorize rendering or publishing.
+
+### Execution Flow
+
+~~~mermaid
+flowchart TD
+    A["MED-01 Storyboard Draft"] --> B["Human Image Scope Approval"]
+    B --> C["Bounded Generation Authorization"]
+    C --> D["Create Authorized Generation Run"]
+    D --> E["Validate Request Plan"]
+    E --> F["Reserve Next Asset Request"]
+    F --> G["Cloudflare Workers AI"]
+    G --> H["Validate Provider Image Response"]
+    H --> I["Persist Image and SHA-256"]
+    I --> J["Verify Request Completion"]
+    J --> K{"All Requests Completed?"}
+    K -->|No| F
+    K -->|Yes| L["Reconcile Image Batch"]
+    L --> M["Completed Draft Generation"]
+    M --> N["Pending Human Visual Review"]
+    F -. Failure .-> X["SYS-01 Error Handler"]
+    G -. Failure .-> X
+    H -. Failure .-> X
+    I -. Failure .-> X
+~~~
+
+This diagram describes the logical execution sequence.
+Manual execution and human authorization remain separate operations.
+
+### Provider Integration
+
+- Provider: Cloudflare Workers AI.
+- Model: `@cf/black-forest-labs/flux-1-schnell`.
+- Authentication: n8n-managed Bearer credential.
+- Endpoint account reference loaded from authorized database context.
+- Exact authorized prompt and four diffusion steps.
+- Sequential HTTP requests with 120-second timeout.
+- Automatic retries and redirects disabled.
+- No paid fallback.
+
+The billing plan is human-attested, not independently verified.
+
+### Database Integrity and Permissions
+
+Generation runs preserve immutable authorization snapshots.
+Unique database constraints restrict live execution and asset
+request reservations to the authorized scope.
+
+Image validation checks provider response success, Base64
+representation, supported image headers and bounded dimensions.
+
+PostgreSQL stores validated image bytes as BYTEA and calculates
+byte counts and SHA-256 fingerprints.
+
+Application permissions allow validated inserts and restricted
+lifecycle updates. Human approvals, request payloads and image
+bytes cannot be modified through the application workflow role.
+
+Completion requires reconciliation of every authorized request
+with a matching persisted image.
+
+### Error Handling
+
+SYS-01 supports fifteen application run tables and additional
+image-generation request failure transitions.
+
+The stale published handler revision discovered in execution 386
+was corrected. The existing error log was preserved during recovery.
+Execution 388 verified the corrected active handler version.
+
+Request-level failure updates were tested in a rolled-back
+synthetic SQL integration test.
+
+### Verified Scope
+
+Live execution 390 completed four authorized generation requests
+and persisted four unique 1024 x 1024 JPEG images.
+
+Database snapshots, image hashes, byte counts and request linkage
+were verified. External Pillow decoding passed for every image.
+
+These checks establish technical image integrity, not visual
+accuracy, output licensing or final production suitability.
+
+### Remaining Architecture Work
+
+- Final visual and licensing review.
+- Remaining eight storyboard asset requirements.
+- 9:16 composition and actual narration timing.
+- Production artifact storage and retention.
+- Concurrency and retry-accounting hardening.
+- Stronger controls against direct-node execution and manual replay.
+- Automated stale-run recovery.
+- Rendering and final publication approval.
+
+MED-02 remains inactive for controlled manual execution.
+No rendering, automatic dispatch or publication authorization
+is granted by successful image draft generation.

@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Status:** Phase 5 — Media workflow development
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 ## 1. Project Overview
 
@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard draft construction is implemented and tested. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
+Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard draft construction and MED-02 authorized static image draft generation are implemented and tested. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -579,8 +579,8 @@ centralized error handling and verified execution linkage.
 | Failed run created no storyboard | Passed |
 | Media generation and publication blocked | Passed |
 
-FR-09 asset generation, FR-10 voice generation and FR-11
-actual video rendering remain outstanding.
+MED-01 itself does not implement FR-09 asset generation,
+FR-10 voice generation or FR-11 actual video rendering.
 
 FR-13 requires further storyboard and downstream media approval
 controls before production execution is authorized.
@@ -590,3 +590,60 @@ and measured narration duration remain unverified.
 
 The acceptance evidence applies to the recorded V3 Shorts draft.
 It does not establish production readiness or all-version support.
+
+### MED-02 Image Generation Requirements Status
+
+FR-09 is partially implemented through original static image draft
+generation from explicitly authorized storyboard asset requirements.
+
+FR-12 includes provider response validation, supported image formats,
+bounded image dimensions, database byte integrity, SHA-256 fingerprints,
+batch reconciliation and independent full image decoding.
+
+FR-13 includes two separate human authorization boundaries:
+
+- Approval of the exact original static image draft scope.
+- Approval of the provider and bounded generation requests.
+
+FR-18 includes generation run tracking, individual request
+reservations, completion status and centralized failure handling.
+
+| Acceptance criterion | Status |
+|---|---|
+| Exact approved storyboard lineage preserved | Passed |
+| Four authorized image asset requirements selected | Passed |
+| Separate image scope approval | Passed |
+| Separate provider and request authorization | Passed |
+| Duplicate request reservation rejected | Passed |
+| Unauthorized prompt modification rejected | Passed |
+| Premature run completion rejected | Passed |
+| Successful live generation | Passed |
+| Four completed requests reconciled | Passed |
+| Four unique images persisted | Passed |
+| Image byte counts and SHA-256 integrity | Passed |
+| Full external image decoding | Passed |
+| Duplicate live generation run blocked | Passed |
+| Controlled failure and error-log linkage | Passed |
+| Image request failure tracking in synthetic SQL test | Passed |
+| Paid usage and automatic retries blocked | Passed |
+| Rendering and publication blocked | Passed |
+| Final visual approval | Pending |
+| Output licensing verification | Pending |
+| Production aspect-ratio composition | Pending |
+
+Migration 022 implements image scope approval.
+Migration 023 implements provider authorization, run tracking,
+request reservations and generated image persistence.
+
+Live execution 390 completed the authorized four-image batch.
+
+The free billing plan and available quota were human-attested.
+Independent billing verification remains outstanding.
+
+FR-09 is not fully implemented. Licensed footage, motion graphics,
+text overlays and remaining media assets require separate workflows.
+
+FR-10 voice generation and FR-11 video rendering remain planned.
+
+The verified scope does not establish final image suitability,
+complete production readiness or publication authorization.

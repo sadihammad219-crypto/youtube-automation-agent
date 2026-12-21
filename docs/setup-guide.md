@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 5 - Media Workflow Development
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 ## 1. Overview
 
@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–021 create
+the n8n internal database. Application migrations 001–023 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -340,9 +340,9 @@ supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
-linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs, test-only reports, storyboard runs and deterministic storyboard drafts.
+linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs, test-only reports, storyboard runs, deterministic storyboard drafts, image scope approvals, generation authorizations, generation runs, request reservations and generated image records.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02 and SYS-01 have been implemented and tested.
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01, MED-02 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. AGT-07 is partially implemented and synthetic-tested. Live analytics, media production,
 authenticated review interfaces, remaining human approval gates
@@ -397,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard creation is implemented and tested. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard creation and MED-02 authorized static image draft generation are implemented and tested. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -502,8 +502,8 @@ and human script review. A completed run is not publication approval.
 - Never disable claim-text or source-reference validation.
 - Check the exact failed execution and script persistence status
   before performing targeted manual recovery.
-- Keep the updated central error-handler query intact for all fourteen
-  supported run tables.
+- Keep the updated central error-handler query intact for all fifteen
+  supported run tables and image-generation request tracking.
 - Unpublish temporary controlled-error workflows after testing.
 - Actual voiceover duration and independent factual accuracy
   require downstream verification.
@@ -512,7 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–021 in order, including revision and human review references and the required application-role permissions.
+1. Apply migrations 001–023 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -879,7 +879,7 @@ Import the workflow:
 
 `workflows/agents/AGT-05-creative-agent.json`
 
-Import or update the current fourteen-table SYS-01 Central Error Handler after applying migrations through 021.
+Import or update the current fifteen-table SYS-01 Central Error Handler after applying migrations through 023.
 
 Configure the PostgreSQL and existing Groq Bearer Auth credentials.
 Select SYS-01 as the error workflow.
@@ -944,7 +944,7 @@ Import the SEO Agent workflow:
 
 `workflows/agents/AGT-06-seo-agent.json`
 
-Import or update the current fourteen-table Central Error Handler after applying migrations through 021:
+Import or update the current fifteen-table Central Error Handler after applying migrations through 023:
 
 `workflows/shared/SYS-01-central-error-handler.json`
 
@@ -1210,7 +1210,7 @@ SCR-02 error-handler execution test remain outstanding.
 
 ### SCR-03 Fact-Checking Configuration
 
-SCR-03 requires the existing application schema through Migration 020. For the current full project, apply migrations 001–021 in order.
+SCR-03 requires the existing application schema through Migration 020. For the current full project, apply migrations 001–023 in order.
 No additional migration is introduced by SCR-03.
 
 Import or update the following workflows:
@@ -1333,7 +1333,7 @@ Import or update:
 - `workflows/shared/SYS-01-central-error-handler.json`
 - `workflows/media/MED-01-storyboard-creation.json`
 
-The updated Central Error Handler requires Migration 021.
+The current exported Central Error Handler requires migrations through 023.
 
 Bind the PostgreSQL credential to the four database nodes.
 Configure SYS-01 as the MED-01 error workflow.
@@ -1374,3 +1374,140 @@ Unpublish the test workflow immediately after testing.
 
 Do not enable actual media generation based solely on a
 successful MED-01 execution.
+
+### MED-02 Image Generation Configuration
+
+#### Prerequisites
+
+- Completed MED-01 storyboard for an eligible approved script.
+- Separate human approval of the exact image draft scope.
+- Separate provider and request authorization.
+- Cloudflare Workers AI credential.
+- Operator-confirmed free billing plan and available quota.
+
+#### Database Setup
+
+Apply the following migrations in order only if they have not
+already been applied:
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/022_create_media_image_scope_approval.sql
+~~~
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/023_create_media_image_generation.sql
+~~~
+
+Use the trusted database administrator to record human decisions.
+Do not grant authorization-table INSERT or UPDATE privileges to
+the n8n application role.
+
+The application role requires SELECT on the image scope,
+authorization, eligibility and request candidate objects.
+
+Grant SELECT and INSERT on the generation run, request and
+generated image tables. Use restricted column-level UPDATE
+permissions for the run and request lifecycle fields required
+by the reviewed workflow SQL.
+
+Do not grant unrestricted table-level UPDATE or DELETE access.
+
+#### Provider Configuration
+
+1. Create an appropriately scoped Cloudflare Workers AI API token.
+2. Store it in an n8n Bearer Auth credential.
+3. Record the account reference using the trusted authorization process.
+4. Verify provider connectivity and the approved model catalog.
+5. Confirm the billing plan and available quota before authorization.
+
+Model: `@cf/black-forest-labs/flux-1-schnell`.
+
+The tested request policy permits four asset requests,
+one request per asset and four diffusion steps.
+
+Never add the raw token to the HTTP request URL or workflow JSON.
+
+#### Workflow Import
+
+Import or update:
+
+- `workflows/media/MED-02-image-generation.json`
+- `workflows/shared/SYS-01-central-error-handler.json`
+
+Apply migrations through 023 before importing the updated
+Central Error Handler.
+
+Bind the PostgreSQL credential and Cloudflare Bearer Auth credential.
+
+Set SYS-01 as the MED-02 error workflow.
+Publish the corrected SYS-01 revision and verify its active version.
+
+Keep MED-02 inactive.
+
+In Set Image Generation Config, replace:
+
+- `REPLACE_WITH_CHANNEL_PROFILE_UUID`
+- `REPLACE_WITH_GENERATION_AUTHORIZATION_UUID`
+
+Set the matching numeric script version and
+generation version `image_generation_v1`.
+
+#### HTTP Request Configuration
+
+- Method: POST.
+- Authentication: Generic Bearer Auth credential.
+- Account and model: authorized database context.
+- Request body: reserved prompt and authorized diffusion steps.
+- Full response: enabled.
+- Response format: JSON.
+- Timeout: 120000 milliseconds.
+- Follow redirects: disabled.
+- Never error: disabled.
+- Retry on fail: disabled.
+- Stop on error: enabled.
+
+#### Preflight and Execution
+
+Verify the exact workflow connections, typed configuration,
+SQL parameter mappings, credential references and authorization gates.
+
+Perform rollback-based synthetic integration tests before any
+authorized live execution.
+
+Execute the complete workflow manually only when the explicit
+authorization is unused and sufficient free quota is confirmed.
+
+Do not execute the HTTP node independently, replay a completed
+request or retry an uncertain provider response automatically.
+
+#### Verification
+
+The recorded live execution 390 produced:
+
+- Four completed requests.
+- Four unique JPEG images.
+- 1024 x 1024 dimensions for each image.
+- 1323854 total persisted bytes.
+- Matching SHA-256 fingerprints and request linkage.
+- Completed run and pending-review images.
+
+Extract review files outside the repository.
+Use a local image decoder to verify complete decoding and
+compare file fingerprints against stored database hashes.
+
+The development check used Pillow in an isolated uv environment.
+
+#### Troubleshooting
+
+- If no eligible context is returned, inspect the approval lineage
+  and generation authorization without bypassing validation.
+- If a request fails, inspect the exact execution and reservation state.
+- If error tracking is incomplete, verify SYS-01 is active and its
+  saved revision matches its published revision.
+- Do not reset request reservations to force another provider call.
+- Preserve original error logs during authorized run recovery.
+- Keep temporary controlled-error tests unpublished outside testing.
+
+A completed generation run does not approve the images for
+production. Visual review, licensing verification and 9:16
+composition remain required before rendering authorization.

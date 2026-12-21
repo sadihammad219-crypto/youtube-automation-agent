@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 5 - Media Workflow Development
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 ## 1. Technology Selection Principles
 
@@ -258,13 +258,13 @@ remain pending.
 
 ## 8. Media Generation
 
-MED-01 provides deterministic storyboard draft construction using n8n, PostgreSQL and JavaScript. Actual media generation provider integration remains planned.
+MED-01 provides deterministic storyboard draft construction using n8n, PostgreSQL and JavaScript. MED-02 integrates Cloudflare Workers AI for explicitly authorized original static image drafts.
 
-The following services are planned:
+The following media services are implemented or planned:
 
 | Component | Candidate | Status |
 |---|---|---|
-| Image generation | Provider to be selected | Planned |
+| Image generation | Cloudflare Workers AI with FLUX.1 schnell | Implemented and Tested — Draft scope |
 | Voice generation | ElevenLabs or alternative | Not finalized |
 | Stock footage | Licensed media providers | Not finalized |
 | Music and sound | Properly licensed sources | Not finalized |
@@ -365,10 +365,10 @@ The media worker may use Python where technically appropriate.
 | Containers | Docker Compose | Implemented |
 | AI provider | Groq with GPT-OSS 120B | Implemented and Tested |
 | Research APIs | YouTube Data API v3 | Implemented for RES-02, RES-03 and RES-04 |
-| Image provider | Not selected | Pending |
+| Image provider | Cloudflare Workers AI | Implemented and Tested |
 | Voice provider | Not finalized | Pending |
 | Rendering | FFmpeg preferred | Planned |
-| Media storage | S3-compatible | Planned |
+| Media storage | PostgreSQL BYTEA for drafts; S3-compatible production storage | Partially Implemented |
 | Publishing | YouTube Data API v3 | Planned |
 | Analytics validation | PostgreSQL, JavaScript and Groq | Synthetic-tested only |
 | Live analytics | YouTube Analytics API | Planned |
@@ -387,13 +387,13 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01, MED-02 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
 AGT-07 is partially implemented and tested with synthetic fixtures.
 Automated source discovery, live analytics integration, automatic task dispatch,
-stale-run recovery, media generation,
+stale-run recovery, remaining media generation,
 rendering and publishing remain planned implementation work.
 
 ## Human Review and V3 Integration Technologies
@@ -460,7 +460,7 @@ outside the tested implementation.
 | Script preservation | Deterministic JavaScript reconstruction |
 | Application access | Restricted run metadata updates |
 | Storyboard format | Vertical 9:16 Shorts |
-| Media generation | Not implemented |
+| Media generation | Outside AGT-05 scope |
 
 Migration 018 provides the Creative Agent database foundation.
 
@@ -672,7 +672,7 @@ outside the verified implementation.
 | Database access | Restricted PostgreSQL application role |
 | Additional LLM calls | None |
 | External media API calls | None |
-| Failure handling | SYS-01, fourteen application run tables |
+| Failure handling | SYS-01; fourteen run tables at MED-01 milestone |
 | Current output | Unverified storyboard draft |
 | Media production authorization | Blocked |
 
@@ -682,11 +682,57 @@ The tested V3 storyboard includes four timed scenes and twelve
 planned asset requirements, with eight preserved review warnings.
 
 No additional provider dependency or LLM token usage is introduced
-by MED-01. Actual media files have not been generated.
+by MED-01. The storyboard itself contains no generated media files.
 
-Image generation, licensed footage retrieval, voice synthesis,
+Remaining visual assets, licensed footage retrieval, voice synthesis,
 audio timing validation, subtitle synchronization and rendering
 remain future implementation work.
 
 Provider selection must consider cost, reliability, licensing,
 commercial usage terms and automation compatibility.
+
+## MED-02 Image Generation Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n manual seventeen-node workflow |
+| Image provider | Cloudflare Workers AI |
+| Model | @cf/black-forest-labs/flux-1-schnell |
+| Authentication | n8n-managed Bearer Auth |
+| Billing policy | Workers Free, human-attested |
+| Request policy | Four requests, one per authorized asset |
+| Diffusion steps | Four |
+| Processing | Sequential request loop |
+| Response validation | JavaScript |
+| Approval integrity | PostgreSQL immutable snapshots and triggers |
+| Draft image storage | PostgreSQL BYTEA |
+| File integrity | PostgreSQL SHA-256 and byte-count checks |
+| External image verification | Python Pillow through uv |
+| Verified image format | JPEG |
+| Verified image dimensions | 1024 x 1024 |
+| Failure handling | SYS-01, fifteen run tables and request tracking |
+| Automatic retries | Disabled |
+| Production rendering | Not authorized |
+
+The cloud image provider avoids the need for a local GPU-based
+image generation stack within the tested development scope.
+
+Migration 022 introduces human image scope approval.
+Migration 023 introduces generation authorization and persistence.
+
+Execution 390 verified four unique images and complete request
+reconciliation. All extracted files passed full image decoding.
+
+The model catalog and inference response were verified.
+The free billing plan was human-attested, not independently audited.
+
+Provider documentation:
+
+- https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/
+- https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+Generated images are draft artifacts. Output-specific licensing,
+final visual review and production composition remain pending.
+
+PostgreSQL BYTEA is the current bounded draft storage solution.
+Production object storage and artifact retention remain planned.
