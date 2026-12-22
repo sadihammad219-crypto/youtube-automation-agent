@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–023 create
+the n8n internal database. Application migrations 001–024 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -340,11 +340,11 @@ supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
-linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs, test-only reports, storyboard runs, deterministic storyboard drafts, image scope approvals, generation authorizations, generation runs, request reservations and generated image records.
+linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs, test-only reports, storyboard runs, deterministic storyboard drafts, image scope approvals, generation authorizations, generation runs, request reservations, generated image records, footage search authorizations, collection runs, search requests and response-cache records.
 
 RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01, MED-02 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
-have been verified through PostgreSQL. AGT-07 is partially implemented and synthetic-tested. Live analytics, media production,
+have been verified through PostgreSQL. AGT-07 is partially implemented and synthetic-tested. MED-03 is partially implemented with verified no-footage execution and synthetic search/cache integration. Live analytics, live footage search, media production,
 authenticated review interfaces, remaining human approval gates
 and publishing remain under development.
 
@@ -397,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard creation and MED-02 authorized static image draft generation are implemented and tested. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard creation and MED-02 authorized static image draft generation are implemented and tested. MED-03 conditional footage candidate metadata collection is partially implemented; live provider search remains pending. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -502,8 +502,8 @@ and human script review. A completed run is not publication approval.
 - Never disable claim-text or source-reference validation.
 - Check the exact failed execution and script persistence status
   before performing targeted manual recovery.
-- Keep the updated central error-handler query intact for all fifteen
-  supported run tables and image-generation request tracking.
+- Keep the updated central error-handler query intact for all sixteen
+  supported run tables and image-generation and footage-search request tracking.
 - Unpublish temporary controlled-error workflows after testing.
 - Actual voiceover duration and independent factual accuracy
   require downstream verification.
@@ -512,7 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–023 in order, including revision and human review references and the required application-role permissions.
+1. Apply migrations 001–024 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -879,7 +879,7 @@ Import the workflow:
 
 `workflows/agents/AGT-05-creative-agent.json`
 
-Import or update the current fifteen-table SYS-01 Central Error Handler after applying migrations through 023.
+Import or update the current sixteen-run-table and two-request-table SYS-01 Central Error Handler after applying migrations through 024.
 
 Configure the PostgreSQL and existing Groq Bearer Auth credentials.
 Select SYS-01 as the error workflow.
@@ -944,7 +944,7 @@ Import the SEO Agent workflow:
 
 `workflows/agents/AGT-06-seo-agent.json`
 
-Import or update the current fifteen-table Central Error Handler after applying migrations through 023:
+Import or update the current sixteen-run-table and two-request-table Central Error Handler after applying migrations through 024:
 
 `workflows/shared/SYS-01-central-error-handler.json`
 
@@ -1210,7 +1210,7 @@ SCR-02 error-handler execution test remain outstanding.
 
 ### SCR-03 Fact-Checking Configuration
 
-SCR-03 requires the existing application schema through Migration 020. For the current full project, apply migrations 001–023 in order.
+SCR-03 requires the existing application schema through Migration 020. For the current full project, apply migrations 001–024 in order.
 No additional migration is introduced by SCR-03.
 
 Import or update the following workflows:
@@ -1333,7 +1333,7 @@ Import or update:
 - `workflows/shared/SYS-01-central-error-handler.json`
 - `workflows/media/MED-01-storyboard-creation.json`
 
-The current exported Central Error Handler requires migrations through 023.
+The current exported Central Error Handler requires migrations through 024.
 
 Bind the PostgreSQL credential to the four database nodes.
 Configure SYS-01 as the MED-01 error workflow.
@@ -1434,7 +1434,7 @@ Import or update:
 - `workflows/media/MED-02-image-generation.json`
 - `workflows/shared/SYS-01-central-error-handler.json`
 
-Apply migrations through 023 before importing the updated
+Apply migrations through 024 before importing the updated
 Central Error Handler.
 
 Bind the PostgreSQL credential and Cloudflare Bearer Auth credential.
@@ -1511,3 +1511,201 @@ The development check used Pillow in an isolated uv environment.
 A completed generation run does not approve the images for
 production. Visual review, licensing verification and 9:16
 composition remain required before rendering authorization.
+
+### MED-03 Footage Collection Configuration
+
+#### Prerequisites
+
+- Completed MED-01 storyboard for an eligible approved script.
+- Application migrations through Migration 024.
+- Existing PostgreSQL application-role credential.
+- Current SYS-01 Central Error Handler.
+- Separate human search authorization for a positive stock
+  footage search.
+- An appropriately authorized Pixabay API credential for
+  live provider requests.
+
+A storyboard with no stock footage requirements must use
+the `none` search authorization selector. No provider
+request is required for this path.
+
+#### Database Setup
+
+Apply Migration 024 only if it has not already been applied.
+
+~~~bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' < database/migrations/024_create_media_footage_collection.sql
+~~~
+
+The migration is transactional. Do not reapply it after
+successful installation.
+
+The application role requires SELECT on:
+
+- `media_footage_eligible_context`
+- `media_footage_scope_candidates`
+- `media_footage_search_authorizations`
+- `media_footage_search_approved_context`
+- `media_footage_collection_runs`
+- `media_footage_search_requests`
+- `media_footage_search_cache`
+- `media_footage_fresh_cache`
+- `media_footage_candidates`
+
+Grant INSERT only on collection runs, search requests and
+response-cache records.
+
+For a fresh installation, the relevant restricted write grants
+are:
+
+~~~sql
+GRANT INSERT ON
+    public.media_footage_collection_runs,
+    public.media_footage_search_requests,
+    public.media_footage_search_cache
+TO youtube_app;
+
+GRANT UPDATE (
+    status,
+    completed_at,
+    failed_at,
+    failed_stage
+)
+ON public.media_footage_collection_runs
+TO youtube_app;
+
+GRANT UPDATE (
+    status,
+    completed_at,
+    failed_at,
+    failed_stage,
+    response_cache_id
+)
+ON public.media_footage_search_requests
+TO youtube_app;
+~~~
+
+Keep human authorization records read-only to the application
+role. Do not grant unrestricted UPDATE or DELETE access.
+
+#### Provider Configuration
+
+Configure a Pixabay API credential in n8n using Generic
+Query Auth authentication.
+
+- Credential name: Pixabay Free API.
+- Credential parameter name: key.
+- Credential value: the operator's Pixabay API key.
+
+Keep the key inside credential storage. Do not include it
+in workflow parameters, Git exports or documentation.
+
+Confirm the current provider terms and free usage limits
+before authorizing a real search.
+
+#### Workflow Import and Setup
+
+Import or update:
+
+- `workflows/media/MED-03-footage-collection.json`
+- `workflows/shared/SYS-01-central-error-handler.json`
+
+Apply all required migrations through 024 before importing
+the current Central Error Handler.
+
+Bind the local PostgreSQL and Pixabay Query Auth credentials.
+
+Set SYS-01 as the MED-03 error workflow. Publish SYS-01
+and verify that its saved and published version identifiers match.
+
+Keep MED-03 inactive for controlled manual execution.
+
+In Set Footage Collection Config, replace:
+
+- REPLACE_WITH_CHANNEL_PROFILE_UUID
+- REPLACE_WITH_STORYBOARD_UUID
+
+Set the matching numeric script version and collection version
+`footage_collection_v1`.
+
+Use `none` for a storyboard without stock footage requirements.
+For a positive search, use an exact eligible authorization
+identifier from the trusted human approval process.
+
+#### HTTP Request Configuration
+
+- Method: GET.
+- Endpoint: https://pixabay.com/api/videos/
+- Authentication: n8n Query Auth.
+- Query parameters: reserved request payload only.
+- Search policy: pixabay_video_search_v1.
+- Language: en.
+- Video type: film.
+- Safe search: true.
+- Page: 1.
+- Results per page: 5.
+- Order: popular.
+- Full response: enabled.
+- Response format: JSON.
+- Timeout: 30000 milliseconds.
+- Redirects: disabled.
+- Automatic retries: disabled.
+- Never error: disabled.
+- HTTP error output: sanitized failure node.
+- Cache lifetime: 24 hours.
+
+#### Preflight and Execution
+
+Audit workflow connections, SQL parameter mappings,
+credential references, JavaScript syntax and database guards.
+
+Perform rollback-only fixture tests before a real positively
+authorized search.
+
+Execute the entire workflow manually. Do not independently
+execute the provider HTTP node or replay an existing reservation.
+
+A positive live search requires a genuine eligible stock
+footage requirement and exact human search authorization.
+
+Do not create synthetic approvals for real external searches.
+Synthetic fixture authorizations must remain rollback-only.
+
+#### Recorded Verification
+
+Execution 394 completed with `not_required`.
+
+- Four storyboard scenes.
+- Twelve asset requirements.
+- Eight preserved review warnings.
+- Zero stock footage requirements.
+- Zero external search requests.
+- Zero cache records or footage candidates.
+- Verified context and count reconciliation.
+
+Controlled execution 392 produced a failed run with
+a matching centralized error log.
+
+Synthetic positive and negative integration tests verified
+request reservation, response persistence, cache reuse,
+candidate reconciliation and failure handling.
+
+All synthetic records were rolled back.
+
+#### Troubleshooting
+
+- Missing eligibility: verify the storyboard snapshot and script
+  approval without bypassing database guards.
+- Missing positive authorization: stop execution and resolve
+  the human scope approval requirement.
+- Existing fresh cache: use the cache-hit branch.
+- Failed or uncertain external reservation: preserve its state;
+  do not retry automatically.
+- Incorrect failure tracking: verify the active SYS-01 revision.
+- Keep temporary controlled-error tests unpublished.
+
+Actual Pixabay connectivity, credential validity and live
+response compatibility remain unverified. Footage selection,
+asset licensing verification and actual downloads remain pending.
+
+No rendering, automatic dispatch or publication is authorized.

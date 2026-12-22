@@ -258,7 +258,7 @@ remain pending.
 
 ## 8. Media Generation
 
-MED-01 provides deterministic storyboard draft construction using n8n, PostgreSQL and JavaScript. MED-02 integrates Cloudflare Workers AI for explicitly authorized original static image drafts.
+MED-01 provides deterministic storyboard draft construction using n8n, PostgreSQL and JavaScript. MED-02 integrates Cloudflare Workers AI for explicitly authorized original static image drafts. MED-03 configures Pixabay for conditional footage candidate metadata collection, with a verified no-footage path and synthetic search/cache testing.
 
 The following media services are implemented or planned:
 
@@ -266,7 +266,7 @@ The following media services are implemented or planned:
 |---|---|---|
 | Image generation | Cloudflare Workers AI with FLUX.1 schnell | Implemented and Tested — Draft scope |
 | Voice generation | ElevenLabs or alternative | Not finalized |
-| Stock footage | Licensed media providers | Not finalized |
+| Stock footage | Pixabay Free API | Configured; no-footage and synthetic metadata tests passed; live search pending |
 | Music and sound | Properly licensed sources | Not finalized |
 | Subtitle generation | Suitable speech/text processing tools | Planned |
 
@@ -392,6 +392,7 @@ Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
 AGT-07 is partially implemented and tested with synthetic fixtures.
+MED-03 is partially implemented and tested within the conditional footage metadata collection scope.
 Automated source discovery, live analytics integration, automatic task dispatch,
 stale-run recovery, remaining media generation,
 rendering and publishing remain planned implementation work.
@@ -710,7 +711,7 @@ commercial usage terms and automation compatibility.
 | External image verification | Python Pillow through uv |
 | Verified image format | JPEG |
 | Verified image dimensions | 1024 x 1024 |
-| Failure handling | SYS-01, fifteen run tables and request tracking |
+| Failure handling | SYS-01, fifteen run tables and request tracking at MED-02 milestone |
 | Automatic retries | Disabled |
 | Production rendering | Not authorized |
 
@@ -736,3 +737,55 @@ final visual review and production composition remain pending.
 
 PostgreSQL BYTEA is the current bounded draft storage solution.
 Production object storage and artifact retention remain planned.
+
+## MED-03 Footage Collection Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n manual nineteen-node workflow |
+| Provider configured | Pixabay Free API |
+| Authentication | n8n-managed Query Auth |
+| Endpoint | https://pixabay.com/api/videos/ |
+| Search policy | pixabay_video_search_v1 |
+| Result limit | Five candidates |
+| Cache | PostgreSQL JSONB response snapshots |
+| Cache lifetime | 24 hours |
+| Context integrity | PostgreSQL immutable snapshots |
+| Authorization | Human-only database records |
+| Request integrity | PostgreSQL constraints and triggers |
+| Response validation | JavaScript and database validation |
+| Candidate metadata | PostgreSQL derived view |
+| HTTP timeout | 30000 milliseconds |
+| Automatic retries | Disabled |
+| Failure handling | SYS-01, sixteen run tables and two request tables |
+| Actual footage storage | Not implemented |
+| Production rendering | Not authorized |
+
+Migration 024 extends the existing PostgreSQL application
+database without introducing a separate cache service
+or a new LLM dependency.
+
+The configured Pixabay integration collects candidate
+metadata only when the storyboard and search authorization
+permit it.
+
+Cache reuse reduces unnecessary provider requests.
+The recorded V3 storyboard required no stock footage.
+
+Execution 394 completed without an external API call.
+Synthetic integration verified two requests sharing one
+response cache, and all synthetic records were rolled back.
+
+Provider documentation for future authorized search work:
+
+- https://pixabay.com/api/docs/
+- https://pixabay.com/service/license-summary/
+- https://pixabay.com/service/terms/
+
+Actual API connectivity and live provider response compatibility
+remain untested. Provider-side usage and licensing rights are
+not independently verified.
+
+Video downloading, media-file validation, production storage,
+voice synthesis, subtitles and final rendering remain separate
+implementation work.

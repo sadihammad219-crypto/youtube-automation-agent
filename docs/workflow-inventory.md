@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 5 - Media Workflow Development
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 ## 1. Purpose
 
@@ -36,6 +36,7 @@ Workflow identifiers must remain stable after implementation.
 | Planned | Workflow design is identified but implementation has not started |
 | In Progress | Workflow implementation has started |
 | Partially Implemented — Synthetic-Tested | Test-only implementation verified; live integration remains pending |
+| Partially Implemented — Live Search Pending | No-footage execution and synthetic search/cache tests passed; live provider search and footage retrieval remain pending |
 | Blocked | Workflow cannot proceed because of an unresolved dependency |
 
 A workflow must not be marked Tested without execution evidence.
@@ -87,7 +88,7 @@ A workflow must not be marked Tested without execution evidence.
 |---|---|---|---|
 | MED-01 | Storyboard Creation | Construct deterministic storyboard drafts from approved scripts and validated creative plans | Implemented and Tested |
 | MED-02 | Image Generation | Generate explicitly authorized original static image drafts | Implemented and Tested |
-| MED-03 | Footage Collection | Retrieve suitable licensed footage | Planned |
+| MED-03 | Footage Collection | Conditionally collect authorized stock footage candidate metadata with response caching and review restrictions | Partially Implemented — Live Search Pending |
 | MED-04 | Voice Generation | Produce narration audio | Planned |
 | MED-05 | Subtitle Preparation | Prepare synchronized subtitles | Planned |
 | MED-06 | Video Rendering | Submit jobs to the rendering worker | Planned |
@@ -211,7 +212,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained twenty-five workflows. Twenty-two repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, MED-01 and MED-02. AGT-07 is synthetic-tested only. Three temporary test workflows are unpublished and excluded: controlled-error, Groq structured-output and Cloudflare model metadata tests.
+The latest local n8n export contained twenty-six workflows. Twenty-three repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, and MED-01 through MED-03. AGT-07 remains synthetic-tested only. MED-03 has a verified no-footage execution and synthetic search/cache integration evidence; live provider search remains pending. Three temporary test workflows are unpublished and excluded: controlled-error, Groq structured-output and Cloudflare model metadata tests.
 
 ## 17. Future Maintenance
 
@@ -2791,7 +2792,12 @@ recorded V3 Shorts draft-planning scope.
 MED-02 Image Generation is implemented and tested within the
 explicitly authorized four-image draft generation scope.
 
-MED-03 through MED-08 remain planned. Final visual approval,
+MED-03 Footage Collection is partially implemented within the
+optional candidate metadata collection scope. The no-footage path
+is execution-tested; positive search and cache reuse are synthetic-tested.
+Live Pixabay search and actual footage retrieval remain pending.
+
+MED-04 through MED-08 remain planned. Final visual approval,
 asset licensing verification, production composition, narration,
 rendering and publication remain pending.
 
@@ -2941,7 +2947,7 @@ draft records or grant visual and licensing approval.
 
 ### Central Error Handler Integration
 
-SYS-01 now supports fifteen application run tables and
+At the MED-02 milestone, SYS-01 supported fifteen application run tables and
 additional image-generation request failure tracking.
 
 | Execution | Result |
@@ -2994,6 +3000,220 @@ Final database reconciliation:
 - No narration, rendering, automatic dispatch or publication
   was authorized or performed by MED-02.
 
+## MED-03 | Footage Collection
+
+**Status:** Partially Implemented — Live Search Pending
+
+**Workflow ID:** `3z15at08u2ulJ8Cg`
+
+**Export:** `workflows/media/MED-03-footage-collection.json`
+
+**Collection version:** `footage_collection_v1`
+
+**Execution mode:** Manual, conditional and authorization-gated
+
+### Purpose
+
+Determine whether an immutable storyboard requires stock footage
+and conditionally collect authorized candidate metadata.
+
+A storyboard without stock footage requirements completes with
+the `not_required` outcome, without creating a search request,
+calling an external provider or downloading footage.
+
+### Workflow Nodes
+
+1. When clicking Execute workflow
+2. Set Footage Collection Config
+3. Validate Footage Collection Config
+4. Create Footage Collection Run
+5. Validate Footage Collection Run
+6. Footage Search Required
+7. Reserve Footage Search Request
+8. Validate Footage Search Reservation
+9. External Footage Search Required
+10. Request Pixabay Video Search
+11. Reject Pixabay Search Error
+12. Validate Pixabay Video Response
+13. Save Footage Response Cache
+14. Load Cached Footage Response
+15. Complete Footage Search Request
+16. Verify Footage Search Completion
+17. Update Footage Collection Run
+18. Load Footage Collection Verification
+19. Verify Footage Collection Completion
+
+### Conditional Execution and Search Policy
+
+- Only storyboard assets classified as `stock_footage_candidate`
+  are eligible for the positive search path.
+- Human authorization must bind the selected asset, storyboard
+  context and approved search query.
+- A collection run without footage requirements uses the
+  `not_required` mode.
+- Authorized positive searches use either `external_api` or
+  `cache_hit` request mode.
+- Provider configured: Pixabay Free API.
+- Endpoint: `https://pixabay.com/api/videos/`.
+- Search policy: `pixabay_video_search_v1`.
+- Result limit: five candidates.
+- Search filters: English, film, safe search and popular ordering.
+- One external request reservation per authorization.
+- Response cache lifetime: 24 hours.
+- A fresh matching cache must be reused.
+- Recent external request reservations restrict repeated external
+  searches, including conservative handling of failed reservations.
+- HTTP timeout: 30000 milliseconds.
+- HTTP redirects, automatic retries and paid usage are disabled.
+- Provider errors are routed through a sanitized failure node.
+
+Provider credentials remain in n8n credential storage.
+The live Pixabay credential and response format have not been
+verified by an actual external search.
+
+### Database Integration
+
+Migration `024_create_media_footage_collection.sql` introduces
+four application tables and five views.
+
+Tables:
+
+- `media_footage_search_authorizations`
+- `media_footage_collection_runs`
+- `media_footage_search_requests`
+- `media_footage_search_cache`
+
+Views:
+
+- `media_footage_eligible_context`
+- `media_footage_scope_candidates`
+- `media_footage_search_approved_context`
+- `media_footage_fresh_cache`
+- `media_footage_candidates`
+
+Database constraints and validation triggers enforce snapshot
+integrity, authorization scope, immutable request payloads,
+cache linkage, candidate metadata validation and terminal
+status transitions.
+
+The application role can read eligible context, create
+permitted runs, reserve requests and insert validated responses.
+Human authorization records are not writable by the
+application role. Lifecycle updates are restricted to
+authorized columns.
+
+Candidate metadata remains subject to human review and
+licensing verification. A provider URL is not evidence
+of permission to download, use or publish an asset.
+
+### Successful Execution Evidence
+
+| Property | Result |
+|---|---|
+| n8n execution | 394 |
+| Script version | V3 |
+| Collection mode | not_required |
+| Collection outcome | not_required |
+| Workflow verification | Passed |
+| Final run status | completed |
+| Storyboard scenes | 4 |
+| Asset requirements | 12 |
+| Preserved review warnings | 8 |
+| Stock footage requirements | 0 |
+| Search requests | 0 |
+| External search requests | 0 |
+| Cache records | 0 |
+| Candidate metadata records | 0 |
+| Downloaded footage files | 0 |
+| Context snapshot integrity | Passed |
+| Count reconciliation | Passed |
+| Publication authorized | false |
+
+Execution 394 followed the False branch of
+`Footage Search Required`, bypassing all search and cache
+processing nodes and completing through the final
+database verification branch.
+
+### Synthetic Positive and Negative Testing
+
+- Migration structure, rollback dry-run and role permissions verified.
+- All nineteen workflow nodes and connections verified.
+- Seven PostgreSQL queries and seven JavaScript code nodes audited.
+- Zero-footage database integration passed.
+- Valid synthetic Pixabay response and zero-result fixtures accepted.
+- Invalid HTTP status, counts, URLs, duplicate candidates,
+  duration, dimensions and execution context rejected.
+- A rollback-only stock footage fixture was created using
+  existing creative and storyboard validation guards.
+- Synthetic external-response persistence and cache-hit
+  integration produced two completed search requests.
+- Both synthetic requests referenced one shared cache record.
+- One candidate per synthetic run was reconciled.
+- Fresh-cache external request attempts rejected.
+- Modified request payloads rejected.
+- Premature collection completion rejected.
+- Terminal run transitions rejected.
+- Application cache modification rejected.
+- Malformed cached responses rejected.
+- All synthetic transactions rolled back with no residual records.
+- The original V3 storyboard remained unchanged.
+
+These tests did not contact Pixabay or download footage.
+
+### Central Error Handler Integration
+
+SYS-01 now supports sixteen application run tables and
+two request tables: image generation and footage search.
+
+| Execution | Result |
+|---|---|
+| 392 | Actual controlled failure; footage collection run marked failed |
+| 394 | Successful manual no-footage collection |
+
+Request-level failure handling was additionally verified using
+the actual saved SYS-01 SQL in a rollback-only integration test.
+
+Final database reconciliation:
+
+- Failed controlled runs: 1.
+- Completed no-footage runs: 1.
+- Running runs: 0.
+- Persistent search authorizations: 0.
+- Persistent search requests: 0.
+- Cache records: 0.
+- Footage candidates: 0.
+- Unauthorized publication records: 0.
+
+### Export Verification
+
+- Workflow configuration and connections preserved.
+- Nineteen-node workflow JSON readback passed.
+- Profile and storyboard selectors replaced with portable placeholders.
+- Default search authorization selector is `none`.
+- Pixabay credential reference exported without its secret.
+- Known live UUID and secret-pattern scans passed.
+- Temporary test workflows excluded.
+- MED-03 remains inactive for controlled manual execution.
+- Only SYS-01 Central Error Handler remains active.
+
+### Restrictions and Testing Limitations
+
+- Actual Pixabay API search remains untested.
+- Live provider credential validity, response compatibility and
+  provider-side usage are not independently verified.
+- Positive search and cache-hit database paths were
+  synthetic-tested, not verified through a live n8n provider run.
+- Full cache-expiry, concurrency and broad regression
+  testing remain pending.
+- Direct node execution and trusted-editor changes can bypass
+  normal sequencing; controlled full-workflow execution is required.
+- Raw HTTP error execution history may contain sensitive
+  request details despite sanitized central error messages.
+- No actual stock footage file was selected or downloaded.
+- Human review and asset licensing verification remain required.
+- Paid usage, automatic retries, rendering, automatic
+  dispatch and publication remain unauthorized.
+
 ## Application Database Migrations
 
 | Migration | Purpose |
@@ -3021,3 +3241,4 @@ Final database reconciliation:
 | `021_create_media_storyboard.sql` | Approval-gated storyboard context, deterministic draft manifests, run tracking and persistence validation |
 | `022_create_media_image_scope_approval.sql` | Human approval of exact static image draft requirements and preserved warning snapshots |
 | `023_create_media_image_generation.sql` | Provider authorization, request reservations, generated image storage and lifecycle validation |
+| `024_create_media_footage_collection.sql` | Optional footage eligibility, human search authorization, request reservations, response caching and candidate metadata validation |

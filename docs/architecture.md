@@ -68,6 +68,12 @@ flowchart TD
     IS -->|Approved scope| IA{"Provider and Request Authorization"}
     IA -->|Authorized| IG["MED-02 Static Image Drafts"]
     IG --> MA{"Future Production Media Review"}
+    SB --> FS{"Stock Footage Required?"}
+    FS -->|No| FN["MED-03 Not Required"]
+    FS -->|Yes| FSA{"Human Search Authorization"}
+    FSA -->|Authorized| FM["MED-03 Candidate Metadata"]
+    FN --> MA
+    FM --> MA
     MA -->|Separately authorized| M["Media Production"]
     MA -->|Revision required| CP
     A -->|Revision| SR
@@ -162,6 +168,19 @@ Separate manual storyboard planning path:
         -> Pending visual and licensing review
         -> Future production media authorization
 
+Separate manual footage candidate collection path:
+
+    Completed immutable storyboard draft
+        -> MED-03 eligibility and footage scope validation
+        -> No footage required: complete without API calls
+        -> Footage required: verify exact human search authorization
+        -> Reserve authorized search request
+        -> Reuse fresh cache or request provider metadata
+        -> Validate and persist response metadata
+        -> Reconcile request, cache and candidate records
+        -> Pending human footage and licensing review
+        -> Future separate footage selection and download authorization
+
 The research and fact-check approval requirements are represented
 in the plan. AGT-03 enforces the recorded research approval gate.
 APR-02 verifies recorded human fact-check and editorial approval
@@ -248,9 +267,14 @@ MED-01 implements deterministic storyboard draft construction from approved scri
 MED-02 implements separately authorized original static image draft
 generation through Cloudflare Workers AI.
 
+MED-03 implements conditional stock footage candidate metadata
+collection with human search authorization and response caching.
+The no-footage path is execution-tested; positive search and cache
+reuse are synthetic-tested. Live provider integration remains pending.
+
 The following production capabilities remain planned:
 
-- Retrieve licensed footage and prepare remaining visual assets.
+- Verify live footage search, select licensed footage, authorize downloads and prepare remaining visual assets.
 - Verify and compose generated image drafts for the target aspect ratio.
 - Generate voiceovers.
 - Prepare subtitles.
@@ -527,7 +551,7 @@ The following components are planned but not yet implemented:
 - Additional script revision cycles beyond V3.
 - Audio-based narration timing verification.
 - Revision concurrency hardening and complete retry accounting.
-- Remaining visual asset generation, footage collection and voice generation integrations.
+- Remaining visual asset generation, live footage search, authorized footage retrieval and voice generation integrations.
 - Video rendering worker and production media storage.
 - Authenticated human review interfaces and downstream approval workflows.
 - YouTube OAuth publishing and analytics.
@@ -552,7 +576,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 5 - Media Workflow Development: MED-01 deterministic storyboard creation and MED-02 separately authorized static image draft generation are implemented and tested for the recorded V3 Shorts draft. Final visual approval, licensing verification, remaining media workflows and production authorization remain pending.
+Phase 5 - Media Workflow Development: MED-01 deterministic storyboard creation and MED-02 separately authorized static image draft generation are implemented and tested for the recorded V3 Shorts draft. MED-03 is partially implemented with verified no-footage execution and synthetic positive search/cache testing. Live Pixabay search, final visual approval, licensing verification, remaining media workflows and production authorization remain pending.
 
 Phase 4 script workflows SCR-01 through SCR-04 are implemented and tested within the manual Shorts scope. Production hardening and additional regression testing remain pending.
 
@@ -1173,7 +1197,7 @@ with a matching persisted image.
 
 ### Error Handling
 
-SYS-01 supports fifteen application run tables and additional
+At the MED-02 milestone, SYS-01 supported fifteen application run tables and additional
 image-generation request failure transitions.
 
 The stale published handler revision discovered in execution 386
@@ -1208,3 +1232,156 @@ accuracy, output licensing or final production suitability.
 MED-02 remains inactive for controlled manual execution.
 No rendering, automatic dispatch or publication authorization
 is granted by successful image draft generation.
+
+## MED-03 Conditional Footage Collection Architecture
+
+### Scope and Authorization Boundaries
+
+MED-03 consumes a completed immutable storyboard from MED-01.
+It does not modify approved script or storyboard snapshots.
+
+Only assets classified as `stock_footage_candidate` enter
+the positive search eligibility path.
+
+An exact human authorization binds the asset, storyboard
+context, canonical query and search policy.
+
+Creative planning approval and image generation authorization
+do not authorize external footage searches or downloads.
+
+### Execution Flow
+
+~~~mermaid
+flowchart TD
+    A["Immutable Storyboard"] --> B["Validate Collection Context"]
+    B --> C{"Stock Footage Required?"}
+    C -->|No| N["Not Required"]
+    C -->|Yes with approved scope| D["Reserve Search Request"]
+    C -->|Missing authorization| F["Reject Request"]
+    D --> E{"Fresh Matching Cache?"}
+    E -->|Yes| H["Load Cached Response"]
+    E -->|No| G["Bounded Pixabay Search"]
+    G --> I["Validate Provider Response"]
+    I --> J["Persist Response Cache"]
+    J --> K["Complete Search Request"]
+    H --> K
+    N --> L["Complete Collection Run"]
+    K --> L
+    L --> M["Reconcile Snapshots and Counts"]
+    M --> O["Completed Metadata Collection"]
+    F -. Failure .-> X["SYS-01 Error Handler"]
+    D -. Failure .-> X
+    G -. Sanitized failure .-> X
+    I -. Failure .-> X
+    K -. Failure .-> X
+~~~
+
+The workflow is manually initiated. The diagram does not
+imply automatic dispatch or media production authorization.
+
+### Provider and Cache Policy
+
+- Configured provider: Pixabay Free API.
+- Authentication: n8n-managed Query Auth credential.
+- Fixed HTTPS video search endpoint.
+- Search policy: `pixabay_video_search_v1`.
+- Canonical human-approved query and maximum five results.
+- English, film, safe search and popular ordering.
+- HTTP timeout: 30 seconds.
+- Automatic retries, redirects and paid fallback prohibited.
+- One external request reservation per authorization.
+- Fresh response cache reuse within the configured 24-hour period.
+- Conservative cooldown for recent external request reservations,
+  including failed reservations.
+
+Provider request reservations do not independently establish
+provider-side quota consumption or billing behavior.
+
+### Data Model
+
+Migration `024_create_media_footage_collection.sql` introduces:
+
+- Human-only immutable search authorization records.
+- Collection runs bound to the exact storyboard context.
+- Search request records with `external_api` or `cache_hit` mode.
+- Immutable validated response-cache payloads.
+- Eligible, approved, fresh-cache and candidate metadata views.
+
+Source identifiers, creator references, source-page URLs,
+duration and validated video rendition metadata are preserved
+without downloading media files.
+
+Cache responses are validated against the reserved search
+query, provider, policy and request identity.
+
+Completed candidate metadata is derived from verified
+request and cache relationships.
+
+### Permission and Lifecycle Enforcement
+
+The `youtube_app` role can read eligibility and authorization
+context, create valid runs, reserve requests and persist
+validated cache responses.
+
+It cannot create human authorizations, change immutable
+context snapshots, modify request payloads, edit cached
+responses or delete stored records.
+
+Database constraints and triggers enforce bounded reservations,
+cache reuse, permitted lifecycle transitions and completion
+requirements.
+
+A recent external reservation prevents automatic repeated
+search attempts. A fresh cache blocks a new external
+reservation for the same query and policy.
+
+### Error Handling
+
+SYS-01 integrates sixteen application run tables and two
+request tables after the MED-03 extension.
+
+Collection and footage-search request failures are associated
+with the originating n8n execution identifier.
+
+Controlled execution 392 verified the actual active error
+handler and failed collection run persistence.
+
+A separate rollback-only SQL test verified a running footage
+search request and its parent collection run being marked
+failed by SYS-01 while unrelated runs remained unchanged.
+
+### Verified Development Scope
+
+Execution 394 completed the V3 no-footage path with four
+scenes, twelve asset requirements and eight review warnings.
+
+No search authorization, search request, response cache,
+candidate metadata record or downloaded footage was produced.
+
+Rollback-only synthetic integration tests verified an
+authorized external-response path and a cache-hit path.
+Two completed requests referenced one shared cache response.
+
+Additional tests rejected modified request payloads,
+fresh-cache bypass attempts, premature completion,
+terminal transitions, malformed cache responses and
+unauthorized cache modification.
+
+All synthetic database fixtures were rolled back.
+
+### Remaining Work and Limitations
+
+- Live Pixabay credential and response compatibility testing.
+- Live authorized provider search and end-to-end positive n8n execution.
+- Human footage selection and asset licensing review.
+- Separate authorization for actual footage download.
+- Video file decoding and production integrity checks.
+- Production cache-expiry and concurrency testing.
+- Stronger direct-node execution and replay controls.
+- Sensitive raw HTTP error history protection and retention policies.
+
+Successful metadata validation does not establish visual
+suitability, licensing rights or publication eligibility.
+
+No footage download, paid usage, rendering, automatic dispatch
+or publication is authorized by MED-03.

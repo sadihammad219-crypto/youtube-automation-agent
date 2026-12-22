@@ -334,9 +334,10 @@ Separate human decisions are recorded in administrator-written review tables. AP
 
 #### Failure Handling and Residual Risks
 
-SYS-01 supports failure recording across fifteen application
-run tables and image-generation requests using matching n8n
-execution identifiers and running-status restrictions.
+SYS-01 supports failure recording across sixteen application
+run tables and two request tables, covering image generation
+and footage searches, using matching n8n execution identifiers
+and running-status restrictions.
 
 Controlled failure execution 219 verified error-log linkage
 without generating a revision for the failed execution.
@@ -687,7 +688,7 @@ request payloads and generated image bytes.
 
 #### Failure Handling
 
-SYS-01 now tracks fifteen application run tables and
+At the MED-02 milestone, SYS-01 tracked fifteen application run tables and
 image-generation request failures.
 
 A stale published error-handler revision was detected during
@@ -718,3 +719,87 @@ configuration changes. Keep temporary controlled tests unpublished.
 MED-02 remains inactive for manual execution.
 Generated images remain pending human review and licensing verification.
 Rendering, automatic dispatch and publication remain unauthorized.
+
+### MED-03 Footage Collection Security
+
+#### Authorization and Request Boundaries
+
+- Require immutable storyboard and approved script context.
+- Permit positive search only for stock footage asset requirements.
+- Require exact human search authorization and approved query.
+- Complete zero-footage storyboards without external searches.
+- Enforce one external request reservation per authorization.
+- Restrict search responses to a maximum of five candidates.
+- Reuse fresh matching responses from the 24-hour cache.
+- Restrict repeated external searches after recent reservations,
+  including failed reservations.
+- Disable automatic retries and paid fallback.
+- Do not treat search authorization as footage download permission.
+
+#### Credential and Transport Protection
+
+- Store the Pixabay API key in an n8n-managed Query Auth credential.
+- Use the credential-managed parameter named `key`.
+- Never embed the raw key in a URL, exported JSON or documentation.
+- Restrict the request to the configured HTTPS video search endpoint.
+- Use a 30000-millisecond HTTP timeout.
+- Disable redirects, automatic retries and unauthorized TLS acceptance.
+- Do not enable proxy overrides or automatic pagination.
+- Route provider HTTP failures through a sanitized error node.
+
+The raw HTTP execution history may contain sensitive request
+details, including query authentication information.
+Restrict editor and execution-history access and apply an
+appropriate retention policy.
+
+#### Database Integrity
+
+Migration 024 protects search authorization snapshots,
+request payloads, response-cache records and lifecycle transitions.
+
+- Human authorization records are read-only to `youtube_app`.
+- Permit INSERT only on collection runs, search requests
+  and validated response-cache records.
+- Restrict UPDATE to permitted run/request lifecycle columns
+  and authorized response-cache linkage.
+- Deny application-role modification of cached responses.
+- Deny application-role deletion of stored evidence.
+- Validate provider metadata and source/rendition URL patterns.
+- Verify cache linkage and candidate integrity before completion.
+
+URL and metadata validation do not establish licensing rights,
+content accuracy or permission to download and use footage.
+
+#### Failure Handling
+
+SYS-01 supports sixteen application run tables and two
+request tables.
+
+Controlled execution 392 verified actual error-trigger execution
+and matching failed footage collection run persistence.
+
+A rollback-only SQL test verified both collection and search
+request failure transitions using the actual SYS-01 query.
+
+Unrelated runs remained unchanged. No failed test request
+produced a footage candidate.
+
+Keep the temporary controlled test unpublished outside testing.
+Verify the SYS-01 saved and published revisions match.
+
+#### Residual Risks and Limitations
+
+- Actual Pixabay connectivity and credential validity remain untested.
+- Live provider response compatibility is not independently verified.
+- Trusted-editor changes and direct-node execution can bypass
+  normal workflow sequencing.
+- Reservations are not independent provider billing or quota counters.
+- Full cache-expiry and concurrency testing remain pending.
+- Production log retention and automated stale-run recovery remain pending.
+- Secret-pattern scans are not comprehensive security audits.
+- Broader prior-integration live regression remains pending.
+
+MED-03 remains inactive for controlled manual execution.
+
+Footage selection, licensing verification, downloads, paid usage,
+rendering, automatic dispatch and publication remain unauthorized.

@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard draft construction and MED-02 authorized static image draft generation are implemented and tested. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
+Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard draft construction and MED-02 authorized static image draft generation are implemented and tested. MED-03 is partially implemented within conditional footage candidate metadata collection, with verified no-footage execution and synthetic positive search/cache integration. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -640,10 +640,72 @@ Live execution 390 completed the authorized four-image batch.
 The free billing plan and available quota were human-attested.
 Independent billing verification remains outstanding.
 
-FR-09 is not fully implemented. Licensed footage, motion graphics,
-text overlays and remaining media assets require separate workflows.
+FR-09 is not fully implemented. Static image drafts and optional footage
+candidate metadata collection are implemented within restricted scopes.
+Live footage search, licensing review, authorized footage retrieval,
+motion graphics, text overlays and remaining media assets remain pending.
 
 FR-10 voice generation and FR-11 video rendering remain planned.
 
 The verified scope does not establish final image suitability,
 complete production readiness or publication authorization.
+
+### MED-03 Footage Collection Requirements Status
+
+FR-09 is partially extended through optional stock footage
+candidate metadata collection.
+
+FR-12 includes deterministic storyboard eligibility checks,
+request and cache integrity, bounded response validation,
+metadata count reconciliation and rejection of invalid
+provider-response fixtures.
+
+FR-13 requires explicit human search authorization bound to
+the exact storyboard asset and approved query. Search
+authorization does not authorize footage download or use.
+
+FR-18 includes collection run tracking, search request
+reservations, response cache linkage, lifecycle status and
+centralized run/request failure tracking.
+
+| Acceptance criterion | Status |
+|---|---|
+| Exact storyboard context preserved | Passed |
+| Zero-footage eligibility recognized | Passed |
+| Unnecessary external search skipped | Passed |
+| Human search authorization enforced | Passed - synthetic |
+| Unauthorized request payload rejected | Passed |
+| Positive external-response persistence | Passed - synthetic |
+| Fresh response cache reuse | Passed - synthetic |
+| Duplicate external attempt with fresh cache rejected | Passed |
+| Malformed cached response rejected | Passed |
+| Premature completion rejected | Passed |
+| Terminal run transition blocked | Passed |
+| Application-role cache modification blocked | Passed |
+| Completed candidate metadata reconciled | Passed - synthetic |
+| Full nineteen-node no-footage execution | Passed |
+| Actual controlled failure and error linkage | Passed |
+| Search request failure tracking | Passed - synthetic |
+| Synthetic fixtures rolled back | Passed |
+| Live Pixabay API connectivity and search | Pending |
+| Actual footage selection and download | Pending |
+| Asset licensing and visual review | Pending |
+| Production rendering and publication authorization | Pending |
+
+Migration `024_create_media_footage_collection.sql` implements
+footage eligibility, human search authorization, collection runs,
+request reservations, validated response caching and derived
+candidate metadata.
+
+Execution 394 verified the no-footage completion path.
+Controlled execution 392 verified collection run failure tracking.
+
+Synthetic positive integration created two completed requests
+sharing one cached response. All test records were rolled back.
+The original storyboard remained unchanged.
+
+FR-09 remains partially implemented. Candidate metadata is not
+a downloaded media asset and does not establish licensing rights.
+
+No paid usage, automatic retries, footage download, rendering,
+automatic dispatch or publication is authorized by MED-03.

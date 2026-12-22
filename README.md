@@ -82,7 +82,7 @@ See `docs/setup-guide.md` for complete instructions.
 
 **Phase 5 — Media Workflow Development: In Progress**
 
-Phase 4 script workflows are implemented and tested within the manual Shorts scope. MED-01 provides deterministic storyboard draft construction. MED-02 provides explicitly authorized static image draft generation.
+Phase 4 script workflows are implemented and tested within the manual Shorts scope. MED-01 provides deterministic storyboard draft construction. MED-02 provides explicitly authorized static image draft generation. MED-03 implements optional stock footage candidate metadata collection, with verified no-footage execution and synthetic search/cache integration.
 
 Phase 3 core draft-generation agents are implemented. Live analytics and automatic specialist-agent dispatch remain pending.
 
@@ -92,7 +92,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, supporting failure tracking across fifteen application run tables and image-generation requests.
+- `SYS-01 | Central Error Handler`, supporting failure tracking across sixteen application run tables and image-generation and footage-search requests.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
@@ -111,13 +111,14 @@ Implemented and verified:
 - `AGT-05 | Creative Agent`, including approval-gated visual planning, timed storyboard scenes, proposed asset requirements and creative review warnings.
 - `MED-01 | Storyboard Creation`, including approval-gated deterministic scene timelines, asset manifests, preserved creative review warnings and verified storyboard persistence.
 - `MED-02 | Image Generation`, including separate human scope approval, provider authorization, bounded image requests, immutable image storage and verified batch completion.
+- `MED-03 | Footage Collection`, including conditional eligibility, human search authorization, bounded reservations, response caching and candidate metadata reconciliation. Live provider search remains pending.
 - `AGT-06 | SEO Agent`, including version-specific metadata drafts, source-linked descriptions, title normalization and relevance-based keyword recommendations.
 - `AGT-07 | Analytics Agent`, partially implemented and tested using synthetic fixtures, deterministic metrics, structured interpretations and test-only reports.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
-- Shared workflow error logging and failure tracking across fifteen application run tables, including additional image-generation request failure tracking.
-- Database migrations 001–023.
-- Twenty-two repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, MED-01 and MED-02.
+- Shared workflow error logging and failure tracking across sixteen application run tables and two request tables.
+- Database migrations 001–024.
+- Twenty-three repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, and MED-01 through MED-03.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -140,7 +141,7 @@ Not yet implemented:
 - Live AGT-07 analytics integration and automatic task dispatch.
 - Automated stale-run recovery.
 - Independent external source verification, V4+ revision cycles, and approval revocation and supersession.
-- Final storyboard and image approval, asset licensing verification, footage collection, audio generation, subtitle preparation and video rendering.
+- Final storyboard and image approval, asset licensing verification, live stock footage search and retrieval, audio generation, subtitle preparation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.
 - Automated API data retention, historical derived-data cleanup and production compliance review.
@@ -471,7 +472,7 @@ with SHA-256 fingerprints and verified request linkage.
 
 Controlled failure executions 386 and 388 verified failure tracking
 and correction of a stale published error-handler revision.
-SYS-01 now supports fifteen run tables and image request tracking.
+At the MED-02 milestone, SYS-01 supported fifteen run tables and image request tracking.
 
 MED-02 remains a manual draft-generation workflow.
 Provider billing was not independently audited.
@@ -484,4 +485,61 @@ Workflow export:
 
 `workflows/media/MED-02-image-generation.json`
 
-Phase 5 remains in progress. MED-03 through MED-08 remain planned.
+## Optional Stock Footage Candidate Collection
+
+MED-03 evaluates the exact storyboard snapshot and checks whether
+any asset requires stock footage. If none is required, the workflow
+completes with the `not_required` outcome without searching
+an external provider.
+
+Migration `024_create_media_footage_collection.sql` implements
+human search authorization, immutable request reservations,
+24-hour response caching and candidate metadata validation.
+
+The configured provider is Pixabay Free API.
+Positive searches require an exact approved asset and query.
+Fresh cached responses are reused instead of making another
+external request.
+
+| Verified property | Result |
+|---|---|
+| Successful manual execution | 394 |
+| Controlled failure execution | 392 |
+| Workflow nodes | 19 |
+| Script version | V3 |
+| Collection outcome | not_required |
+| Storyboard scenes | 4 |
+| Asset requirements | 12 |
+| Preserved review warnings | 8 |
+| Stock footage requirements | 0 |
+| External search requests | 0 |
+| Persisted footage candidates | 0 |
+| Downloaded footage files | 0 |
+| Context and count reconciliation | Passed |
+
+Rollback-only synthetic tests verified positive search
+response persistence, cache reuse, candidate linkage,
+negative guards and run/request failure tracking.
+
+Two synthetic completed requests shared a single cache
+record. All synthetic database records were rolled back.
+The original storyboard remained unchanged.
+
+SYS-01 supports sixteen application run tables and
+two request tables following the MED-03 integration.
+
+MED-03 remains partially implemented within optional
+candidate metadata collection. Actual Pixabay API search,
+live provider response compatibility, footage selection,
+licensing verification and download remain pending.
+
+No paid usage, automatic retry, rendering, automatic dispatch
+or publication is authorized by MED-03.
+
+Workflow export:
+
+`workflows/media/MED-03-footage-collection.json`
+
+The workflow remains inactive for controlled manual execution.
+
+Phase 5 remains in progress. MED-04 through MED-08 remain planned.
