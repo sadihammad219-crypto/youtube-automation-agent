@@ -334,9 +334,9 @@ Separate human decisions are recorded in administrator-written review tables. AP
 
 #### Failure Handling and Residual Risks
 
-SYS-01 supports failure recording across sixteen application
-run tables and two request tables, covering image generation
-and footage searches, using matching n8n execution identifiers
+SYS-01 supports failure recording across seventeen application
+run tables and three request tables, covering image generation,
+footage searches and voice generation, using matching n8n execution identifiers
 and running-status restrictions.
 
 Controlled failure execution 219 verified error-log linkage
@@ -772,7 +772,7 @@ content accuracy or permission to download and use footage.
 
 #### Failure Handling
 
-SYS-01 supports sixteen application run tables and two
+At the MED-03 milestone, SYS-01 supported sixteen application run tables and two
 request tables.
 
 Controlled execution 392 verified actual error-trigger execution
@@ -803,3 +803,95 @@ MED-03 remains inactive for controlled manual execution.
 
 Footage selection, licensing verification, downloads, paid usage,
 rendering, automatic dispatch and publication remain unauthorized.
+
+
+### MED-04 Local Voice Generation Security
+
+#### Authorization and Request Integrity
+
+- Require an administrator-recorded generation authorization.
+- Bind the authorization to exact storyboard and narration snapshots.
+- Permit one live run per generation authorization.
+- Limit reservations to approved narration segments in sequence.
+- Require one authorized request claim before local inference.
+- Reject modified narration, unauthorized voice settings and replay.
+- Preserve terminal run, request and audio records.
+- Never automatically retry a consumed or uncertain worker claim.
+- Require separate downstream review and production authorization.
+
+#### Worker Authentication and Database Permissions
+
+The `TTS_WORKER_TOKEN` and `TTS_WORKER_DB_PASSWORD` values
+must remain in the private `.env` file and must never be committed.
+
+n8n stores the worker token in its Bearer Auth credential storage.
+Only the reserved request UUID and n8n execution identifier
+are sent in the HTTP request body.
+
+The dedicated `youtube_tts_worker` role has restricted login
+privileges and executes the authorized request-claim function.
+It has no direct application table access.
+
+The `youtube_app` role can read eligible context, reserve
+authorized requests and insert validated audio records.
+It cannot create human authorizations, directly claim worker
+requests or modify immutable narration and audio bytes.
+
+Migration 025 enforces these lifecycle and integrity boundaries
+through constraints, triggers and a restricted claim function.
+
+#### Container and Transport Protection
+
+- Local CPU inference without an external narration API.
+- Non-root container user.
+- Read-only root filesystem and model volume.
+- Dropped Linux capabilities and no-new-privileges.
+- CPU, memory and process limits.
+- No host-published TTS worker port.
+- Fixed model and voice artifact SHA-256 fingerprints.
+- One inference at a time and disabled automatic HTTP retries.
+- Sanitized failure messages without logging raw credentials.
+
+The phonemizer runtime requires a bounded executable `/tmp`
+filesystem to load a temporary shared library. This is a
+deliberate compatibility exception to filesystem hardening.
+
+Internal worker HTTP is restricted to the trusted Docker
+development environment. No independent egress isolation,
+TLS protection or public production API security is established.
+
+Privileged Docker users can inspect service configuration and
+environment values. Docker and n8n editor access must therefore
+remain restricted to authorized operators.
+
+#### Audio Persistence and Failure Handling
+
+Persisted WAV audio is bounded, fingerprinted and linked to
+the exact reserved narration request. Independent SHA-256,
+WAV metadata and complete PCM decoding checks were verified.
+
+SYS-01 now integrates seventeen application run tables and
+three request tables, for twenty failure update targets.
+
+Voice run failure handling precedes dependent request failure
+updates to follow the worker claim lock order.
+
+The actual controlled n8n failure and rollback-only claimed
+request failure tests passed. This does not establish complete
+concurrent execution or interruption recovery guarantees.
+
+#### Remaining Security and Review Work
+
+- Protect raw execution history containing Base64 audio and metadata.
+- Establish execution and media retention policies.
+- Complete concurrency, replay and interruption recovery testing.
+- Investigate the human-reported ping-like sound without overwriting
+  original generated audio.
+- Complete human audio, licensing and timeline alignment review.
+- Require explicit new authorization for any permitted regeneration.
+- Keep MED-04 and temporary controlled tests unpublished.
+- Stop the optional TTS worker when it is not needed.
+
+Successful draft generation does not provide publication approval.
+Voice cloning, paid usage, automatic retries, rendering, automatic
+dispatch and publication remain unauthorized.

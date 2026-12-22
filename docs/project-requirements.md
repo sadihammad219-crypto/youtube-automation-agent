@@ -82,7 +82,7 @@ The following decisions are not finalized:
 - Primary content language.
 - Shorts, long-form or mixed video format.
 - Content publishing frequency.
-- Image, video and voice providers.
+- Final production media providers and output-specific licensing; image and narration draft providers have been selected for development.
 - Rendering and media storage provider.
 - Budget and expected cost per video.
 
@@ -139,7 +139,7 @@ These requirements describe the intended system.
 Their acceptance criteria will be validated during the relevant
 implementation and testing phases.
 
-Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard draft construction and MED-02 authorized static image draft generation are implemented and tested. MED-03 is partially implemented within conditional footage candidate metadata collection, with verified no-footage execution and synthetic positive search/cache integration. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
+Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard draft construction and MED-02 authorized static image draft generation are implemented and tested. MED-03 is partially implemented within conditional footage candidate metadata collection, with verified no-footage execution and synthetic positive search/cache integration. MED-04 is implemented and tested within explicitly authorized local narration draft generation. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. All six core research workflows are implemented and tested. AGT-01 draft task planning, AGT-02 manual research analysis, AGT-03 approved-research draft scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested.
 
 FR-04 is implemented through RES-04, with verified public channel
 and recent video collection, persistence and failure handling.
@@ -645,7 +645,7 @@ candidate metadata collection are implemented within restricted scopes.
 Live footage search, licensing review, authorized footage retrieval,
 motion graphics, text overlays and remaining media assets remain pending.
 
-FR-10 voice generation and FR-11 video rendering remain planned.
+At the MED-02 milestone, FR-10 voice generation and FR-11 video rendering remained planned.
 
 The verified scope does not establish final image suitability,
 complete production readiness or publication authorization.
@@ -709,3 +709,64 @@ a downloaded media asset and does not establish licensing rights.
 
 No paid usage, automatic retries, footage download, rendering,
 automatic dispatch or publication is authorized by MED-03.
+
+
+### MED-04 Voice Generation Requirements Status
+
+FR-10 is implemented and tested within the separately
+authorized narration audio draft scope.
+
+FR-09 is extended through local narration audio generation
+and immutable draft storage. Asset licensing and production
+suitability remain pending.
+
+FR-12 includes narration fingerprint validation, request linkage,
+PCM WAV structure verification, audio SHA-256 integrity,
+full independent PCM decoding and duration reconciliation.
+
+FR-13 requires a separate human generation authorization bound
+to the exact approved storyboard and narration snapshot.
+Voice generation authorization does not approve audio quality,
+rendering or publication.
+
+FR-18 includes generation runs, sequential request reservations,
+one-time worker claims, inference timings, verified audio records
+and centralized run/request failure tracking.
+
+| Acceptance criterion | Status |
+|---|---|
+| Exact approved narration preserved | Passed |
+| Explicit human generation authorization | Passed |
+| Bounded sequential request reservation | Passed |
+| One-time restricted worker claim | Passed |
+| Unauthorized worker requests rejected | Passed |
+| Local CPU inference | Passed |
+| Full eighteen-node live workflow | Passed |
+| Four narration drafts generated | Passed |
+| WAV metadata and SHA-256 integrity | Passed |
+| Independent complete audio decoding | Passed |
+| Actual duration reconciliation | Passed |
+| Controlled failure and error-log linkage | Passed |
+| Claimed-request failure tracking | Passed - synthetic |
+| Synthetic records rolled back | Passed |
+| Audio quality and pronunciation approval | Pending |
+| Intermittent ping-like sound investigation | Pending |
+| Asset and voice licensing verification | Pending |
+| Scene timeline alignment and subtitles | Pending |
+| Final video rendering | Pending |
+| Publication authorization | Not granted |
+
+Migration `025_create_media_voice_generation.sql` implements the
+narration authorization, reservation, worker-claim and audio
+persistence lifecycle.
+
+Execution 399 completed four authorized narration requests.
+The measured total duration was 47319 milliseconds against
+a storyboard estimate of 45000 milliseconds.
+
+The human reviewer reported a slight microphone-like ping
+artifact. Its source has not been confirmed. The original
+audio files remain unchanged and unapproved for production.
+
+No paid usage, automatic retries, voice cloning, rendering,
+automatic dispatch or publication is authorized by MED-04.

@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 5 - Media Workflow Development
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 ## 1. Overview
 
@@ -330,7 +330,7 @@ Verified components:
 - PostgreSQL workflow persistence.
 
 The application database `youtube_agent_app` is separate from
-the n8n internal database. Application migrations 001–024 create
+the n8n internal database. Application migrations 001–025 create
 channel profiles, keyword research runs and video evidence, trend
 discovery runs, video snapshots, legacy topic signals, lifecycle tracking,
 shared workflow error logs, competitor registry, analysis runs,
@@ -340,9 +340,9 @@ supervisor agent runs, validated task plans, research agent runs
 and structured research reports, human research-report reviews,
 scriptwriter agent runs, structured draft scripts, fact-check
 agent runs, evidence assessment reports, revision runs,
-linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs, test-only reports, storyboard runs, deterministic storyboard drafts, image scope approvals, generation authorizations, generation runs, request reservations, generated image records, footage search authorizations, collection runs, search requests and response-cache records.
+linked assessment snapshots, versioned script drafts, human fact-check reviews, script approval records, creative agent runs, structured creative plans, SEO runs, metadata drafts, synthetic analytics input snapshots, analytics runs, test-only reports, storyboard runs, deterministic storyboard drafts, image scope approvals, generation authorizations, generation runs, request reservations, generated image records, footage search authorizations, collection runs, search requests and response-cache records, voice generation authorizations, narration requests, one-time worker claims and generated WAV audio records.
 
-RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01, MED-02 and SYS-01 have been implemented and tested.
+RES-01, RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01, MED-02, MED-04 and SYS-01 have been implemented and tested.
 RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06 and SCR-04 successful and controlled failure paths
 have been verified through PostgreSQL. AGT-07 is partially implemented and synthetic-tested. MED-03 is partially implemented with verified no-footage execution and synthetic search/cache integration. Live analytics, live footage search, media production,
 authenticated review interfaces, remaining human approval gates
@@ -397,7 +397,7 @@ RES-05 does not require YouTube API access or an LLM provider.
 
 RES-06 does not require a YouTube API key or an LLM provider. Research briefs retain pending review status and are not publishing approvals.
 
-Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard creation and MED-02 authorized static image draft generation are implemented and tested. MED-03 conditional footage candidate metadata collection is partially implemented; live provider search remains pending. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
+Current stage: Phase 5 - Media Workflow Development. MED-01 deterministic storyboard creation and MED-02 authorized static image draft generation are implemented and tested. MED-03 conditional footage candidate metadata collection is partially implemented; live provider search remains pending. MED-04 local narration draft generation is implemented and tested. SCR-01 through SCR-04 are implemented and tested within the current manual Shorts scope. AGT-01 draft planning, AGT-02 manual research analysis, AGT-03 approved-research scriptwriting, AGT-04 revision-aware supplied-evidence assessment and SCR-04 targeted script revision are implemented and tested. Production compliance work remains pending.
 
 ### AGT-01 Configuration
 
@@ -512,7 +512,7 @@ and human script review. A completed run is not publication approval.
 
 ### AGT-04 Configuration
 
-1. Apply migrations 001–024 in order, including revision and human review references and the required application-role permissions.
+1. Apply migrations 001–025 in order, including revision and human review references and the required application-role permissions.
 2. Grant SELECT, INSERT and UPDATE on `fact_check_agent_runs`
    to the application role.
 3. Grant SELECT and INSERT on `fact_check_agent_reports`.
@@ -1210,7 +1210,7 @@ SCR-02 error-handler execution test remain outstanding.
 
 ### SCR-03 Fact-Checking Configuration
 
-SCR-03 requires the existing application schema through Migration 020. For the current full project, apply migrations 001–024 in order.
+SCR-03 requires the existing application schema through Migration 020. For the current full project, apply migrations 001–025 in order.
 No additional migration is introduced by SCR-03.
 
 Import or update the following workflows:
@@ -1709,3 +1709,302 @@ response compatibility remain unverified. Footage selection,
 asset licensing verification and actual downloads remain pending.
 
 No rendering, automatic dispatch or publication is authorized.
+
+
+### MED-04 Local Voice Generation Setup
+
+#### Prerequisites
+
+- Completed immutable MED-01 storyboard and approved script.
+- Application migrations through Migration 025.
+- Separate human narration generation authorization.
+- Current active SYS-01 Central Error Handler.
+- Local CPU inference resources and Docker Compose.
+
+The optional TTS worker uses `compose.tts.yaml` and is not
+started by the base Compose configuration.
+
+#### Environment Secrets
+
+Add the following variables to the private `.env` file:
+
+- `TTS_WORKER_TOKEN`
+- `TTS_WORKER_DB_PASSWORD`
+
+Generate separate 64-character hexadecimal secrets using
+`openssl rand -hex 32`. Preserve existing secrets when restarting
+an existing installation.
+
+Keep only placeholders in `.env.example`.
+Do not expose the token or database password in documentation,
+exported workflows, shell history or logs.
+
+#### Model Artifact Setup
+
+On a fresh installation, download the pinned model artifacts
+outside the repository and verify their fingerprints.
+
+~~~bash
+(
+set -euo pipefail
+
+MODEL_DIR="$HOME/.cache/youtube-automation-agent/med04/models"
+mkdir -p "$MODEL_DIR"
+cd "$MODEL_DIR"
+
+BASE="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1"
+
+curl --fail --location --proto '=https' --proto-redir '=https' \
+  "$BASE/kokoro-v1.0.int8.onnx" \
+  -o kokoro-v1.0.int8.onnx.part
+
+echo "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c  kokoro-v1.0.int8.onnx.part" |
+sha256sum -c -
+
+mv kokoro-v1.0.int8.onnx.part kokoro-v1.0.int8.onnx
+
+curl --fail --location --proto '=https' --proto-redir '=https' \
+  "$BASE/voices-v1.0.bin" \
+  -o voices-v1.0.bin.part
+
+echo "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin.part" |
+sha256sum -c -
+
+mv voices-v1.0.bin.part voices-v1.0.bin
+)
+~~~
+
+Do not download or replace verified artifacts unnecessarily.
+Model artifacts and generated audio are not committed to Git.
+
+#### Database Setup
+
+Apply Migration 025 once, after the preceding migrations:
+
+~~~bash
+docker compose exec -T postgres sh -c \
+'exec psql -U "$POSTGRES_USER" -d youtube_agent_app -v ON_ERROR_STOP=1' \
+< database/migrations/025_create_media_voice_generation.sql
+~~~
+
+Do not reapply an already installed migration.
+
+For a fresh installation, the PostgreSQL administrator must
+create the dedicated worker role and assign its password to
+match the private environment value. In an interactive owner
+psql session, create the role only if it does not already exist:
+
+~~~sql
+CREATE ROLE youtube_tts_worker
+LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+NOINHERIT NOREPLICATION NOBYPASSRLS
+CONNECTION LIMIT 2;
+
+SET password_encryption = 'scram-sha-256';
+
+\password youtube_tts_worker
+~~~
+
+The password prompt must receive the same value as
+`TTS_WORKER_DB_PASSWORD`. Do not expose that value in an SQL
+command or printed output.
+
+Grant the restricted worker permissions:
+
+~~~sql
+GRANT CONNECT ON DATABASE youtube_agent_app TO youtube_tts_worker;
+
+GRANT USAGE ON SCHEMA public TO youtube_tts_worker;
+
+GRANT EXECUTE ON FUNCTION
+    public.claim_media_voice_request(UUID, TEXT)
+TO youtube_tts_worker;
+~~~
+
+The worker role must not have direct application table access.
+The claim function must not be executable by the public or
+the application role.
+
+Configure the application role using the following scoped grants:
+
+~~~sql
+GRANT SELECT ON
+    public.media_voice_eligible_context,
+    public.media_voice_generation_authorizations,
+    public.media_voice_generation_eligible_context,
+    public.media_voice_request_candidates,
+    public.media_voice_generation_runs,
+    public.media_voice_generation_requests,
+    public.media_generated_voice_audio
+TO youtube_app;
+
+GRANT INSERT (
+    generation_authorization_id,
+    storyboard_id,
+    authorization_snapshot,
+    n8n_execution_id,
+    generation_version,
+    execution_mode,
+    expected_request_count,
+    status
+)
+ON public.media_voice_generation_runs TO youtube_app;
+
+GRANT INSERT (
+    voice_generation_run_id,
+    generation_authorization_id,
+    sequence_number,
+    scene_id,
+    segment_id,
+    narration_text,
+    narration_sha256,
+    estimated_duration_ms,
+    request_payload,
+    status
+)
+ON public.media_voice_generation_requests TO youtube_app;
+
+GRANT INSERT (
+    voice_generation_request_id,
+    voice_generation_run_id,
+    generation_authorization_id,
+    segment_id,
+    n8n_execution_id,
+    narration_sha256,
+    provider,
+    model_id,
+    model_sha256,
+    voices_sha256,
+    voice_id,
+    language_code,
+    speed,
+    audio_bytes,
+    audio_sha256,
+    audio_mime_type,
+    audio_encoding,
+    sample_rate_hz,
+    channel_count,
+    bits_per_sample,
+    frame_count,
+    duration_ms,
+    byte_count,
+    inference_ms,
+    audio_peak,
+    worker_response_metadata
+)
+ON public.media_generated_voice_audio TO youtube_app;
+
+GRANT UPDATE (
+    status, completed_at, failed_at, failed_stage
+)
+ON public.media_voice_generation_runs TO youtube_app;
+
+GRANT UPDATE (
+    status, completed_at, failed_at, failed_stage
+)
+ON public.media_voice_generation_requests TO youtube_app;
+
+GRANT EXECUTE ON FUNCTION
+    public.media_voice_wav_metadata_matches(BYTEA, INTEGER)
+TO youtube_app;
+~~~
+
+Verify effective permissions, including inherited grants, before
+running the workflow. The application role cannot create or
+modify human authorizations or directly claim worker requests.
+
+Grant statements do not substitute for reviewing pre-existing
+role permissions. Human authorization remains administrator-only.
+
+#### Build and Start the Worker
+
+~~~bash
+docker compose -f compose.yaml -f compose.tts.yaml --profile tts build tts-worker
+~~~
+
+Validate the configuration without printing resolved secrets:
+
+~~~bash
+docker compose -f compose.yaml -f compose.tts.yaml --profile tts config --quiet
+~~~
+
+Start only the optional worker:
+
+~~~bash
+docker compose -f compose.yaml -f compose.tts.yaml --profile tts up -d --no-deps --no-build --pull never --wait --wait-timeout 180 tts-worker
+~~~
+
+Verify health through the internal endpoint at
+`http://tts-worker:8000/health` from the n8n network.
+
+#### n8n Configuration
+
+Import or update:
+
+- `workflows/media/MED-04-voice-generation.json`
+- `workflows/shared/SYS-01-central-error-handler.json`
+
+Map PostgreSQL application-role credentials and a Bearer Auth
+credential named `Local Kokoro TTS Worker`.
+
+The credential contains `TTS_WORKER_TOKEN` without a manually
+added Bearer prefix. Do not embed the token in node parameters.
+
+Replace the profile and voice generation authorization placeholders
+with real eligible identifiers. Do not reuse a consumed live
+authorization.
+
+HTTP configuration:
+
+- POST `http://tts-worker:8000/v1/narration`.
+- JSON body: reserved request UUID and n8n execution identifier.
+- Full JSON response and status enabled.
+- 240000 ms timeout, no redirects and no automatic retries.
+- Error output routed to the sanitized failure Code node.
+
+Publish the updated SYS-01 handler and verify its active version.
+Keep MED-04 inactive for controlled manual execution.
+
+#### Verification and Operation
+
+Before live generation:
+
+- Verify model and container integrity.
+- Verify worker health and authentication rejection.
+- Audit the eighteen nodes, SQL mappings and JavaScript guards.
+- Test rollback-only SQL and synthetic audio response fixtures.
+- Verify approved narration fingerprints and unused authorization.
+- Execute the full workflow once, not individual inference nodes.
+
+Execution 399 generated four WAV drafts. Database integrity
+and independent full PCM decoding passed. The measured total
+duration was 47319 milliseconds.
+
+Extract review WAV files outside the repository. Verify image
+or audio file fingerprints against stored database metadata
+and preserve original artifacts.
+
+The worker can be stopped after generation:
+
+~~~bash
+docker compose -f compose.yaml -f compose.tts.yaml --profile tts stop tts-worker
+~~~
+
+#### Troubleshooting and Restrictions
+
+- Worker startup failure: verify model checksums, credentials,
+  database role permissions and available CPU/memory.
+- Phonemizer shared-library loading failure: verify the bounded
+  executable `/tmp` mount required by the tested runtime.
+- HTTP 401: inspect the Bearer Auth configuration.
+- HTTP 409: inspect the request identity and one-time claim state.
+- A failed or uncertain live execution must not be automatically
+  retried. Preserve request and error history.
+- Do not overwrite the original generated narration files.
+
+Human audio review identified a slight microphone-like ping
+artifact. Investigate its source and perform separate,
+non-destructive cleanup if needed.
+
+Audio licensing, timeline alignment, final rendering and
+publication remain unauthorized.

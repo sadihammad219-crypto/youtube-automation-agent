@@ -1,0 +1,67 @@
+services:
+  tts-worker:
+    profiles:
+      - tts
+
+    image: youtube-automation-agent-tts:local
+
+    build:
+      context: ./media_worker/tts
+      dockerfile: Dockerfile
+
+    restart: "no"
+    init: true
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    user: "10001:10001"
+
+    environment:
+      TTS_MODEL_DIR: /models
+      TTS_DB_HOST: postgres
+      TTS_WORKER_TOKEN: ${TTS_WORKER_TOKEN:?TTS_WORKER_TOKEN is required}
+      TTS_WORKER_DB_PASSWORD: ${TTS_WORKER_DB_PASSWORD:?TTS_WORKER_DB_PASSWORD is required}
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+
+    volumes:
+      - type: bind
+        source: ${HOME:?HOME is required}/.cache/youtube-automation-agent/med04/models
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,size=64m
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    cpus: 2.0
+    mem_limit: 2g
+    pids_limit: 128
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json, urllib.request;
+          response = urllib.request.urlopen(
+          'http://127.0.0.1:8000/health', timeout=3);
+          assert json.load(response)['status'] == 'ready'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+    stop_grace_period: 30s

@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 5 - Media Workflow Development
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 ## 1. Purpose
 
@@ -89,7 +89,7 @@ A workflow must not be marked Tested without execution evidence.
 | MED-01 | Storyboard Creation | Construct deterministic storyboard drafts from approved scripts and validated creative plans | Implemented and Tested |
 | MED-02 | Image Generation | Generate explicitly authorized original static image drafts | Implemented and Tested |
 | MED-03 | Footage Collection | Conditionally collect authorized stock footage candidate metadata with response caching and review restrictions | Partially Implemented — Live Search Pending |
-| MED-04 | Voice Generation | Produce narration audio | Planned |
+| MED-04 | Voice Generation | Generate explicitly authorized narration audio drafts using a local Kokoro TTS worker | Implemented and Tested |
 | MED-05 | Subtitle Preparation | Prepare synchronized subtitles | Planned |
 | MED-06 | Video Rendering | Submit jobs to the rendering worker | Planned |
 | MED-07 | Render Monitoring | Track rendering progress and output | Planned |
@@ -212,7 +212,7 @@ Verified:
 - Valid and invalid input tests.
 - Five temporary test profiles removed.
 
-The latest local n8n export contained twenty-six workflows. Twenty-three repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, and MED-01 through MED-03. AGT-07 remains synthetic-tested only. MED-03 has a verified no-footage execution and synthetic search/cache integration evidence; live provider search remains pending. Three temporary test workflows are unpublished and excluded: controlled-error, Groq structured-output and Cloudflare model metadata tests.
+The latest local n8n export contained twenty-seven workflows. Twenty-four repository workflows are exported: SYS-00, SYS-01 Central Error Handler, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, and MED-01 through MED-04. MED-04 has verified live local narration draft generation; audio quality, licensing and timeline alignment remain pending. AGT-07 remains synthetic-tested only. MED-03 has a verified no-footage execution and synthetic search/cache integration evidence; live provider search remains pending. Three temporary test workflows are unpublished and excluded: controlled-error, Groq structured-output and Cloudflare model metadata tests.
 
 ## 17. Future Maintenance
 
@@ -3162,7 +3162,7 @@ These tests did not contact Pixabay or download footage.
 
 ### Central Error Handler Integration
 
-SYS-01 now supports sixteen application run tables and
+At MED-03 completion, SYS-01 supported sixteen application run tables and
 two request tables: image generation and footage search.
 
 | Execution | Result |
@@ -3214,6 +3214,224 @@ Final database reconciliation:
 - Paid usage, automatic retries, rendering, automatic
   dispatch and publication remain unauthorized.
 
+## MED-04 | Voice Generation
+
+**Status:** Implemented and Tested — narration audio drafts only.
+
+**Export:** `workflows/media/MED-04-voice-generation.json`
+
+**Execution mode:** Controlled manual execution.
+
+### Purpose
+
+Generate authorized narration audio from the exact approved
+script and storyboard snapshots using a local CPU-based
+Kokoro TTS worker. Generation does not constitute audio
+quality approval, licensing approval or rendering authorization.
+
+### Node Inventory
+
+1. Manual Trigger
+2. Set Voice Generation Config
+3. Validate Voice Generation Config
+4. Create Voice Generation Run
+5. Load Authorized Narration Requests
+6. Validate Narration Request Plan
+7. Loop Over Narration Requests
+8. Reserve Narration Generation Request
+9. Validate Narration Request Reservation
+10. Request Draft Narration
+11. Reject TTS Worker Error
+12. Validate Generated Narration Audio Response
+13. Save Generated Narration Audio Draft
+14. Update Narration Request Metadata
+15. Verify Narration Request Completion
+16. Validate Completed Narration Batch
+17. Update Voice Generation Run Metadata
+18. Verify Voice Generation Completion
+
+The workflow contains eighteen nodes, including six PostgreSQL
+nodes, eight Code nodes and one local HTTP request node.
+
+### Local Worker Configuration
+
+- Provider: `local_kokoro`.
+- Model: `kokoro-82m-v1.0-onnx-int8`.
+- Runtime: Kokoro ONNX 0.6.1, CPUExecutionProvider.
+- Voice: `af_heart`.
+- Language: `en-us`.
+- Speed: 1.0.
+- Output: mono WAV, PCM signed 16-bit, 24000 Hz.
+- Deployment: `compose.tts.yaml` and `media_worker/tts/`.
+- Internal HTTP endpoint: `http://tts-worker:8000/v1/narration`.
+- Health endpoint: `/health`.
+- Sequential batch size: one request.
+- HTTP timeout: 240000 milliseconds.
+- Authentication: dedicated Bearer Auth credential.
+- Automatic retries and paid fallback are not enabled.
+
+The worker accepts a reserved request identifier and the
+corresponding n8n execution identifier, rather than arbitrary
+narration text. A restricted database role performs a one-time
+request claim and retrieves the approved narration.
+
+The worker uses a non-root container, read-only model mount,
+read-only root filesystem, dropped capabilities and no
+host-published port. A bounded executable temporary filesystem
+supports phonemizer shared-library loading.
+
+### Database Integration
+
+Migration `025_create_media_voice_generation.sql` introduces
+four tables, three views, six validation or supporting functions
+and four validation triggers.
+
+Tables:
+
+- `media_voice_generation_authorizations`
+- `media_voice_generation_runs`
+- `media_voice_generation_requests`
+- `media_generated_voice_audio`
+
+Views:
+
+- `media_voice_eligible_context`
+- `media_voice_generation_eligible_context`
+- `media_voice_request_candidates`
+
+The migration enforces exact narration snapshots, human
+authorization, one live run per authorization, sequential
+request reservation, one-time worker claims, immutable audio
+records, SHA-256 integrity and bounded PCM WAV metadata.
+
+The application role cannot create human authorizations or
+claim worker requests. The dedicated `youtube_tts_worker` role
+can execute the restricted request-claim function without direct
+application table access.
+
+### Successful Live Execution Evidence
+
+| Property | Result |
+|---|---|
+| n8n execution ID | 399 |
+| Script version | V3 |
+| Final run status | completed |
+| Workflow verification | Passed |
+| authorized requests | 4 |
+| Completed requests | 4 |
+| Generated WAV drafts | 4 |
+| Verified narration segments | 4 |
+| Estimated narration duration | 45000 ms |
+| Measured narration duration | 47319 ms |
+| Total timing difference | +2319 ms |
+| Persisted frames | 1135648 |
+| Persisted audio bytes | 2271472 |
+| Total worker inference time | 128943 ms |
+| Audio SHA-256 verification | Passed |
+| Independent full PCM decoding | Passed |
+| Publication authorized | false |
+
+#### Per-segment Timing
+
+| Segment | Estimated ms | Actual ms | Difference ms |
+|---|---:|---:|---:|
+| SEG-01 | 12000 | 8662 | -3338 |
+| SEG-02 | 12000 | 10219 | -1781 |
+| SEG-03 | 12000 | 17611 | +5611 |
+| SEG-04 | 9000 | 10827 | +1827 |
+| Total | 45000 | 47319 | +2319 |
+
+The actual duration does not automatically alter the approved
+storyboard. Timeline alignment remains a separate media stage.
+
+### Testing Evidence
+
+- Host CPU inference and offline container inference passed.
+- Model and voice artifact SHA-256 integrity verified.
+- Migration rollback dry-run and role permission tests passed.
+- One-time worker claim and duplicate claim rejection passed.
+- Unauthorized and modified request guards verified.
+- Synthetic WAV persistence, metadata validation and terminal
+  lifecycle transitions verified.
+- All six saved PostgreSQL queries passed preparation and
+  complete rollback-only synthetic integration.
+- Eight JavaScript nodes and request expressions audited.
+- Synthetic positive and negative audio-response tests passed.
+- Narration plan, reservation, request completion, batch
+  reconciliation and final verifier tests passed with mocked
+  node references.
+- Worker health, authentication, unauthorized request rejection
+  and running container security verified.
+- Live sequential n8n execution generated four WAV audio drafts.
+- Independent standard-library WAV and SoundFile PCM decoding
+  agreed for all four extracted audio files.
+- Generated audio bytes and full model artifacts remain outside
+  the Git repository.
+
+### Central Error Handler Integration
+
+SYS-01 now supports seventeen application run tables and three
+request tables, for twenty failure update targets.
+
+The MED-04 integration records voice generation run and request
+failures using parent-first failure handling. Both the actual
+controlled n8n failure and the rollback-only claimed-request
+failure integration passed.
+
+Final persistent run reconciliation:
+
+- Failed controlled runs: 1.
+- Completed live runs: 1.
+- Running runs: 0.
+- Completed narration requests: 4.
+- Generated audio drafts: 4.
+- Original human generation authorization retained.
+- No automatic retry or unauthorized publication.
+
+### Human Listening Observation & Limitations
+
+The human reviewer listened to all four audio drafts and
+reported a slight, intermittent, microphone-like ping sound.
+The source of this perceived artifact has not been established,
+and audio quality approval has not been granted.
+
+Signal-level diagnostics were performed without changing the
+original files. Further listening, transient-noise investigation
+and potentially non-destructive audio cleanup remain required.
+
+Additional limitations:
+
+- Actual narration duration exceeds the storyboard estimate by
+  2319 milliseconds; scene-level alignment remains pending.
+- Naturalness, pronunciation and pacing require human review.
+- Audio and voice asset licensing remains pending verification.
+- No general speech-transcription or semantic audio comparison
+  has been performed.
+- Full concurrency, interruption recovery, adversarial testing
+  and broad cross-workflow regression testing remain pending.
+- The local HTTP interface is for the trusted Docker development
+  network; it is not a public production API.
+- The worker has no host-published port, but network egress is
+  not independently restricted by the normal Compose deployment.
+- Raw n8n HTTP execution history can contain audio Base64 and
+  request metadata; execution retention and access must be managed.
+- A worker failure after a claim requires explicit human
+  intervention instead of an automatic retry.
+- Voice cloning, paid usage, rendering, automatic dispatch and
+  publication remain unauthorized.
+
+### Export Verification
+
+- Eighteen-node workflow configuration and connections preserved.
+- Live profile and generation authorization selectors replaced
+  with portable placeholders.
+- Model fingerprints and credential references preserved.
+- Actual secret value and known live UUID scans passed.
+- Temporary controlled-test workflows excluded.
+- MED-04 remains inactive for controlled manual execution.
+- Only SYS-01 Central Error Handler remains active.
+- The local TTS worker was stopped following testing.
+
 ## Application Database Migrations
 
 | Migration | Purpose |
@@ -3242,3 +3460,4 @@ Final database reconciliation:
 | `022_create_media_image_scope_approval.sql` | Human approval of exact static image draft requirements and preserved warning snapshots |
 | `023_create_media_image_generation.sql` | Provider authorization, request reservations, generated image storage and lifecycle validation |
 | `024_create_media_footage_collection.sql` | Optional footage eligibility, human search authorization, request reservations, response caching and candidate metadata validation |
+| `025_create_media_voice_generation.sql` | Approved narration authorization, one-time worker claims, WAV audio storage, fingerprint validation and lifecycle tracking |

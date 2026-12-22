@@ -34,6 +34,7 @@ media generation, video rendering and storage.
 | Persistent storage | Docker named volumes | Configured |
 | Workflow execution | n8n Editor | Verified |
 | Database persistence | PostgreSQL | Verified |
+| Local narration inference | Dockerized Kokoro ONNX CPU worker | Implemented and tested; stopped when idle |
 | Git version control | Git and GitHub | Initialized; production workflow exports version-controlled |
 
 Local n8n editor:
@@ -74,6 +75,9 @@ flowchart TD
     FSA -->|Authorized| FM["MED-03 Candidate Metadata"]
     FN --> MA
     FM --> MA
+    SB --> VA{"Human Narration Generation Authorization"}
+    VA -->|Authorized| VG["MED-04 Local Narration Drafts"]
+    VG --> MA
     MA -->|Separately authorized| M["Media Production"]
     MA -->|Revision required| CP
     A -->|Revision| SR
@@ -181,6 +185,23 @@ Separate manual footage candidate collection path:
         -> Pending human footage and licensing review
         -> Future separate footage selection and download authorization
 
+Separate manual narration generation path:
+
+    Completed immutable storyboard draft
+        -> Verify exact approved narration manifest
+        -> Separate human narration generation authorization
+        -> MED-04 manual voice generation
+        -> Create snapshot-bound generation run
+        -> Reserve one authorized narration request
+        -> Authenticate to local Kokoro worker
+        -> Worker claims request and loads approved narration
+        -> Generate and validate PCM WAV audio
+        -> Verify hash and persist immutable audio bytes
+        -> Complete and reconcile each request
+        -> Reconcile the complete narration batch
+        -> Pending human audio and licensing review
+        -> Future timeline alignment and production authorization
+
 The research and fact-check approval requirements are represented
 in the plan. AGT-03 enforces the recorded research approval gate.
 APR-02 verifies recorded human fact-check and editorial approval
@@ -272,11 +293,13 @@ collection with human search authorization and response caching.
 The no-footage path is execution-tested; positive search and cache
 reuse are synthetic-tested. Live provider integration remains pending.
 
+MED-04 implements separately authorized local Kokoro narration draft generation with one-time worker claims, WAV integrity validation and verified batch persistence.
+
 The following production capabilities remain planned:
 
 - Verify live footage search, select licensed footage, authorize downloads and prepare remaining visual assets.
 - Verify and compose generated image drafts for the target aspect ratio.
-- Generate voiceovers.
+- Complete narration quality review, cleanup, licensing and timeline alignment.
 - Prepare subtitles.
 - Assemble video scenes.
 - Render final videos using FFmpeg or a dedicated rendering service.
@@ -576,7 +599,7 @@ RES-06 selects a ranked topic from completed scoring results, loads profile-link
 
 Current development stage:
 
-Phase 5 - Media Workflow Development: MED-01 deterministic storyboard creation and MED-02 separately authorized static image draft generation are implemented and tested for the recorded V3 Shorts draft. MED-03 is partially implemented with verified no-footage execution and synthetic positive search/cache testing. Live Pixabay search, final visual approval, licensing verification, remaining media workflows and production authorization remain pending.
+Phase 5 - Media Workflow Development: MED-01 deterministic storyboard creation, MED-02 separately authorized static image draft generation and MED-04 local narration draft generation are implemented and tested for the recorded V3 Shorts draft. MED-03 is partially implemented with verified no-footage execution and synthetic positive search/cache testing. Live Pixabay search, final visual and audio approval, audio cleanup, timeline alignment, licensing verification, remaining media workflows and production authorization remain pending.
 
 Phase 4 script workflows SCR-01 through SCR-04 are implemented and tested within the manual Shorts scope. Production hardening and additional regression testing remain pending.
 
@@ -1337,8 +1360,8 @@ reservation for the same query and policy.
 
 ### Error Handling
 
-SYS-01 integrates sixteen application run tables and two
-request tables after the MED-03 extension.
+At the MED-03 milestone, SYS-01 integrated sixteen application run tables and two
+request tables.
 
 Collection and footage-search request failures are associated
 with the originating n8n execution identifier.
@@ -1385,3 +1408,133 @@ suitability, licensing rights or publication eligibility.
 
 No footage download, paid usage, rendering, automatic dispatch
 or publication is authorized by MED-03.
+
+## MED-04 Local Voice Generation Architecture
+
+### Authorization and Scope
+
+MED-04 consumes the exact approved narration segments preserved
+by a completed MED-01 storyboard. A separate human authorization
+binds the storyboard snapshot, provider, model and voice
+fingerprints, language, speed and maximum request count.
+
+The current authorization permits four sequential local
+narration generation requests, one per approved segment.
+
+Narration generation is not storyboard approval, human audio
+quality approval or authorization for rendering and publication.
+
+### Worker Deployment
+
+The optional `compose.tts.yaml` profile adds a private
+`tts-worker` service without changing the base n8n and PostgreSQL
+service definitions.
+
+~~~mermaid
+flowchart TD
+    V["MED-04 validation"] --> R["Reserve narration request"]
+    R -->|Authenticated request ID and execution ID| W["Local Kokoro TTS worker"]
+    W --> C["One-time database claim"]
+    C --> D[("Authorized narration snapshot")]
+    D --> T["CPU ONNX inference"]
+    T --> Q["PCM WAV validation"]
+    Q --> N["n8n response validation"]
+    N --> A[("Immutable audio bytes and metadata")]
+    A --> B["Request and batch reconciliation"]
+    B --> H["Pending human audio review"]
+~~~
+
+The worker implementation resides in `media_worker/tts/`.
+
+- Python 3.12 and Kokoro ONNX 0.6.1.
+- Kokoro 82M v1.0 INT8 model using CPUExecutionProvider.
+- `af_heart` voice, `en-us` language and speed 1.0.
+- Mono PCM16 WAV output at 24000 Hz.
+- Two CPU cores and a 2 GiB container memory limit.
+- One inference at a time, with sequential n8n request processing.
+- Internal HTTP service on port 8000 without a host-published port.
+- Bearer authentication and one-time database claims.
+- No external narration API or paid inference fallback.
+
+The model and voice artifacts are mounted read-only from a local
+cache and verified against fixed SHA-256 fingerprints.
+
+The container runs as a non-root user with a read-only root
+filesystem, dropped capabilities and no-new-privileges.
+Its bounded executable temporary filesystem supports the
+phonemizer shared-library copy required by the runtime.
+
+### Database and Request Lifecycle
+
+Migration `025_create_media_voice_generation.sql` provides four
+tables, three views, six functions and four validation triggers.
+
+The authorization, run and request layers bind generation to
+the exact approved narration context. Requests carry narration
+fingerprints and immutable authorized model settings.
+
+The `youtube_app` role can reserve requests and persist verified
+audio, but cannot create human approval records or perform worker
+claims.
+
+The dedicated `youtube_tts_worker` role has no direct application
+table access. It can execute a restricted claim function that
+validates the request identity, execution context and one-time
+claim eligibility.
+
+The claim commits before inference. A failed inference does not
+restore the consumed claim or silently authorize another request.
+
+Audio bytes are stored as bounded PostgreSQL BYTEA records.
+The database independently checks audio SHA-256, PCM WAV metadata,
+request linkage and permitted lifecycle transitions.
+
+### Failure Handling
+
+SYS-01 supports seventeen application run tables and three
+request tables, for twenty update targets.
+
+Voice-generation error handling updates the parent run before
+dependent requests, following the worker claim lock order.
+This reduces a potential lock-order conflict but is not a
+complete concurrency proof.
+
+An actual controlled n8n failure verified run failure tracking.
+A rollback-only integration verified failure of a claimed
+narration request and its parent run.
+
+### Verified Live Execution
+
+Execution 399 completed four authorized local narration requests.
+All four generated WAV drafts were stored and their hashes,
+byte counts, audio metadata and request identities reconciled.
+
+Independent WAV and SoundFile decoding verified all four
+extracted files against stored fingerprints.
+
+The storyboard estimate was 45000 ms. The combined measured
+narration duration was 47319 ms, with scene-level timing
+differences recorded separately. Total persisted audio bytes
+were 2271472, and cumulative worker inference time was 128943 ms.
+
+### Current Boundaries and Remaining Work
+
+All generated audio remains draft material pending human review.
+The reviewer reported a slight microphone-like ping sound;
+the cause remains unconfirmed. No original audio was modified.
+
+Audio cleanup if required, naturalness and pronunciation review,
+licensing verification, subtitle synchronization and scene
+timeline alignment remain pending.
+
+Database reservation and claim guards do not make arbitrary
+trusted-editor modifications safe. Full concurrency, interruption
+recovery and broader regression testing remain necessary.
+
+The service uses internal HTTP on a trusted development network.
+It has no public host port but does not establish independently
+enforced network egress isolation. Raw execution-history
+metadata and Base64 audio require retention and access controls.
+
+No paid usage, automatic retries, voice cloning, rendering,
+automatic dispatch or publication is authorized by MED-04.

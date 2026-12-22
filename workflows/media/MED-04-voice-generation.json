@@ -1,0 +1,577 @@
+{
+  "updatedAt": "2026-12-22T18:50:34.050Z",
+  "createdAt": "2026-12-22T17:48:20.414Z",
+  "id": "Ta3YnyC0IwxI0LWH",
+  "name": "MED-04 | Voice Generation",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        -240
+      ],
+      "id": "031625ed-1ea8-43cb-9f62-f8c1b6cd6fa3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f07e9b93-a0a3-4406-870d-70bb656e5483",
+              "name": "channel_profile_id",
+              "value": "REPLACE_WITH_CHANNEL_PROFILE_UUID",
+              "type": "string"
+            },
+            {
+              "id": "f0bc4a1b-31e3-4b37-b12e-a9b1a8907ece",
+              "name": "generation_authorization_id",
+              "value": "REPLACE_WITH_VOICE_GENERATION_AUTHORIZATION_UUID",
+              "type": "string"
+            },
+            {
+              "id": "74f420fc-bf2f-463e-87fe-f8a89def3d5f",
+              "name": "script_version_number",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "afc6e6d9-b33d-45ce-b7ea-d2b66e53a330",
+              "name": "generation_version",
+              "value": "voice_generation_v1",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -864,
+        -48
+      ],
+      "id": "23d7e888-7c1e-49c5-a036-12c168fa3ae3",
+      "name": "Set Voice Generation Config"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\ncheck(\n  items.length === 1,\n  \"Expected exactly one voice generation configuration\"\n);\n\nconst input = items[0].json;\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\nconst channelProfileId = input.channel_profile_id;\nconst authorizationId = input.generation_authorization_id;\nconst versionNumber = input.script_version_number;\nconst generationVersion = input.generation_version;\nconst executionId = String($execution.id);\n\ncheck(\n  typeof channelProfileId === \"string\" &&\n  uuidPattern.test(channelProfileId),\n  \"Invalid channel profile ID\"\n);\n\ncheck(\n  typeof authorizationId === \"string\" &&\n  uuidPattern.test(authorizationId),\n  \"Invalid voice generation authorization ID\"\n);\n\ncheck(\n  Number.isInteger(versionNumber) &&\n  versionNumber >= 1,\n  \"Invalid script version number\"\n);\n\ncheck(\n  generationVersion === \"voice_generation_v1\",\n  \"Unsupported voice generation version\"\n);\n\ncheck(\n  /^[0-9]{1,32}$/.test(executionId),\n  \"Invalid n8n execution ID\"\n);\n\nreturn [{\n  json: {\n    channel_profile_id: channelProfileId,\n    generation_authorization_id: authorizationId,\n    script_version_number: versionNumber,\n    generation_version: generationVersion,\n    n8n_execution_id: executionId,\n    execution_mode: \"live_draft\",\n    configuration_validation_passed: true\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -864,
+        160
+      ],
+      "id": "bda44567-de37-4904-a738-76111aa427fd",
+      "name": "Validate Voice Generation Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.media_voice_generation_runs (\n    generation_authorization_id,\n    storyboard_id,\n    authorization_snapshot,\n    n8n_execution_id,\n    generation_version,\n    execution_mode,\n    expected_request_count,\n    status\n)\nSELECT\n    e.generation_authorization_id,\n    e.storyboard_id,\n    e.authorization_snapshot,\n    $5::TEXT,\n    e.generation_version,\n    'live_draft',\n    e.max_generation_requests,\n    'running'\nFROM public.media_voice_generation_eligible_context e\nWHERE e.generation_authorization_id = $1::UUID\n    AND e.channel_profile_id = $2::UUID\n    AND e.script_version_number = $3::INTEGER\n    AND e.generation_version = $4::TEXT\n    AND $6::TEXT = 'live_draft'\n    AND $7::BOOLEAN IS TRUE\n    AND e.approved_segment_count = 4\n    AND e.max_generation_requests = 4\n    AND e.voice_generation_authorized IS TRUE\n    AND e.paid_usage_authorized IS FALSE\n    AND e.automatic_retries_authorized IS FALSE\n    AND e.publication_authorized IS FALSE\n    AND NOT EXISTS (\n        SELECT 1\n        FROM public.media_voice_generation_runs r\n        WHERE r.generation_authorization_id =\n            e.generation_authorization_id\n            AND r.execution_mode = 'live_draft'\n    )\nRETURNING\n    id AS voice_generation_run_id,\n    generation_authorization_id,\n    storyboard_id,\n    n8n_execution_id,\n    generation_version,\n    execution_mode,\n    expected_request_count,\n    status,\n    created_at;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.generation_authorization_id,\n  $json.channel_profile_id,\n  $json.script_version_number,\n  $json.generation_version,\n  $json.n8n_execution_id,\n  $json.execution_mode,\n  $json.configuration_validation_passed\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -608,
+        -240
+      ],
+      "id": "af267f41-b9a4-4f19-8fed-1042ad6f18d2",
+      "name": "Create Voice Generation Run",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    r.id AS voice_generation_run_id,\n    r.n8n_execution_id,\n    r.generation_version,\n    r.execution_mode,\n    r.status AS run_status,\n    r.expected_request_count,\n\n    c.generation_authorization_id,\n    c.storyboard_id,\n    c.channel_profile_id,\n    c.script_version_number,\n    c.sequence_number,\n    c.scene_id,\n    c.segment_id,\n    c.narration_text,\n    c.narration_sha256,\n    c.estimated_duration_ms,\n    c.request_payload\n\nFROM public.media_voice_generation_runs r\n\nJOIN public.media_voice_generation_eligible_context e\n    ON e.generation_authorization_id =\n        r.generation_authorization_id\n    AND e.storyboard_id = r.storyboard_id\n    AND e.authorization_snapshot =\n        r.authorization_snapshot\n\nJOIN public.media_voice_request_candidates c\n    ON c.generation_authorization_id =\n        r.generation_authorization_id\n    AND c.storyboard_id = r.storyboard_id\n    AND c.channel_profile_id = e.channel_profile_id\n    AND c.script_version_number = e.script_version_number\n\nWHERE r.id = NULLIF($1::TEXT, '')::UUID\n    AND r.n8n_execution_id = $2::TEXT\n    AND r.generation_authorization_id =\n        NULLIF($3::TEXT, '')::UUID\n    AND r.status = 'running'\n    AND r.execution_mode = 'live_draft'\n    AND r.generation_version = e.generation_version\n    AND r.expected_request_count =\n        e.max_generation_requests\n    AND e.voice_generation_authorized IS TRUE\n    AND e.paid_usage_authorized IS FALSE\n    AND e.publication_authorized IS FALSE\n\nORDER BY c.sequence_number;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.voice_generation_run_id ?? \"\",\n  String($execution.id),\n  $json.generation_authorization_id ?? \"\"\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -608,
+        -32
+      ],
+      "id": "03aa446a-a072-4a6f-a60c-b93d361d0814",
+      "name": "Load Authorized Narration Requests",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\nconst config = $(\"Validate Voice Generation Config\").first().json;\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\nconst shaPattern = /^[0-9a-f]{64}$/;\n\ncheck(\n  items.length === 4,\n  \"Expected exactly four authorized narration requests\"\n);\n\ncheck(\n  config.configuration_validation_passed === true,\n  \"Voice generation configuration not validated\"\n);\n\nconst first = items[0].json;\n\ncheck(\n  uuidPattern.test(first.voice_generation_run_id ?? \"\"),\n  \"Invalid voice generation run identifier\"\n);\n\ncheck(\n  uuidPattern.test(first.storyboard_id ?? \"\"),\n  \"Invalid storyboard identifier\"\n);\n\nconst runId = first.voice_generation_run_id;\nconst storyboardId = first.storyboard_id;\n\nconst segmentIds = new Set();\nconst sceneIds = new Set();\n\nlet totalEstimatedDurationMs = 0;\n\nconst validated = items.map((item, index) => {\n  const r = item.json;\n\n  const sequence = index + 1;\n  const suffix = String(sequence).padStart(2, \"0\");\n\n  check(\n    r.voice_generation_run_id === runId &&\n    r.storyboard_id === storyboardId &&\n    r.generation_authorization_id ===\n      config.generation_authorization_id &&\n    r.channel_profile_id === config.channel_profile_id &&\n    Number(r.script_version_number) ===\n      config.script_version_number,\n    \"Narration request context mismatch\"\n  );\n\n  check(\n    String(r.n8n_execution_id) === String($execution.id) &&\n    r.execution_mode === \"live_draft\" &&\n    r.generation_version === \"voice_generation_v1\" &&\n    r.run_status === \"running\" &&\n    Number(r.expected_request_count) === 4,\n    \"Invalid voice generation run state\"\n  );\n\n  check(\n    Number(r.sequence_number) === sequence &&\n    r.scene_id === `SCN-${suffix}` &&\n    r.segment_id === `SEG-${suffix}`,\n    \"Invalid narration request sequence\"\n  );\n\n  check(\n    !segmentIds.has(r.segment_id),\n    \"Duplicate narration segment\"\n  );\n\n  check(\n    !sceneIds.has(r.scene_id),\n    \"Duplicate narration scene\"\n  );\n\n  segmentIds.add(r.segment_id);\n  sceneIds.add(r.scene_id);\n\n  check(\n    typeof r.narration_text === \"string\" &&\n    r.narration_text.trim().length > 0 &&\n    Array.from(r.narration_text).length <= 1000,\n    \"Invalid approved narration text\"\n  );\n\n  check(\n    typeof r.narration_sha256 === \"string\" &&\n    shaPattern.test(r.narration_sha256),\n    \"Invalid narration fingerprint\"\n  );\n\n  const durationMs = Number(r.estimated_duration_ms);\n\n  check(\n    Number.isInteger(durationMs) &&\n    durationMs >= 1000 &&\n    durationMs <= 60000,\n    \"Invalid estimated segment duration\"\n  );\n\n  totalEstimatedDurationMs += durationMs;\n\n  const p = typeof r.request_payload === \"string\"\n    ? JSON.parse(r.request_payload)\n    : r.request_payload;\n\n  check(\n    p !== null &&\n    typeof p === \"object\" &&\n    !Array.isArray(p),\n    \"Invalid narration request payload\"\n  );\n\n  check(\n    Number(p.sequence) === sequence &&\n    p.scene_id === r.scene_id &&\n    p.segment_id === r.segment_id &&\n    p.narration_text === r.narration_text &&\n    p.narration_sha256 === r.narration_sha256 &&\n    Number(p.estimated_duration_ms) === durationMs,\n    \"Approved narration payload mismatch\"\n  );\n\n  check(\n    p.provider === \"local_kokoro\" &&\n    p.model_id === \"kokoro-82m-v1.0-onnx-int8\" &&\n    p.voice_id === \"af_heart\" &&\n    p.language_code === \"en-us\" &&\n    Number(p.speed) === 1.0,\n    \"Unauthorized TTS configuration\"\n  );\n\n  check(\n    p.model_sha256 ===\n      \"ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c\" &&\n    p.voices_sha256 ===\n      \"bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d\",\n    \"TTS model or voice fingerprint mismatch\"\n  );\n\n  return {\n    json: {\n      ...r,\n      sequence_number: sequence,\n      estimated_duration_ms: durationMs,\n      request_payload: p,\n      request_plan_validation_passed: true\n    },\n    pairedItem: {\n      item: index\n    }\n  };\n});\n\ncheck(\n  segmentIds.size === 4 &&\n  sceneIds.size === 4,\n  \"Narration request reconciliation failed\"\n);\n\ncheck(\n  totalEstimatedDurationMs > 0,\n  \"Invalid narration plan duration\"\n);\n\nreturn validated;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        176
+      ],
+      "id": "efbdf1a5-a500-46f3-9c2e-bcb9755645b8",
+      "name": "Validate Narration Request Plan"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -368,
+        0
+      ],
+      "id": "56438155-ce20-4852-8818-13154bc5fe9a",
+      "name": "Loop Over Narration Requests"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH reserved AS (\n    INSERT INTO public.media_voice_generation_requests (\n        voice_generation_run_id,\n        generation_authorization_id,\n        sequence_number,\n        scene_id,\n        segment_id,\n        narration_text,\n        narration_sha256,\n        estimated_duration_ms,\n        request_payload,\n        status\n    )\n    SELECT\n        r.id,\n        r.generation_authorization_id,\n        c.sequence_number,\n        c.scene_id,\n        c.segment_id,\n        c.narration_text,\n        c.narration_sha256,\n        c.estimated_duration_ms,\n        c.request_payload,\n        'running'\n\n    FROM public.media_voice_generation_runs r\n\n    JOIN public.media_voice_generation_eligible_context e\n        ON e.generation_authorization_id =\n            r.generation_authorization_id\n        AND e.storyboard_id = r.storyboard_id\n        AND e.authorization_snapshot =\n            r.authorization_snapshot\n\n    JOIN public.media_voice_request_candidates c\n        ON c.generation_authorization_id =\n            r.generation_authorization_id\n        AND c.storyboard_id = r.storyboard_id\n\n    WHERE r.id = $1::UUID\n        AND r.generation_authorization_id = $2::UUID\n        AND c.sequence_number = $3::INTEGER\n        AND c.segment_id = $4::TEXT\n        AND r.n8n_execution_id = $5::TEXT\n        AND $6::BOOLEAN IS TRUE\n        AND c.request_payload = $7::JSONB\n        AND r.execution_mode = 'live_draft'\n        AND r.status = 'running'\n        AND r.generation_version = 'voice_generation_v1'\n        AND r.expected_request_count = 4\n        AND e.voice_generation_authorized IS TRUE\n        AND e.paid_usage_authorized IS FALSE\n        AND e.automatic_retries_authorized IS FALSE\n\n    RETURNING\n        id AS voice_generation_request_id,\n        voice_generation_run_id,\n        generation_authorization_id,\n        sequence_number,\n        scene_id,\n        segment_id,\n        narration_text,\n        narration_sha256,\n        estimated_duration_ms,\n        request_payload,\n        worker_claimed_at,\n        status AS request_status\n)\n\nSELECT\n    q.*,\n    r.n8n_execution_id,\n    r.execution_mode,\n    r.generation_version,\n    r.expected_request_count,\n    TRUE AS reserved_new_request\n\nFROM reserved q\n\nJOIN public.media_voice_generation_runs r\n    ON r.id = q.voice_generation_run_id\n    AND r.generation_authorization_id =\n        q.generation_authorization_id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.voice_generation_run_id,\n  $json.generation_authorization_id,\n  $json.sequence_number,\n  $json.segment_id,\n  String($execution.id),\n  $json.request_plan_validation_passed,\n  JSON.stringify($json.request_payload)\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -400,
+        -208
+      ],
+      "id": "49ae8614-6d6a-4cec-8aab-bcd19eb719b4",
+      "name": "Reserve Narration Generation Request",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\ncheck(\n  items.length === 1,\n  \"Expected exactly one narration request reservation\"\n);\n\nconst r = items[0].json;\n\ncheck(\n  uuidPattern.test(r.voice_generation_request_id ?? \"\") &&\n  uuidPattern.test(r.voice_generation_run_id ?? \"\") &&\n  uuidPattern.test(r.generation_authorization_id ?? \"\"),\n  \"Invalid voice generation reservation identifiers\"\n);\n\ncheck(\n  r.reserved_new_request === true &&\n  r.request_status === \"running\" &&\n  r.worker_claimed_at === null,\n  \"Narration request was not newly reserved\"\n);\n\ncheck(\n  String(r.n8n_execution_id) === String($execution.id) &&\n  r.execution_mode === \"live_draft\" &&\n  r.generation_version === \"voice_generation_v1\" &&\n  Number(r.expected_request_count) === 4,\n  \"Invalid narration reservation execution context\"\n);\n\nconst sequence = Number(r.sequence_number);\n\ncheck(\n  Number.isInteger(sequence) &&\n  sequence >= 1 &&\n  sequence <= 4,\n  \"Invalid reserved narration sequence\"\n);\n\nconst plan = $(\"Validate Narration Request Plan\")\n  .all()\n  .map(item => item.json);\n\nconst matching = plan.filter(\n  item => item.segment_id === r.segment_id\n);\n\ncheck(\n  matching.length === 1,\n  \"Reserved segment not found in authorized plan\"\n);\n\nconst expected = matching[0];\n\ncheck(\n  expected.request_plan_validation_passed === true &&\n  expected.voice_generation_run_id ===\n    r.voice_generation_run_id &&\n  expected.generation_authorization_id ===\n    r.generation_authorization_id &&\n  String(expected.n8n_execution_id) ===\n    String(r.n8n_execution_id) &&\n  Number(expected.sequence_number) === sequence &&\n  expected.scene_id === r.scene_id &&\n  expected.segment_id === r.segment_id &&\n  expected.narration_text === r.narration_text &&\n  expected.narration_sha256 === r.narration_sha256 &&\n  Number(expected.estimated_duration_ms) ===\n    Number(r.estimated_duration_ms),\n  \"Reserved narration differs from authorized plan\"\n);\n\nfunction normalizeJson(value) {\n  if (Array.isArray(value)) {\n    return value.map(normalizeJson);\n  }\n\n  if (value !== null && typeof value === \"object\") {\n    return Object.fromEntries(\n      Object.keys(value)\n        .sort()\n        .map(key => [\n          key,\n          normalizeJson(value[key])\n        ])\n    );\n  }\n\n  return value;\n}\n\nconst payload = typeof r.request_payload === \"string\"\n  ? JSON.parse(r.request_payload)\n  : r.request_payload;\n\ncheck(\n  payload !== null &&\n  typeof payload === \"object\" &&\n  !Array.isArray(payload),\n  \"Invalid reserved narration payload\"\n);\n\ncheck(\n  JSON.stringify(normalizeJson(payload)) ===\n  JSON.stringify(normalizeJson(expected.request_payload)),\n  \"Reserved request payload mismatch\"\n);\n\nreturn [{\n  json: {\n    ...r,\n    sequence_number: sequence,\n    request_payload: payload,\n    request_plan_validation_passed: true,\n    request_reservation_verified: true\n  },\n  pairedItem: {\n    item: 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -208
+      ],
+      "id": "9e80370c-eb79-4d9c-860c-1c0e1caaa695",
+      "name": "Validate Narration Request Reservation"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ (() => {\n  const r = $json;\n\n  if (\n    r.request_reservation_verified !== true ||\n    r.reserved_new_request !== true ||\n    r.request_status !== \"running\" ||\n    r.worker_claimed_at !== null ||\n    r.execution_mode !== \"live_draft\" ||\n    r.generation_version !== \"voice_generation_v1\" ||\n    String(r.n8n_execution_id) !== String($execution.id)\n  ) {\n    throw new Error(\"Unauthorized narration worker request\");\n  }\n\n  return \"http://tts-worker:8000/v1/narration\";\n})() }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  voice_generation_request_id: $json.voice_generation_request_id,\n  n8n_execution_id: String($execution.id)\n} }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 240000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -48,
+        -224
+      ],
+      "id": "cd6dfbf3-5315-4fd5-b2aa-1e8893b3a0f4",
+      "name": "Request Draft Narration",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "IhTGt8OQY3ytTOqT",
+          "name": "Local Kokoro TTS Worker"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "throw new Error(\n  \"Local Kokoro narration request failed. Automatic retry is disabled.\"\n);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        -96
+      ],
+      "id": "4b558424-17bf-41ba-a7e2-ca684adeca0d",
+      "name": "Reject TTS Worker Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\ncheck(\n  items.length === 1,\n  \"Expected exactly one narration worker response\"\n);\n\nconst response = items[0].json;\n\nconst r = $(\"Validate Narration Request Reservation\")\n  .itemMatching(0).json;\n\ncheck(\n  r.request_reservation_verified === true &&\n  r.reserved_new_request === true &&\n  r.request_status === \"running\" &&\n  String(r.n8n_execution_id) === String($execution.id),\n  \"Invalid narration response execution context\"\n);\n\ncheck(\n  Number(response.statusCode) === 200,\n  \"Unexpected TTS worker HTTP status\"\n);\n\nconst headers = response.headers ?? {};\n\nconst contentType = String(\n  headers[\"content-type\"] ??\n  headers[\"Content-Type\"] ??\n  \"\"\n).toLowerCase();\n\ncheck(\n  contentType.startsWith(\"application/json\"),\n  \"Unexpected TTS worker response content type\"\n);\n\nconst body = response.body;\n\ncheck(\n  body !== null &&\n  typeof body === \"object\" &&\n  !Array.isArray(body),\n  \"Invalid narration worker response body\"\n);\n\nconst expectedFields = [\n  \"voice_generation_request_id\",\n  \"voice_generation_run_id\",\n  \"generation_authorization_id\",\n  \"n8n_execution_id\",\n  \"provider\",\n  \"model_id\",\n  \"model_sha256\",\n  \"voices_sha256\",\n  \"voice_id\",\n  \"language_code\",\n  \"speed\",\n  \"narration_sha256\",\n  \"audio_base64\",\n  \"audio_sha256\",\n  \"audio_mime_type\",\n  \"audio_encoding\",\n  \"sample_rate_hz\",\n  \"channel_count\",\n  \"bits_per_sample\",\n  \"frame_count\",\n  \"duration_ms\",\n  \"byte_count\",\n  \"inference_ms\",\n  \"audio_peak\",\n  \"audio_validation_passed\",\n  \"full_pcm_read_verified\",\n  \"human_audio_review_required\",\n  \"asset_licensing_verified\",\n  \"rendering_authorized\",\n  \"publication_authorized\"\n];\n\ncheck(\n  Object.keys(body).length === expectedFields.length &&\n  expectedFields.every(\n    key => Object.prototype.hasOwnProperty.call(body, key)\n  ),\n  \"Unexpected narration worker response fields\"\n);\n\ncheck(\n  body.voice_generation_request_id ===\n    r.voice_generation_request_id &&\n  body.voice_generation_run_id ===\n    r.voice_generation_run_id &&\n  body.generation_authorization_id ===\n    r.generation_authorization_id &&\n  String(body.n8n_execution_id) === String($execution.id),\n  \"Narration worker response linkage mismatch\"\n);\n\nconst p = r.request_payload;\n\ncheck(\n  body.provider === \"local_kokoro\" &&\n  body.provider === p.provider &&\n  body.model_id === \"kokoro-82m-v1.0-onnx-int8\" &&\n  body.model_id === p.model_id &&\n  body.model_sha256 === p.model_sha256 &&\n  body.voices_sha256 === p.voices_sha256 &&\n  body.voice_id === p.voice_id &&\n  body.voice_id === \"af_heart\" &&\n  body.language_code === p.language_code &&\n  body.language_code === \"en-us\" &&\n  body.speed === 1 &&\n  Number(p.speed) === 1,\n  \"Unauthorized TTS response configuration\"\n);\n\nconst shaPattern = /^[0-9a-f]{64}$/;\n\ncheck(\n  typeof body.narration_sha256 === \"string\" &&\n  shaPattern.test(body.narration_sha256) &&\n  body.narration_sha256 === r.narration_sha256,\n  \"Narration response fingerprint mismatch\"\n);\n\ncheck(\n  typeof body.audio_sha256 === \"string\" &&\n  shaPattern.test(body.audio_sha256),\n  \"Invalid audio fingerprint\"\n);\n\ncheck(\n  body.audio_mime_type === \"audio/wav\" &&\n  body.audio_encoding === \"pcm_s16le\" &&\n  body.sample_rate_hz === 24000 &&\n  body.channel_count === 1 &&\n  body.bits_per_sample === 16,\n  \"Invalid narration audio format\"\n);\n\ncheck(\n  Number.isSafeInteger(body.frame_count) &&\n  body.frame_count >= 6000 &&\n  body.frame_count <= 1440000,\n  \"Invalid audio frame count\"\n);\n\nconst expectedByteCount = 44 + body.frame_count * 2;\n\nconst expectedDurationMs = Math.floor(\n  (body.frame_count * 1000 + 12000) / 24000\n);\n\ncheck(\n  Number.isSafeInteger(body.byte_count) &&\n  body.byte_count === expectedByteCount,\n  \"Audio byte count mismatch\"\n);\n\ncheck(\n  Number.isSafeInteger(body.duration_ms) &&\n  body.duration_ms === expectedDurationMs &&\n  body.duration_ms >= 250 &&\n  body.duration_ms <= 60000,\n  \"Audio duration mismatch\"\n);\n\ncheck(\n  Number.isSafeInteger(body.inference_ms) &&\n  body.inference_ms >= 0,\n  \"Invalid inference duration\"\n);\n\ncheck(\n  typeof body.audio_peak === \"number\" &&\n  Number.isFinite(body.audio_peak) &&\n  body.audio_peak >= 0.001 &&\n  body.audio_peak <= 1,\n  \"Invalid narration audio peak\"\n);\n\ncheck(\n  body.audio_validation_passed === true &&\n  body.full_pcm_read_verified === true &&\n  body.human_audio_review_required === true &&\n  body.asset_licensing_verified === false &&\n  body.rendering_authorized === false &&\n  body.publication_authorized === false,\n  \"Invalid narration worker safety flags\"\n);\n\nconst base64 = body.audio_base64;\nconst alphabet =\n  \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";\n\nconst maxAudioBytes = 44 + 1440000 * 2;\nconst maxBase64Length = Math.ceil(maxAudioBytes / 3) * 4;\n\ncheck(\n  typeof base64 === \"string\" &&\n  base64.length >= 60 &&\n  base64.length <= maxBase64Length &&\n  base64.length % 4 === 0 &&\n  /^[A-Za-z0-9+/]+={0,2}$/.test(base64),\n  \"Invalid narration audio Base64\"\n);\n\nconst padding = base64.endsWith(\"==\")\n  ? 2\n  : base64.endsWith(\"=\")\n    ? 1\n    : 0;\n\nif (padding === 2) {\n  check(\n    (alphabet.indexOf(base64[base64.length - 3]) & 15) === 0,\n    \"Noncanonical Base64 padding\"\n  );\n}\n\nif (padding === 1) {\n  check(\n    (alphabet.indexOf(base64[base64.length - 2]) & 3) === 0,\n    \"Noncanonical Base64 padding\"\n  );\n}\n\nconst decodedByteCount =\n  (base64.length / 4) * 3 - padding;\n\ncheck(\n  decodedByteCount === body.byte_count,\n  \"Decoded audio byte count mismatch\"\n);\n\n// Decode the first 45 bytes to inspect the canonical\n// 44-byte PCM WAV header without using Buffer or libraries.\n\nconst header = new Uint8Array(45);\n\nlet offset = 0;\n\nfor (let i = 0; i < 60; i += 4) {\n  const a = alphabet.indexOf(base64[i]);\n  const b = alphabet.indexOf(base64[i + 1]);\n  const c = alphabet.indexOf(base64[i + 2]);\n  const d = alphabet.indexOf(base64[i + 3]);\n\n  check(\n    a >= 0 && b >= 0 && c >= 0 && d >= 0,\n    \"Invalid WAV header Base64\"\n  );\n\n  header[offset++] = (a << 2) | (b >> 4);\n  header[offset++] = ((b & 15) << 4) | (c >> 2);\n  header[offset++] = ((c & 3) << 6) | d;\n}\n\nfunction ascii(start, length) {\n  return String.fromCharCode(\n    ...header.slice(start, start + length)\n  );\n}\n\nfunction u16(start) {\n  return header[start] +\n    header[start + 1] * 256;\n}\n\nfunction u32(start) {\n  return header[start] +\n    header[start + 1] * 256 +\n    header[start + 2] * 65536 +\n    header[start + 3] * 16777216;\n}\n\ncheck(\n  ascii(0, 4) === \"RIFF\" &&\n  ascii(8, 4) === \"WAVE\" &&\n  u32(4) === body.byte_count - 8,\n  \"Invalid RIFF/WAVE header\"\n);\n\ncheck(\n  ascii(12, 4) === \"fmt \" &&\n  u32(16) === 16 &&\n  u16(20) === 1 &&\n  u16(22) === 1 &&\n  u32(24) === 24000 &&\n  u32(28) === 48000 &&\n  u16(32) === 2 &&\n  u16(34) === 16,\n  \"Invalid PCM WAV format header\"\n);\n\ncheck(\n  ascii(36, 4) === \"data\" &&\n  u32(40) === body.frame_count * 2,\n  \"Invalid WAV data chunk\"\n);\n\nconst {\n  audio_base64,\n  ...workerResponseMetadata\n} = body;\n\nreturn [{\n  json: {\n    ...workerResponseMetadata,\n    audio_base64,\n    scene_id: r.scene_id,\n    segment_id: r.segment_id,\n    sequence_number: Number(r.sequence_number),\n    estimated_duration_ms: Number(r.estimated_duration_ms),\n    worker_response_metadata: workerResponseMetadata,\n    audio_response_validation_passed: true,\n    wav_header_validation_passed: true,\n    audio_sha256_independently_verified: false\n  },\n  pairedItem: {\n    item: 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        -240
+      ],
+      "id": "a2d804d1-0338-4324-8b63-36189fda9a61",
+      "name": "Validate Generated Narration Audio Response"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n    SELECT\n        $1::UUID AS voice_generation_request_id,\n        $2::UUID AS voice_generation_run_id,\n        $3::UUID AS generation_authorization_id,\n        $4::TEXT AS segment_id,\n        $5::TEXT AS n8n_execution_id,\n        decode($6::TEXT, 'base64') AS audio_bytes,\n        $7::JSONB AS metadata,\n        $8::BOOLEAN AS response_validation_passed,\n        $9::BOOLEAN AS wav_header_validation_passed\n),\n\nchecked_audio AS (\n    SELECT\n        i.*,\n        encode(\n            sha256(i.audio_bytes),\n            'hex'\n        ) AS calculated_audio_sha256\n    FROM input i\n    WHERE i.response_validation_passed IS TRUE\n        AND i.wav_header_validation_passed IS TRUE\n        AND octet_length(i.audio_bytes) =\n            (i.metadata->>'byte_count')::INTEGER\n        AND public.media_voice_wav_metadata_matches(\n            i.audio_bytes,\n            (i.metadata->>'frame_count')::INTEGER\n        ) IS TRUE\n)\n\nINSERT INTO public.media_generated_voice_audio (\n    voice_generation_request_id,\n    voice_generation_run_id,\n    generation_authorization_id,\n    segment_id,\n    n8n_execution_id,\n    narration_sha256,\n    provider,\n    model_id,\n    model_sha256,\n    voices_sha256,\n    voice_id,\n    language_code,\n    speed,\n    audio_bytes,\n    audio_sha256,\n    audio_mime_type,\n    audio_encoding,\n    sample_rate_hz,\n    channel_count,\n    bits_per_sample,\n    frame_count,\n    duration_ms,\n    byte_count,\n    inference_ms,\n    audio_peak,\n    worker_response_metadata\n)\n\nSELECT\n    q.id,\n    r.id,\n    r.generation_authorization_id,\n    q.segment_id,\n    r.n8n_execution_id,\n    q.narration_sha256,\n\n    i.metadata->>'provider',\n    i.metadata->>'model_id',\n    i.metadata->>'model_sha256',\n    i.metadata->>'voices_sha256',\n    i.metadata->>'voice_id',\n    i.metadata->>'language_code',\n    (i.metadata->>'speed')::NUMERIC,\n\n    i.audio_bytes,\n    i.calculated_audio_sha256,\n\n    i.metadata->>'audio_mime_type',\n    i.metadata->>'audio_encoding',\n    (i.metadata->>'sample_rate_hz')::INTEGER,\n    (i.metadata->>'channel_count')::INTEGER,\n    (i.metadata->>'bits_per_sample')::INTEGER,\n    (i.metadata->>'frame_count')::INTEGER,\n    (i.metadata->>'duration_ms')::INTEGER,\n    (i.metadata->>'byte_count')::INTEGER,\n    (i.metadata->>'inference_ms')::INTEGER,\n    (i.metadata->>'audio_peak')::NUMERIC,\n\n    i.metadata\n\nFROM checked_audio i\n\nJOIN public.media_voice_generation_requests q\n    ON q.id = i.voice_generation_request_id\n    AND q.voice_generation_run_id =\n        i.voice_generation_run_id\n    AND q.generation_authorization_id =\n        i.generation_authorization_id\n    AND q.segment_id = i.segment_id\n\nJOIN public.media_voice_generation_runs r\n    ON r.id = q.voice_generation_run_id\n    AND r.generation_authorization_id =\n        q.generation_authorization_id\n    AND r.n8n_execution_id = i.n8n_execution_id\n\nJOIN public.media_voice_generation_eligible_context e\n    ON e.generation_authorization_id =\n        r.generation_authorization_id\n    AND e.storyboard_id = r.storyboard_id\n    AND e.authorization_snapshot =\n        r.authorization_snapshot\n\nWHERE q.status = 'running'\n    AND q.worker_claimed_at IS NOT NULL\n    AND r.status = 'running'\n    AND r.execution_mode = 'live_draft'\n    AND r.generation_version = 'voice_generation_v1'\n    AND r.expected_request_count = 4\n\n    AND i.metadata->>'voice_generation_request_id' =\n        q.id::TEXT\n\n    AND i.metadata->>'voice_generation_run_id' =\n        r.id::TEXT\n\n    AND i.metadata->>'generation_authorization_id' =\n        r.generation_authorization_id::TEXT\n\n    AND i.metadata->>'n8n_execution_id' =\n        r.n8n_execution_id\n\n    AND i.metadata->>'narration_sha256' =\n        q.narration_sha256\n\n    AND i.metadata->>'audio_sha256' =\n        i.calculated_audio_sha256\n\n    AND i.metadata->>'provider' =\n        q.request_payload->>'provider'\n\n    AND i.metadata->>'model_id' =\n        q.request_payload->>'model_id'\n\n    AND i.metadata->>'model_sha256' =\n        q.request_payload->>'model_sha256'\n\n    AND i.metadata->>'voices_sha256' =\n        q.request_payload->>'voices_sha256'\n\n    AND i.metadata->>'voice_id' =\n        q.request_payload->>'voice_id'\n\n    AND i.metadata->>'language_code' =\n        q.request_payload->>'language_code'\n\n    AND (i.metadata->>'speed')::NUMERIC =\n        (q.request_payload->>'speed')::NUMERIC\n\n    AND e.voice_generation_authorized IS TRUE\n    AND e.paid_usage_authorized IS FALSE\n    AND e.automatic_retries_authorized IS FALSE\n    AND e.publication_authorized IS FALSE\n\nRETURNING\n    id AS generated_audio_id,\n    voice_generation_request_id,\n    voice_generation_run_id,\n    generation_authorization_id,\n    segment_id,\n    n8n_execution_id,\n    narration_sha256,\n    audio_sha256,\n    audio_mime_type,\n    audio_encoding,\n    sample_rate_hz,\n    channel_count,\n    bits_per_sample,\n    frame_count,\n    duration_ms,\n    byte_count,\n    inference_ms,\n    audio_peak,\n    audio_validation_passed,\n    full_pcm_read_verified,\n    human_audio_review_required,\n    review_status,\n    licensing_status,\n    audio_review_completed,\n    asset_licensing_verified,\n    timeline_alignment_verified,\n    rendering_authorized,\n    automatic_dispatch_authorized,\n    publication_authorized,\n    TRUE AS audio_sha256_independently_verified,\n    TRUE AS generated_audio_saved;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.voice_generation_request_id,\n  $json.voice_generation_run_id,\n  $json.generation_authorization_id,\n  $json.segment_id,\n  String($execution.id),\n  $json.audio_base64,\n  JSON.stringify($json.worker_response_metadata),\n  $json.audio_response_validation_passed,\n  $json.wav_header_validation_passed\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        304,
+        -240
+      ],
+      "id": "53b50ff6-6cc7-434e-b70c-8b7b59285ac7",
+      "name": "Save Generated Narration Audio Draft",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH completed_request AS (\n    UPDATE public.media_voice_generation_requests q\n\n    SET\n        status = 'completed',\n        completed_at = NOW()\n\n    FROM public.media_voice_generation_runs r\n\n    JOIN public.media_voice_generation_eligible_context e\n        ON e.generation_authorization_id =\n            r.generation_authorization_id\n        AND e.authorization_snapshot =\n            r.authorization_snapshot\n        AND e.storyboard_id = r.storyboard_id\n\n    JOIN public.media_generated_voice_audio a\n        ON a.voice_generation_run_id = r.id\n        AND a.generation_authorization_id =\n            r.generation_authorization_id\n\n    WHERE q.id = NULLIF($1::TEXT, '')::UUID\n        AND q.voice_generation_run_id =\n            NULLIF($2::TEXT, '')::UUID\n        AND q.generation_authorization_id =\n            NULLIF($3::TEXT, '')::UUID\n        AND q.segment_id = $4::TEXT\n\n        AND a.id = NULLIF($5::TEXT, '')::UUID\n        AND a.voice_generation_request_id = q.id\n        AND a.segment_id = q.segment_id\n        AND a.narration_sha256 = q.narration_sha256\n\n        AND r.id = q.voice_generation_run_id\n        AND r.n8n_execution_id = $6::TEXT\n        AND a.n8n_execution_id = r.n8n_execution_id\n\n        AND $7::BOOLEAN IS TRUE\n        AND $8::BOOLEAN IS TRUE\n\n        AND q.status = 'running'\n        AND q.worker_claimed_at IS NOT NULL\n        AND r.status = 'running'\n        AND r.execution_mode = 'live_draft'\n\n        AND a.audio_validation_passed IS TRUE\n        AND a.full_pcm_read_verified IS TRUE\n        AND a.review_status = 'pending_review'\n        AND a.publication_authorized IS FALSE\n\n        AND a.audio_sha256 =\n            encode(sha256(a.audio_bytes), 'hex')\n\n        AND octet_length(a.audio_bytes) = a.byte_count\n\n    RETURNING\n        q.id AS voice_generation_request_id,\n        q.voice_generation_run_id,\n        q.generation_authorization_id,\n        q.sequence_number,\n        q.scene_id,\n        q.segment_id,\n        q.narration_sha256,\n        q.estimated_duration_ms,\n        q.worker_claimed_at,\n        q.status AS request_status,\n        q.completed_at\n)\n\nSELECT\n    q.*,\n\n    r.n8n_execution_id,\n    r.generation_version,\n    r.execution_mode,\n    r.expected_request_count,\n\n    a.id AS generated_audio_id,\n    a.audio_sha256,\n    a.audio_mime_type,\n    a.audio_encoding,\n    a.sample_rate_hz,\n    a.channel_count,\n    a.bits_per_sample,\n    a.frame_count,\n    a.duration_ms,\n    a.byte_count,\n    a.inference_ms,\n    a.audio_peak,\n\n    a.audio_validation_passed,\n    a.full_pcm_read_verified,\n    a.human_audio_review_required,\n    a.review_status,\n    a.licensing_status,\n    a.audio_review_completed,\n    a.asset_licensing_verified,\n    a.timeline_alignment_verified,\n    a.rendering_authorized,\n    a.automatic_dispatch_authorized,\n    a.publication_authorized,\n\n    (\n        a.audio_sha256 =\n            encode(sha256(a.audio_bytes), 'hex')\n    ) AS persisted_audio_hash_matches,\n\n    (\n        octet_length(a.audio_bytes) = a.byte_count\n    ) AS persisted_audio_byte_count_matches,\n\n    public.media_voice_wav_metadata_matches(\n        a.audio_bytes,\n        a.frame_count\n    ) AS persisted_wav_metadata_matches,\n\n    TRUE AS request_metadata_updated\n\nFROM completed_request q\n\nJOIN public.media_voice_generation_runs r\n    ON r.id = q.voice_generation_run_id\n\nJOIN public.media_generated_voice_audio a\n    ON a.voice_generation_request_id =\n        q.voice_generation_request_id\n    AND a.voice_generation_run_id =\n        q.voice_generation_run_id\n    AND a.generation_authorization_id =\n        q.generation_authorization_id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.voice_generation_request_id ?? \"\",\n  $json.voice_generation_run_id ?? \"\",\n  $json.generation_authorization_id ?? \"\",\n  $json.segment_id ?? \"\",\n  $json.generated_audio_id ?? \"\",\n  String($execution.id),\n  $json.generated_audio_saved ?? false,\n  $json.audio_sha256_independently_verified ?? false\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        320,
+        -48
+      ],
+      "id": "27916a98-070c-4fe6-abf6-5c256045315a",
+      "name": "Update Narration Request Metadata",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\ncheck(\n  items.length === 1,\n  \"Expected exactly one completed narration request\"\n);\n\nconst r = items[0].json;\n\nconst saved = $(\"Save Generated Narration Audio Draft\")\n  .itemMatching(0).json;\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\ncheck(\n  uuidPattern.test(r.voice_generation_request_id ?? \"\") &&\n  uuidPattern.test(r.voice_generation_run_id ?? \"\") &&\n  uuidPattern.test(r.generation_authorization_id ?? \"\") &&\n  uuidPattern.test(r.generated_audio_id ?? \"\"),\n  \"Invalid completed narration identifiers\"\n);\n\ncheck(\n  r.request_metadata_updated === true &&\n  r.request_status === \"completed\" &&\n  Boolean(r.worker_claimed_at) &&\n  Boolean(r.completed_at),\n  \"Narration request completion failed\"\n);\n\ncheck(\n  saved.generated_audio_saved === true &&\n  r.generated_audio_id === saved.generated_audio_id &&\n  r.voice_generation_request_id ===\n    saved.voice_generation_request_id &&\n  r.voice_generation_run_id ===\n    saved.voice_generation_run_id &&\n  r.generation_authorization_id ===\n    saved.generation_authorization_id &&\n  r.segment_id === saved.segment_id &&\n  r.narration_sha256 === saved.narration_sha256 &&\n  r.audio_sha256 === saved.audio_sha256,\n  \"Completed narration persistence linkage mismatch\"\n);\n\ncheck(\n  String(r.n8n_execution_id) === String($execution.id) &&\n  r.generation_version === \"voice_generation_v1\" &&\n  r.execution_mode === \"live_draft\" &&\n  Number(r.expected_request_count) === 4,\n  \"Invalid completed narration execution context\"\n);\n\ncheck(\n  r.persisted_audio_hash_matches === true &&\n  r.persisted_audio_byte_count_matches === true &&\n  r.persisted_wav_metadata_matches === true &&\n  r.audio_validation_passed === true &&\n  r.full_pcm_read_verified === true,\n  \"Persisted narration audio integrity check failed\"\n);\n\nconst plan = $(\"Validate Narration Request Plan\")\n  .all()\n  .map(item => item.json);\n\nconst matching = plan.filter(\n  item => item.segment_id === r.segment_id\n);\n\ncheck(\n  matching.length === 1,\n  \"Completed segment missing from authorized plan\"\n);\n\nconst expected = matching[0];\n\ncheck(\n  r.scene_id === expected.scene_id &&\n  Number(r.sequence_number) === Number(expected.sequence_number) &&\n  r.narration_sha256 === expected.narration_sha256 &&\n  Number(r.estimated_duration_ms) ===\n    Number(expected.estimated_duration_ms),\n  \"Completed narration differs from authorized plan\"\n);\n\nconst frameCount = Number(r.frame_count);\nconst durationMs = Number(r.duration_ms);\nconst byteCount = Number(r.byte_count);\nconst estimatedMs = Number(r.estimated_duration_ms);\n\ncheck(\n  r.audio_mime_type === \"audio/wav\" &&\n  r.audio_encoding === \"pcm_s16le\" &&\n  Number(r.sample_rate_hz) === 24000 &&\n  Number(r.channel_count) === 1 &&\n  Number(r.bits_per_sample) === 16 &&\n  Number.isSafeInteger(frameCount) &&\n  frameCount >= 6000 &&\n  frameCount <= 1440000 &&\n  byteCount === 44 + frameCount * 2 &&\n  durationMs === Math.floor(\n    (frameCount * 1000 + 12000) / 24000\n  ),\n  \"Completed audio metadata mismatch\"\n);\n\ncheck(\n  r.review_status === \"pending_review\" &&\n  r.licensing_status === \"pending_verification\" &&\n  r.human_audio_review_required === true &&\n  r.audio_review_completed === false &&\n  r.asset_licensing_verified === false &&\n  r.timeline_alignment_verified === false &&\n  r.rendering_authorized === false &&\n  r.automatic_dispatch_authorized === false &&\n  r.publication_authorized === false,\n  \"Narration safety gates not preserved\"\n);\n\nreturn [{\n  json: {\n    ...r,\n    sequence_number: Number(r.sequence_number),\n    frame_count: frameCount,\n    duration_ms: durationMs,\n    byte_count: byteCount,\n    estimated_duration_ms: estimatedMs,\n    timing_difference_ms: durationMs - estimatedMs,\n    audio_sha256_independently_verified: true,\n    request_verification_status: \"passed\"\n  },\n  pairedItem: {\n    item: 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        160
+      ],
+      "id": "3687f87e-cb00-439b-99ec-b9f1c5dd14f1",
+      "name": "Verify Narration Request Completion"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\nconst config = $(\"Validate Voice Generation Config\").first().json;\n\nconst plan = $(\"Validate Narration Request Plan\")\n  .all()\n  .map(item => item.json);\n\ncheck(\n  config.configuration_validation_passed === true,\n  \"Voice generation configuration not validated\"\n);\n\ncheck(\n  plan.length === 4 &&\n  items.length === 4,\n  \"Expected exactly four completed narration requests\"\n);\n\nconst runId = plan[0].voice_generation_run_id;\nconst storyboardId = plan[0].storyboard_id;\nconst authorizationId = config.generation_authorization_id;\n\nconst uuidPattern =\n  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\nconst shaPattern = /^[0-9a-f]{64}$/;\n\ncheck(\n  uuidPattern.test(runId ?? \"\") &&\n  uuidPattern.test(storyboardId ?? \"\") &&\n  uuidPattern.test(authorizationId ?? \"\"),\n  \"Invalid completed narration batch context\"\n);\n\nconst requestIds = new Set();\nconst audioIds = new Set();\nconst segmentIds = new Set();\n\nlet totalEstimatedDurationMs = 0;\nlet totalActualDurationMs = 0;\nlet totalAudioBytes = 0;\nlet totalFrameCount = 0;\nlet totalInferenceMs = 0;\n\nconst completedAudio = items.map((item, index) => {\n  const r = item.json;\n  const expected = plan[index];\n\n  check(\n    r.request_verification_status === \"passed\" &&\n    r.request_status === \"completed\" &&\n    r.request_metadata_updated === true &&\n    r.audio_sha256_independently_verified === true &&\n    r.persisted_audio_hash_matches === true &&\n    r.persisted_audio_byte_count_matches === true &&\n    r.persisted_wav_metadata_matches === true &&\n    r.full_pcm_read_verified === true,\n    \"Narration request verification incomplete\"\n  );\n\n  check(\n    r.voice_generation_run_id === runId &&\n    r.generation_authorization_id === authorizationId &&\n    String(r.n8n_execution_id) === String($execution.id) &&\n    r.generation_version === \"voice_generation_v1\" &&\n    r.execution_mode === \"live_draft\" &&\n    Number(r.expected_request_count) === 4,\n    \"Completed narration batch context mismatch\"\n  );\n\n  check(\n    Number(r.sequence_number) === index + 1 &&\n    r.segment_id === expected.segment_id &&\n    r.scene_id === expected.scene_id &&\n    r.narration_sha256 === expected.narration_sha256,\n    \"Completed narration sequence mismatch\"\n  );\n\n  check(\n    uuidPattern.test(r.voice_generation_request_id ?? \"\") &&\n    uuidPattern.test(r.generated_audio_id ?? \"\") &&\n    shaPattern.test(r.narration_sha256 ?? \"\") &&\n    shaPattern.test(r.audio_sha256 ?? \"\"),\n    \"Invalid completed narration record identifiers\"\n  );\n\n  check(\n    !requestIds.has(r.voice_generation_request_id) &&\n    !audioIds.has(r.generated_audio_id) &&\n    !segmentIds.has(r.segment_id),\n    \"Duplicate completed narration record\"\n  );\n\n  requestIds.add(r.voice_generation_request_id);\n  audioIds.add(r.generated_audio_id);\n  segmentIds.add(r.segment_id);\n\n  const estimatedMs = Number(r.estimated_duration_ms);\n  const actualMs = Number(r.duration_ms);\n  const frameCount = Number(r.frame_count);\n  const byteCount = Number(r.byte_count);\n  const inferenceMs = Number(r.inference_ms);\n\n  check(\n    Number.isSafeInteger(estimatedMs) &&\n    estimatedMs === Number(expected.estimated_duration_ms) &&\n    Number.isSafeInteger(actualMs) &&\n    actualMs >= 250 &&\n    actualMs <= 60000 &&\n    Number.isSafeInteger(frameCount) &&\n    frameCount >= 6000 &&\n    frameCount <= 1440000 &&\n    actualMs === Math.floor(\n      (frameCount * 1000 + 12000) / 24000\n    ) &&\n    byteCount === 44 + frameCount * 2 &&\n    Number.isSafeInteger(inferenceMs) &&\n    inferenceMs >= 0,\n    \"Invalid completed narration timing or byte metadata\"\n  );\n\n  check(\n    r.audio_mime_type === \"audio/wav\" &&\n    r.audio_encoding === \"pcm_s16le\" &&\n    Number(r.sample_rate_hz) === 24000 &&\n    Number(r.channel_count) === 1 &&\n    Number(r.bits_per_sample) === 16,\n    \"Inconsistent completed batch audio format\"\n  );\n\n  check(\n    r.review_status === \"pending_review\" &&\n    r.licensing_status === \"pending_verification\" &&\n    r.human_audio_review_required === true &&\n    r.audio_review_completed === false &&\n    r.asset_licensing_verified === false &&\n    r.timeline_alignment_verified === false &&\n    r.rendering_authorized === false &&\n    r.automatic_dispatch_authorized === false &&\n    r.publication_authorized === false,\n    \"Completed narration safety gates not preserved\"\n  );\n\n  totalEstimatedDurationMs += estimatedMs;\n  totalActualDurationMs += actualMs;\n  totalAudioBytes += byteCount;\n  totalFrameCount += frameCount;\n  totalInferenceMs += inferenceMs;\n\n  return {\n    sequence_number: index + 1,\n    scene_id: r.scene_id,\n    segment_id: r.segment_id,\n    voice_generation_request_id:\n      r.voice_generation_request_id,\n    generated_audio_id: r.generated_audio_id,\n    narration_sha256: r.narration_sha256,\n    audio_sha256: r.audio_sha256,\n    frame_count: frameCount,\n    estimated_duration_ms: estimatedMs,\n    duration_ms: actualMs,\n    timing_difference_ms: actualMs - estimatedMs,\n    byte_count: byteCount,\n    inference_ms: inferenceMs\n  };\n});\n\ncheck(\n  requestIds.size === 4 &&\n  audioIds.size === 4 &&\n  segmentIds.size === 4,\n  \"Completed narration batch count mismatch\"\n);\n\nreturn [{\n  json: {\n    voice_generation_run_id: runId,\n    generation_authorization_id: authorizationId,\n    storyboard_id: storyboardId,\n    channel_profile_id: config.channel_profile_id,\n    script_version_number: config.script_version_number,\n    n8n_execution_id: String($execution.id),\n    generation_version: \"voice_generation_v1\",\n    execution_mode: \"live_draft\",\n\n    expected_request_count: 4,\n    completed_request_count: requestIds.size,\n    generated_audio_count: audioIds.size,\n\n    total_estimated_duration_ms: totalEstimatedDurationMs,\n    total_actual_duration_ms: totalActualDurationMs,\n    total_timing_difference_ms:\n      totalActualDurationMs - totalEstimatedDurationMs,\n\n    total_frame_count: totalFrameCount,\n    total_audio_bytes: totalAudioBytes,\n    total_inference_ms: totalInferenceMs,\n\n    completed_audio: completedAudio,\n\n    batch_validation_passed: true,\n\n    human_audio_review_required: true,\n    audio_review_completed: false,\n    asset_licensing_verified: false,\n    timeline_alignment_verified: false,\n    rendering_authorized: false,\n    automatic_dispatch_authorized: false,\n    publication_authorized: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        -48
+      ],
+      "id": "1ccff79e-2fd9-472a-946e-f33e7433bbfa",
+      "name": "Validate Completed Narration Batch"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH manifest AS (\n    SELECT *\n    FROM jsonb_to_recordset($4::JSONB) AS m (\n        sequence_number INTEGER,\n        scene_id TEXT,\n        segment_id TEXT,\n        voice_generation_request_id UUID,\n        generated_audio_id UUID,\n        narration_sha256 TEXT,\n        audio_sha256 TEXT,\n        frame_count INTEGER,\n        estimated_duration_ms INTEGER,\n        duration_ms INTEGER,\n        timing_difference_ms INTEGER,\n        byte_count INTEGER,\n        inference_ms INTEGER\n    )\n),\n\nmatched AS (\n    SELECT m.*\n\n    FROM manifest m\n\n    JOIN public.media_voice_generation_requests q\n        ON q.id = m.voice_generation_request_id\n        AND q.sequence_number = m.sequence_number\n        AND q.scene_id = m.scene_id\n        AND q.segment_id = m.segment_id\n        AND q.narration_sha256 = m.narration_sha256\n        AND q.estimated_duration_ms =\n            m.estimated_duration_ms\n\n    JOIN public.media_generated_voice_audio a\n        ON a.id = m.generated_audio_id\n        AND a.voice_generation_request_id = q.id\n        AND a.voice_generation_run_id =\n            q.voice_generation_run_id\n        AND a.generation_authorization_id =\n            q.generation_authorization_id\n        AND a.segment_id = m.segment_id\n        AND a.narration_sha256 = m.narration_sha256\n        AND a.audio_sha256 = m.audio_sha256\n        AND a.frame_count = m.frame_count\n        AND a.duration_ms = m.duration_ms\n        AND a.byte_count = m.byte_count\n        AND a.inference_ms = m.inference_ms\n\n    WHERE q.voice_generation_run_id = $1::UUID\n        AND q.generation_authorization_id = $2::UUID\n        AND a.n8n_execution_id = $3::TEXT\n\n        AND q.status = 'completed'\n        AND q.worker_claimed_at IS NOT NULL\n\n        AND m.timing_difference_ms =\n            m.duration_ms - m.estimated_duration_ms\n\n        AND a.audio_sha256 =\n            encode(sha256(a.audio_bytes), 'hex')\n\n        AND octet_length(a.audio_bytes) = a.byte_count\n\n        AND public.media_voice_wav_metadata_matches(\n            a.audio_bytes,\n            a.frame_count\n        ) IS TRUE\n\n        AND a.audio_mime_type = 'audio/wav'\n        AND a.audio_encoding = 'pcm_s16le'\n        AND a.sample_rate_hz = 24000\n        AND a.channel_count = 1\n        AND a.bits_per_sample = 16\n\n        AND a.audio_validation_passed IS TRUE\n        AND a.full_pcm_read_verified IS TRUE\n        AND a.human_audio_review_required IS TRUE\n        AND a.review_status = 'pending_review'\n        AND a.licensing_status = 'pending_verification'\n        AND a.audio_review_completed IS FALSE\n        AND a.asset_licensing_verified IS FALSE\n        AND a.timeline_alignment_verified IS FALSE\n        AND a.rendering_authorized IS FALSE\n        AND a.automatic_dispatch_authorized IS FALSE\n        AND a.publication_authorized IS FALSE\n),\n\nreconciliation AS (\n    SELECT\n        COUNT(*) AS matched_count,\n\n        COUNT(DISTINCT voice_generation_request_id)\n            AS verified_request_count,\n\n        COUNT(DISTINCT generated_audio_id)\n            AS verified_audio_count,\n\n        COUNT(DISTINCT segment_id)\n            AS verified_segment_count,\n\n        SUM(estimated_duration_ms)\n            AS total_estimated_duration_ms,\n\n        SUM(duration_ms)\n            AS total_actual_duration_ms,\n\n        SUM(timing_difference_ms)\n            AS total_timing_difference_ms,\n\n        SUM(frame_count)\n            AS total_frame_count,\n\n        SUM(byte_count)\n            AS total_audio_bytes,\n\n        SUM(inference_ms)\n            AS total_inference_ms,\n\n        jsonb_agg(\n            to_jsonb(m)\n            ORDER BY m.sequence_number\n        ) AS completed_audio\n\n    FROM matched m\n),\n\ncompleted_run AS (\n    UPDATE public.media_voice_generation_runs r\n\n    SET\n        status = 'completed',\n        completed_at = NOW()\n\n    FROM reconciliation v,\n         public.media_voice_generation_eligible_context e\n\n    WHERE r.id = $1::UUID\n        AND r.generation_authorization_id = $2::UUID\n        AND r.n8n_execution_id = $3::TEXT\n\n        AND e.generation_authorization_id =\n            r.generation_authorization_id\n        AND e.storyboard_id = r.storyboard_id\n        AND e.authorization_snapshot =\n            r.authorization_snapshot\n\n        AND r.status = 'running'\n        AND r.execution_mode = 'live_draft'\n        AND r.generation_version = 'voice_generation_v1'\n\n        AND $5::BOOLEAN IS TRUE\n        AND $6::INTEGER = 4\n        AND r.expected_request_count = $6::INTEGER\n\n        AND (SELECT COUNT(*) FROM manifest) =\n            r.expected_request_count\n\n        AND v.matched_count =\n            r.expected_request_count\n\n        AND v.verified_request_count =\n            r.expected_request_count\n\n        AND v.verified_audio_count =\n            r.expected_request_count\n\n        AND v.verified_segment_count =\n            r.expected_request_count\n\n        AND (\n            SELECT COUNT(*)\n            FROM public.media_voice_generation_requests q\n            WHERE q.voice_generation_run_id = r.id\n        ) = r.expected_request_count\n\n        AND (\n            SELECT COUNT(*)\n            FROM public.media_generated_voice_audio a\n            WHERE a.voice_generation_run_id = r.id\n        ) = r.expected_request_count\n\n        AND e.voice_generation_authorized IS TRUE\n        AND e.paid_usage_authorized IS FALSE\n        AND e.automatic_retries_authorized IS FALSE\n        AND e.voice_cloning_authorized IS FALSE\n        AND e.rendering_authorized IS FALSE\n        AND e.automatic_dispatch_authorized IS FALSE\n        AND e.publication_authorized IS FALSE\n\n    RETURNING\n        r.id AS voice_generation_run_id,\n        r.generation_authorization_id,\n        r.storyboard_id,\n        r.n8n_execution_id,\n        r.generation_version,\n        r.execution_mode,\n        r.status,\n        r.expected_request_count,\n        r.completed_at\n)\n\nSELECT\n    r.*,\n\n    e.channel_profile_id,\n    e.script_approval_id,\n    e.scriptwriter_script_id,\n    e.script_revision_id,\n    e.script_version_number,\n    e.script_title,\n    e.estimated_duration_seconds,\n\n    e.provider,\n    e.model_id,\n    e.model_sha256,\n    e.voices_sha256,\n    e.voice_id,\n    e.language_code,\n    e.speed,\n\n    v.verified_request_count,\n    v.verified_audio_count,\n    v.verified_segment_count,\n\n    v.total_estimated_duration_ms,\n    v.total_actual_duration_ms,\n    v.total_timing_difference_ms,\n    v.total_frame_count,\n    v.total_audio_bytes,\n    v.total_inference_ms,\n\n    v.completed_audio,\n\n    e.voice_generation_authorized,\n    e.paid_usage_authorized,\n    e.automatic_retries_authorized,\n    e.voice_cloning_authorized,\n    e.rendering_authorized,\n    e.automatic_dispatch_authorized,\n    e.publication_authorized,\n\n    TRUE AS batch_reconciliation_passed\n\nFROM completed_run r\n\nCROSS JOIN reconciliation v\n\nJOIN public.media_voice_generation_eligible_context e\n    ON e.generation_authorization_id =\n        r.generation_authorization_id\n    AND e.storyboard_id = r.storyboard_id;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.voice_generation_run_id,\n  $json.generation_authorization_id,\n  String($execution.id),\n  JSON.stringify($json.completed_audio),\n  $json.batch_validation_passed,\n  $json.expected_request_count\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -160,
+        160
+      ],
+      "id": "2172fc2e-df2c-444d-ae21-ab9501d18e07",
+      "name": "Update Voice Generation Run Metadata",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "V7sSELKuRjGgBME8",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction check(condition, message) {\n  if (!condition) {\n    throw new Error(message);\n  }\n}\n\ncheck(\n  items.length === 1,\n  \"Expected exactly one completed voice generation run\"\n);\n\nconst r = items[0].json;\n\nconst expected = $(\"Validate Completed Narration Batch\")\n  .first().json;\n\ncheck(\n  expected.batch_validation_passed === true &&\n  r.batch_reconciliation_passed === true &&\n  r.status === \"completed\" &&\n  Boolean(r.completed_at),\n  \"Voice generation run completion failed\"\n);\n\ncheck(\n  r.voice_generation_run_id ===\n    expected.voice_generation_run_id &&\n  r.generation_authorization_id ===\n    expected.generation_authorization_id &&\n  r.storyboard_id === expected.storyboard_id &&\n  r.channel_profile_id === expected.channel_profile_id &&\n  Number(r.script_version_number) ===\n    Number(expected.script_version_number) &&\n  String(r.n8n_execution_id) === String($execution.id) &&\n  r.generation_version === \"voice_generation_v1\" &&\n  r.execution_mode === \"live_draft\",\n  \"Completed voice generation context mismatch\"\n);\n\ncheck(\n  Number(r.expected_request_count) === 4 &&\n  Number(r.verified_request_count) === 4 &&\n  Number(r.verified_audio_count) === 4 &&\n  Number(r.verified_segment_count) === 4,\n  \"Voice generation count reconciliation failed\"\n);\n\nconst totalFields = [\n  \"total_estimated_duration_ms\",\n  \"total_actual_duration_ms\",\n  \"total_timing_difference_ms\",\n  \"total_frame_count\",\n  \"total_audio_bytes\",\n  \"total_inference_ms\"\n];\n\nfor (const key of totalFields) {\n  check(\n    Number.isSafeInteger(Number(r[key])) &&\n    Number(r[key]) === Number(expected[key]),\n    \"Voice generation total mismatch: \" + key\n  );\n}\n\nconst audio = typeof r.completed_audio === \"string\"\n  ? JSON.parse(r.completed_audio)\n  : r.completed_audio;\n\ncheck(\n  Array.isArray(audio) &&\n  audio.length === 4 &&\n  Array.isArray(expected.completed_audio) &&\n  expected.completed_audio.length === 4,\n  \"Invalid completed audio manifest\"\n);\n\nfor (let i = 0; i < audio.length; i++) {\n  const actual = audio[i];\n  const planned = expected.completed_audio[i];\n\n  check(\n    Object.keys(actual).length ===\n      Object.keys(planned).length &&\n    Object.keys(planned).every(key => {\n      if (typeof planned[key] === \"number\") {\n        return Number(actual[key]) === planned[key];\n      }\n\n      return actual[key] === planned[key];\n    }),\n    \"Persisted audio manifest mismatch\"\n  );\n}\n\ncheck(\n  r.provider === \"local_kokoro\" &&\n  r.model_id === \"kokoro-82m-v1.0-onnx-int8\" &&\n  r.voice_id === \"af_heart\" &&\n  r.language_code === \"en-us\" &&\n  Number(r.speed) === 1,\n  \"Completed voice provider configuration mismatch\"\n);\n\ncheck(\n  r.model_sha256 ===\n    \"ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c\" &&\n  r.voices_sha256 ===\n    \"bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d\",\n  \"Completed TTS artifact fingerprints mismatch\"\n);\n\ncheck(\n  r.voice_generation_authorized === true &&\n  r.paid_usage_authorized === false &&\n  r.automatic_retries_authorized === false &&\n  r.voice_cloning_authorized === false &&\n  r.rendering_authorized === false &&\n  r.automatic_dispatch_authorized === false &&\n  r.publication_authorized === false,\n  \"Voice generation authorization restrictions violated\"\n);\n\nconst totalEstimatedMs =\n  Number(r.total_estimated_duration_ms);\n\nconst totalActualMs =\n  Number(r.total_actual_duration_ms);\n\nreturn [{\n  json: {\n    ...r,\n\n    expected_request_count: 4,\n    verified_request_count: 4,\n    verified_audio_count: 4,\n    verified_segment_count: 4,\n\n    workflow_code: \"MED-04\",\n    verification_status: \"passed\",\n\n    generation_status:\n      \"generated_unverified_audio_drafts\",\n\n    generation_scope:\n      \"approved_narration_audio_draft_generation_only\",\n\n    generated_audio_count: 4,\n\n    total_estimated_duration_ms: totalEstimatedMs,\n    total_actual_duration_ms: totalActualMs,\n\n    total_timing_difference_ms:\n      totalActualMs - totalEstimatedMs,\n\n    total_frame_count: Number(r.total_frame_count),\n    total_audio_bytes: Number(r.total_audio_bytes),\n    total_inference_ms: Number(r.total_inference_ms),\n\n    completed_audio: audio,\n\n    audio_format: \"wav_pcm_s16le_mono_24000hz\",\n\n    provider_inference_response_received: true,\n    batch_validation_passed: true,\n    batch_reconciliation_passed: true,\n    audio_sha256_independently_verified: true,\n    wav_metadata_validation_passed: true,\n    audio_duration_metadata_verified: true,\n    full_pcm_read_worker_verified: true,\n\n    independent_full_audio_decode_verified: false,\n\n    review_status: \"pending_review\",\n    licensing_status: \"pending_verification\",\n    human_audio_review_required: true,\n    audio_review_completed: false,\n    asset_licensing_verified: false,\n    timeline_alignment_verified: false,\n    rendering_authorized: false,\n    automatic_dispatch_authorized: false,\n    publication_authorized: false,\n\n    validation_scope:\n      \"narration_request_audio_integrity_duration_and_authorization_reconciliation\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        112
+      ],
+      "id": "2b14a73c-9693-4f69-8c07-8b5b9c487c6f",
+      "name": "Verify Voice Generation Completion"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set Voice Generation Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Voice Generation Config": {
+      "main": [
+        [
+          {
+            "node": "Validate Voice Generation Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Voice Generation Config": {
+      "main": [
+        [
+          {
+            "node": "Create Voice Generation Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Voice Generation Run": {
+      "main": [
+        [
+          {
+            "node": "Load Authorized Narration Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Authorized Narration Requests": {
+      "main": [
+        [
+          {
+            "node": "Validate Narration Request Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Narration Request Plan": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Narration Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Narration Requests": {
+      "main": [
+        [
+          {
+            "node": "Validate Completed Narration Batch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reserve Narration Generation Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve Narration Generation Request": {
+      "main": [
+        [
+          {
+            "node": "Validate Narration Request Reservation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Draft Narration": {
+      "main": [
+        [
+          {
+            "node": "Validate Generated Narration Audio Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject TTS Worker Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Narration Request Reservation": {
+      "main": [
+        [
+          {
+            "node": "Request Draft Narration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject TTS Worker Error": {
+      "main": [
+        []
+      ]
+    },
+    "Validate Generated Narration Audio Response": {
+      "main": [
+        [
+          {
+            "node": "Save Generated Narration Audio Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Generated Narration Audio Draft": {
+      "main": [
+        [
+          {
+            "node": "Update Narration Request Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Narration Request Metadata": {
+      "main": [
+        [
+          {
+            "node": "Verify Narration Request Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Narration Request Completion": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Narration Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Voice Generation Run Metadata": {
+      "main": [
+        [
+          {
+            "node": "Verify Voice Generation Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Completed Narration Batch": {
+      "main": [
+        [
+          {
+            "node": "Update Voice Generation Run Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "yPfYsS2lxcm0IyGb",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "versionId": "e87615d9-584c-4b09-ba54-a4439e7ede8b",
+  "versionCounter": 171,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": []
+}

@@ -2,7 +2,7 @@
 
 **Project:** YouTube Automation Agent
 **Current Stage:** Phase 5 - Media Workflow Development
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 ## 1. Technology Selection Principles
 
@@ -258,14 +258,14 @@ remain pending.
 
 ## 8. Media Generation
 
-MED-01 provides deterministic storyboard draft construction using n8n, PostgreSQL and JavaScript. MED-02 integrates Cloudflare Workers AI for explicitly authorized original static image drafts. MED-03 configures Pixabay for conditional footage candidate metadata collection, with a verified no-footage path and synthetic search/cache testing.
+MED-01 provides deterministic storyboard draft construction using n8n, PostgreSQL and JavaScript. MED-02 integrates Cloudflare Workers AI for explicitly authorized original static image drafts. MED-03 configures Pixabay for conditional footage candidate metadata collection, with a verified no-footage path and synthetic search/cache testing. MED-04 integrates local CPU-based Kokoro TTS for explicitly authorized narration drafts.
 
 The following media services are implemented or planned:
 
 | Component | Candidate | Status |
 |---|---|---|
 | Image generation | Cloudflare Workers AI with FLUX.1 schnell | Implemented and Tested — Draft scope |
-| Voice generation | ElevenLabs or alternative | Not finalized |
+| Voice generation | Local Kokoro ONNX INT8 | Implemented and Tested — Draft scope |
 | Stock footage | Pixabay Free API | Configured; no-footage and synthetic metadata tests passed; live search pending |
 | Music and sound | Properly licensed sources | Not finalized |
 | Subtitle generation | Suitable speech/text processing tools | Planned |
@@ -287,7 +287,7 @@ Responsibilities:
 Rendering will be performed by a separate worker or external
 rendering service.
 
-The media worker implementation has not started.
+The local Kokoro narration worker is implemented. The separate video rendering worker remains planned.
 
 ## 10. Media Storage
 
@@ -366,7 +366,7 @@ The media worker may use Python where technically appropriate.
 | AI provider | Groq with GPT-OSS 120B | Implemented and Tested |
 | Research APIs | YouTube Data API v3 | Implemented for RES-02, RES-03 and RES-04 |
 | Image provider | Cloudflare Workers AI | Implemented and Tested |
-| Voice provider | Not finalized | Pending |
+| Voice provider | Local Kokoro ONNX INT8 | Implemented and Tested — Draft scope |
 | Rendering | FFmpeg preferred | Planned |
 | Media storage | PostgreSQL BYTEA for drafts; S3-compatible production storage | Partially Implemented |
 | Publishing | YouTube Data API v3 | Planned |
@@ -387,7 +387,7 @@ The media worker may use Python where technically appropriate.
 ## 17. Status
 
 The automation and application database infrastructure is running. RES-01,
-RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01, MED-02 and SYS-01 have been implemented and tested.
+RES-02, RES-03, RES-04, RES-05, RES-06, AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, SCR-01, SCR-02, SCR-03, SCR-04, APR-02, MED-01, MED-02, MED-04 and SYS-01 have been implemented and tested.
 Successful and controlled failure paths have been verified for
 keyword, trend, competitor research, topic scoring, research briefs, supervisor planning, research agent analysis, scriptwriter execution, evidence assessment, script revision, creative planning and SEO metadata preparation.
 
@@ -685,7 +685,7 @@ planned asset requirements, with eight preserved review warnings.
 No additional provider dependency or LLM token usage is introduced
 by MED-01. The storyboard itself contains no generated media files.
 
-Remaining visual assets, licensed footage retrieval, voice synthesis,
+At the MED-01 milestone, remaining visual assets, licensed footage retrieval, voice synthesis,
 audio timing validation, subtitle synchronization and rendering
 remain future implementation work.
 
@@ -757,7 +757,7 @@ Production object storage and artifact retention remain planned.
 | Candidate metadata | PostgreSQL derived view |
 | HTTP timeout | 30000 milliseconds |
 | Automatic retries | Disabled |
-| Failure handling | SYS-01, sixteen run tables and two request tables |
+| Failure handling at MED-03 milestone | SYS-01, sixteen run tables and two request tables |
 | Actual footage storage | Not implemented |
 | Production rendering | Not authorized |
 
@@ -787,5 +787,57 @@ remain untested. Provider-side usage and licensing rights are
 not independently verified.
 
 Video downloading, media-file validation, production storage,
-voice synthesis, subtitles and final rendering remain separate
-implementation work.
+subtitles and final rendering remain separate implementation work.
+Local narration draft synthesis is implemented through MED-04.
+
+
+## MED-04 Voice Generation Technologies
+
+| Component | Implementation |
+|---|---|
+| Orchestration | n8n manual eighteen-node workflow |
+| TTS provider | Local Kokoro |
+| Model | Kokoro 82M v1.0 ONNX INT8 |
+| Kokoro runtime | kokoro-onnx 0.6.1 |
+| ONNX runtime | CPUExecutionProvider, onnxruntime 1.32.0 |
+| Python runtime | Python 3.12 |
+| Voice | af_heart |
+| Language | en-us |
+| Speech speed | 1.0 |
+| Audio format | Mono PCM16 WAV, 24000 Hz |
+| Worker API | FastAPI and Uvicorn |
+| Database access | psycopg, dedicated restricted worker role |
+| Audio validation | wave, SoundFile, NumPy and PostgreSQL |
+| Deployment | Optional Docker Compose TTS profile |
+| CPU limit | Two CPU cores |
+| Memory limit | 2 GiB |
+| Worker authentication | n8n-managed Bearer Auth |
+| Request claim | Restricted PostgreSQL security-definer function |
+| Audio draft storage | Bounded PostgreSQL BYTEA |
+| Integrity | SHA-256 and canonical WAV metadata checks |
+| Failure handling | SYS-01, seventeen run tables and three request tables |
+| Automatic retries | Disabled |
+| Production rendering | Not authorized |
+
+The local model was selected to avoid dependence on a paid
+cloud narration service and to support the available CPU-only
+development hardware. Inference still consumes local computing
+resources.
+
+Pinned Python dependencies are recorded in
+`media_worker/tts/requirements.txt`. Model and voice artifact
+fingerprints are validated before the worker is ready.
+
+Execution 399 generated four narration WAV drafts using CPU
+inference. Total measured duration was 47319 milliseconds,
+with 128943 milliseconds of cumulative inference time.
+
+Independent PCM decoding verified the extracted audio files.
+
+The human reviewer reported a slight microphone-like ping
+artifact. Its source remains unconfirmed, and audio cleanup,
+pronunciation review, licensing and timeline alignment remain
+pending.
+
+No production storage, subtitle generation, final rendering or
+publication authorization is established by MED-04.

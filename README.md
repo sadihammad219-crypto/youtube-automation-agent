@@ -26,9 +26,9 @@ production, quality review, YouTube publishing and channel analytics.
 | n8n internal database | PostgreSQL | Implemented |
 | Application database | Separate PostgreSQL database | Implemented |
 | AI / LLM provider | Groq — GPT-OSS 120B | Implemented and Tested |
-| Media generation | External providers | Planned |
+| Media generation | Cloudflare Workers AI and local Kokoro TTS | Static image and narration drafts tested |
 | Video rendering | FFmpeg / rendering service | Planned |
-| Media storage | S3-compatible storage | Planned |
+| Media storage | PostgreSQL BYTEA; future S3-compatible storage | Draft persistence implemented |
 | YouTube publishing | YouTube Data API | Planned |
 | Channel analytics | YouTube Analytics API | Planned |
 
@@ -37,7 +37,8 @@ See `docs/architecture.md` for the target architecture.
 ## Repository Structure
 
 - `workflows/` — Exported n8n workflows, organized by responsibility.
-- `media_worker/` — Planned media processing and rendering service.
+- `media_worker/` — Local Kokoro TTS worker and future media processing services.
+- `compose.tts.yaml` — Optional Docker Compose profile for local narration inference.
 - `database/` — Application database migrations.
 - `infra/` — Infrastructure configuration.
 - `scripts/` — Development and maintenance utilities.
@@ -82,7 +83,7 @@ See `docs/setup-guide.md` for complete instructions.
 
 **Phase 5 — Media Workflow Development: In Progress**
 
-Phase 4 script workflows are implemented and tested within the manual Shorts scope. MED-01 provides deterministic storyboard draft construction. MED-02 provides explicitly authorized static image draft generation. MED-03 implements optional stock footage candidate metadata collection, with verified no-footage execution and synthetic search/cache integration.
+Phase 4 script workflows are implemented and tested within the manual Shorts scope. MED-01 provides deterministic storyboard draft construction. MED-02 provides explicitly authorized static image draft generation. MED-03 implements optional stock footage candidate metadata collection, with verified no-footage execution and synthetic search/cache integration. MED-04 provides verified, separately authorized local Kokoro narration draft generation.
 
 Phase 3 core draft-generation agents are implemented. Live analytics and automatic specialist-agent dispatch remain pending.
 
@@ -92,7 +93,7 @@ Implemented and verified:
 - Docker Compose deployment with n8n and PostgreSQL.
 - Separate application database: `youtube_agent_app`.
 - `SYS-00 | Platform Smoke Test`.
-- `SYS-01 | Central Error Handler`, supporting failure tracking across sixteen application run tables and image-generation and footage-search requests.
+- `SYS-01 | Central Error Handler`, supporting failure tracking across seventeen application run tables and image-generation, footage-search and voice-generation requests.
 - `RES-01 | Channel Configuration`, including validation and parameterized PostgreSQL insertion.
 - `RES-02 | Keyword Research`, using YouTube Data API v3.
 - `RES-03 | Trend Discovery`, including raw recent video snapshots.
@@ -112,13 +113,14 @@ Implemented and verified:
 - `MED-01 | Storyboard Creation`, including approval-gated deterministic scene timelines, asset manifests, preserved creative review warnings and verified storyboard persistence.
 - `MED-02 | Image Generation`, including separate human scope approval, provider authorization, bounded image requests, immutable image storage and verified batch completion.
 - `MED-03 | Footage Collection`, including conditional eligibility, human search authorization, bounded reservations, response caching and candidate metadata reconciliation. Live provider search remains pending.
+- `MED-04 | Voice Generation`, including approved narration snapshots, bounded request reservations, one-time worker claims, local CPU inference, immutable WAV storage and verified audio batch completion.
 - `AGT-06 | SEO Agent`, including version-specific metadata drafts, source-linked descriptions, title normalization and relevance-based keyword recommendations.
 - `AGT-07 | Analytics Agent`, partially implemented and tested using synthetic fixtures, deterministic metrics, structured interpretations and test-only reports.
 - Research run tracking, normalized video evidence and trend snapshots.
 - Profile-linked keyword, trend and competitor research.
-- Shared workflow error logging and failure tracking across sixteen application run tables and two request tables.
-- Database migrations 001–024.
-- Twenty-three repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, and MED-01 through MED-03.
+- Shared workflow error logging and failure tracking across seventeen application run tables and three request tables.
+- Database migrations 001–025.
+- Twenty-four repository workflow exports: SYS-00, SYS-01, RES-01 through RES-06, AGT-01 through AGT-07, SCR-01 through SCR-04, APR-02, and MED-01 through MED-04.
 
 RES-02 currently stores YouTube video metadata, statistics and tags in PostgreSQL. Its `total_results_estimate` field stores the API's approximate result count; it is not monthly keyword search volume.
 
@@ -141,7 +143,7 @@ Not yet implemented:
 - Live AGT-07 analytics integration and automatic task dispatch.
 - Automated stale-run recovery.
 - Independent external source verification, V4+ revision cycles, and approval revocation and supersession.
-- Final storyboard and image approval, asset licensing verification, live stock footage search and retrieval, audio generation, subtitle preparation and video rendering.
+- Final storyboard and image approval, asset licensing verification, live stock footage search and retrieval, final narration cleanup and timeline alignment, subtitle preparation and video rendering.
 - Authenticated human review interfaces and remaining approval workflows.
 - YouTube OAuth publishing and channel analytics.
 - Automated API data retention, historical derived-data cleanup and production compliance review.
@@ -525,8 +527,8 @@ Two synthetic completed requests shared a single cache
 record. All synthetic database records were rolled back.
 The original storyboard remained unchanged.
 
-SYS-01 supports sixteen application run tables and
-two request tables following the MED-03 integration.
+At the MED-03 milestone, SYS-01 supported sixteen application run tables and
+two request tables.
 
 MED-03 remains partially implemented within optional
 candidate metadata collection. Actual Pixabay API search,
@@ -542,4 +544,69 @@ Workflow export:
 
 The workflow remains inactive for controlled manual execution.
 
-Phase 5 remains in progress. MED-04 through MED-08 remain planned.
+## Local Narration Audio Draft Generation
+
+MED-04 generates narration only from approved script and storyboard
+snapshots with a separate human generation authorization.
+
+The local Kokoro worker uses the Kokoro 82M v1.0 ONNX INT8 model,
+the `af_heart` voice, English pronunciation and CPU inference.
+It is deployed through the optional `compose.tts.yaml` profile.
+
+Migration `025_create_media_voice_generation.sql` implements
+immutable generation authorization, bounded sequential reservations,
+one-time worker claims, audio persistence and lifecycle validation.
+
+| Verified property | Result |
+|---|---|
+| Successful live n8n execution | 399 |
+| Workflow nodes | 18 |
+| Script version | V3 |
+| Authorized narration requests | 4 |
+| Completed narration requests | 4 |
+| Generated WAV drafts | 4 |
+| Audio format | PCM16 mono WAV, 24000 Hz |
+| Estimated duration | 45.000 seconds |
+| Measured duration | 47.319 seconds |
+| Timing difference | +2.319 seconds |
+| Total stored bytes | 2271472 |
+| Total worker inference time | 128943 ms |
+| Audio SHA-256 integrity | Passed |
+| Independent full PCM decoding | Passed |
+| Review status | pending_review |
+
+The worker accepts authorized request identifiers rather than
+arbitrary narration text. A dedicated database role claims each
+request once and retrieves its approved narration snapshot.
+
+Live generation was verified using four sequential requests.
+Synthetic SQL and JavaScript tests, authentication rejection tests
+and actual controlled failure handling also passed.
+
+SYS-01 now supports seventeen application run tables and three
+request tables, for twenty failure update targets.
+
+The human reviewer listened to all four narration drafts and
+reported a slight microphone-like ping artifact. Its source
+remains unconfirmed. Audio quality approval, non-destructive
+cleanup if required, pronunciation review, licensing and
+scene-level timeline alignment remain pending.
+
+No cloud narration API was used during live generation.
+Local computation and its resource costs still apply.
+
+No paid usage, automatic retries, voice cloning, rendering,
+automatic dispatch or publication is authorized by MED-04.
+
+Workflow export:
+
+`workflows/media/MED-04-voice-generation.json`
+
+Worker implementation:
+
+`media_worker/tts/`
+
+The worker is stopped after testing and the MED-04 workflow
+remains inactive for controlled manual execution.
+
+Phase 5 remains in progress. MED-05 through MED-08 remain planned.
